@@ -7,15 +7,18 @@ const LOGO = require("../../assets/logo.png");
 export function LoadingScreen({
   progress,
   onFinish,
+  instant,
 }: {
   progress?: number;
   label?: string; // tidak ditampilkan lagi, dipertahankan agar pemanggil tidak error
   onFinish?: () => void;
+  instant?: boolean; // lewati fade-in (dipakai sebagai overlay)
 }) {
-  const fade = useRef(new Animated.Value(0)).current;
+  const fade = useRef(new Animated.Value(instant ? 1 : 0)).current;
 
   // fade-in halus sekali saat layar muncul
   useEffect(() => {
+    if (instant) return;
     Animated.timing(fade, {
       toValue: 1,
       duration: 400,

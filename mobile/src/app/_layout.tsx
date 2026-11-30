@@ -93,6 +93,11 @@ function RootNavigator() {
     );
   }
 
+  // Belum login tapi route yang sedang tampil bukan halaman auth:
+  // tutup dengan loading sampai router.replace("/login") selesai
+  const firstSegment = segments.filter((s) => !s.startsWith("("))[0] ?? "";
+  const redirectingToLogin = !user && !AUTH_ROUTES.includes(firstSegment);
+
   const confirmForgot = () =>
     Alert.alert(t("lock.forgotTitle"), t("lock.forgotMessage"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -109,8 +114,14 @@ function RootNavigator() {
   return (
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false }}>
-        {/* sama seperti sebelumnya */}
+        {/* GANTI dengan isi Stack aslimu */}
       </Stack>
+
+      {redirectingToLogin && (
+        <View style={StyleSheet.absoluteFill}>
+          <LoadingScreen progress={1} instant />
+        </View>
+      )}
 
       {user && locked && (
         <View style={StyleSheet.absoluteFill}>
