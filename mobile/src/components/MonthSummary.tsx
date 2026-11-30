@@ -4,9 +4,12 @@ import { formatMoney } from "../lib/format";
 import { colors, withAlpha } from "../lib/theme";
 import { Pulse } from "./Pulse";
 
+// Sama dengan /wallets/new
+const R = 6;
+
 type Data = { income: number; expense: number; net: number; currency: string };
 
-/** Ringkasan bulan: selisih besar, lalu pemasukan dan pengeluaran berdampingan. */
+/** Ringkasan bulan: selisih, lalu pemasukan dan pengeluaran berdampingan. */
 export function MonthSummary({
   data,
   loading,
@@ -19,13 +22,13 @@ export function MonthSummary({
     return (
       <Pulse>
         <View style={s.card} accessibilityLabel="Memuat ringkasan bulan">
-          <View style={[s.bar, { width: 110, height: 12 }]} />
-          <View style={[s.bar, { width: 180, height: 28, marginTop: 10 }]} />
+          <View style={[s.bar, { width: 100, height: 10 }]} />
+          <View style={[s.bar, { width: 150, height: 22, marginTop: 8 }]} />
           <View style={s.divider} />
           <View style={s.stats}>
-            <View style={[s.bar, { flex: 1, height: 32 }]} />
+            <View style={[s.bar, { flex: 1, height: 28 }]} />
             <View style={s.vline} />
-            <View style={[s.bar, { flex: 1, height: 32 }]} />
+            <View style={[s.bar, { flex: 1, height: 28 }]} />
           </View>
         </View>
       </Pulse>
@@ -84,7 +87,7 @@ function Stat({
   return (
     <View style={s.stat}>
       <View style={[s.statIcon, { backgroundColor: withAlpha(tint, 0.1) }]}>
-        <Ionicons name={icon} size={16} color={tint} />
+        <Ionicons name={icon} size={14} color={tint} />
       </View>
       <View style={s.statTexts}>
         <Text style={s.statLabel}>{label}</Text>
@@ -98,23 +101,23 @@ function Stat({
 
 const s = StyleSheet.create({
   card: {
-    padding: 16,
-    borderRadius: 20,
+    padding: 14,
+    borderRadius: R,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  label: { fontSize: 13, color: colors.muted },
+  label: { fontSize: 12, color: colors.muted },
   net: {
-    marginTop: 4,
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    marginTop: 2,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+    letterSpacing: -0.3,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    marginVertical: 14,
+    marginVertical: 12,
     backgroundColor: colors.line,
   },
   stats: { flexDirection: "row", alignItems: "center" },
@@ -124,21 +127,21 @@ const s = StyleSheet.create({
     marginHorizontal: 12,
     backgroundColor: colors.line,
   },
-  stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
   statIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: R - 2,
     alignItems: "center",
     justifyContent: "center",
   },
   statTexts: { flex: 1 },
-  statLabel: { fontSize: 12, color: colors.muted },
+  statLabel: { fontSize: 11, color: colors.muted },
   statValue: {
     marginTop: 1,
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "600",
     color: colors.ink,
   },
-  bar: { borderRadius: 6, backgroundColor: colors.track },
+  bar: { borderRadius: R - 2, backgroundColor: colors.track },
 });

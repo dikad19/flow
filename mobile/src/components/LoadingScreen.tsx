@@ -1,74 +1,46 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
-import { LOGO } from "../lib/logo";
-import { AuthBackground } from "./AuthBackground";
 import { authColors } from "./authTheme";
+
+const LOGO = require("../../assets/logo.png");
 
 export function LoadingScreen({
   progress,
-  label,
   onFinish,
 }: {
-  progress: number;
-  label: string;
+  progress?: number;
+  label?: string; // tidak ditampilkan lagi, dipertahankan agar pemanggil tidak error
   onFinish?: () => void;
 }) {
-  const bar = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
-  const rise = useRef(new Animated.Value(8)).current;
 
   // fade-in halus sekali saat layar muncul
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fade, {
-        toValue: 1,
-        duration: 500,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(rise, {
-        toValue: 0,
-        duration: 500,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
-
-  useEffect(() => {
-    Animated.timing(bar, {
-      toValue: progress,
+    Animated.timing(fade, {
+      toValue: 1,
       duration: 400,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start(({ finished }) => {
-      if (finished && progress >= 1 && onFinish) {
-        setTimeout(onFinish, 200);
-      }
-    });
-  }, [progress]);
+      useNativeDriver: true,
+    }).start();
+  }, []);
 
-  const width = bar.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0%", "100%"],
-  });
+  // tetap memanggil onFinish saat proses selesai (progress >= 1)
+  useEffect(() => {
+    if ((progress ?? 0) >= 1 && onFinish) {
+      const t = setTimeout(onFinish, 200);
+      return () => clearTimeout(t);
+    }
+  }, [progress]);
 
   return (
     <View style={s.container}>
-      <AuthBackground />
       <Animated.View
-        style={[s.center, { opacity: fade, transform: [{ translateY: rise }] }]}
+        style={[s.brand, { opacity: fade }]}
+        accessible
+        accessibilityLabel="Poketto"
       >
-        <Image source={LOGO} style={s.logoImg} resizeMode="contain" />
-        <Text style={s.logo}>Poketto</Text>
-        <Text style={s.tagline}>Catat, pantau, hemat.</Text>
-      </Animated.View>
-
-      <Animated.View style={[s.footer, { opacity: fade }]}>
-        <View style={s.track}>
-          <Animated.View style={[s.fill, { width }]} />
-        </View>
-        <Text style={s.label}>{label}</Text>
+        <Image source={LOGO} style={s.logo} resizeMode="contain" />
+        <Text style={s.brandText}>Poketto</Text>
       </Animated.View>
     </View>
   );
@@ -81,46 +53,16 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  center: {
+  brand: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 10,
   },
-  logoImg: {
-    width: 72,
-    height: 72,
-    marginBottom: 20,
-  },
-  logo: {
-    fontSize: 28,
-    fontWeight: "800",
+  logo: { width: 30, height: 30 },
+  brandText: {
+    fontSize: 18,
+    fontWeight: "500",
     letterSpacing: -0.5,
     color: authColors.text,
-  },
-  tagline: {
-    marginTop: 6,
-    fontSize: 13,
-    color: authColors.muted,
-  },
-  footer: {
-    position: "absolute",
-    bottom: 64,
-    alignItems: "center",
-  },
-  track: {
-    width: 120,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: authColors.border,
-    overflow: "hidden",
-  },
-  fill: {
-    height: "100%",
-    borderRadius: 2,
-    backgroundColor: authColors.primary,
-  },
-  label: {
-    marginTop: 12,
-    fontSize: 12,
-    color: authColors.muted,
-    minHeight: 16,
   },
 });

@@ -524,9 +524,6 @@ model Transaction {
   isImpulse Boolean       @default(false)
   mood      SpendingMood?
 
-  recurringId String?
-  debtId      String?
-
   deletedAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -546,6 +543,10 @@ model Transaction {
   goalContributions GoalContribution[]
   comments          TransactionComment[]
 
+  recurringId    String?
+  occurrenceKey  String?
+  debtId         String?
+
   @@index([spaceId, date])
   @@index([walletId, date])
   @@index([categoryId])
@@ -553,6 +554,7 @@ model Transaction {
   @@index([spaceId, visibility])
   @@index([createdById, createdAt])
   @@map("transactions")
+  @@unique([recurringId, occurrenceKey])
 }
 
 model TransactionSplit {

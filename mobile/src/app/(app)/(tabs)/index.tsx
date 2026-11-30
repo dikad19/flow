@@ -1,10 +1,15 @@
 import { router, useFocusEffect } from "expo-router";
-// import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useRef, useState } from "react";
-import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Button } from "../../../components/Button";
+import {
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { categoryLabel, WalletGlyph } from "../../../components/CategoryGlyph";
-
 import {
   CHART,
   DayPoint,
@@ -23,15 +28,10 @@ import {
 } from "../../../components/HeroCard";
 import { InsightCard } from "../../../components/InsightCard";
 import { Divider, TxRow, HeroTopBar } from "../../../components/FinanceUI";
-import {
-  Card,
-  EmptyState,
-  ErrorState,
-  Loading,
-  Screen,
-  SectionTitle,
-} from "../../../components/SpaceUI";
-import { financeApi } from "../../../lib/finance";
+import { Screen } from "../../../components/SpaceUI";
+import { SectionHeader } from "../../../components/SectionHeader";
+import { InlineState } from "../../../components/InlineState";
+import { financeApi, Wallet, WALLET_TYPE_LABEL } from "../../../lib/finance";
 import {
   formatMoney,
   fullDay,
@@ -46,14 +46,16 @@ import { useSmoothLoading } from "../../../lib/useSmoothLoading";
 import { FadeIn } from "../../../components/FadeIn";
 import { DashboardSkeleton } from "../../../components/Skeleton";
 import { useSpaces } from "../../../lib/SpaceContext";
-import { hasRole } from "../../../lib/spaces";
-import { colors, space } from "../../../lib/theme";
+import { hasRole, invitationsApi } from "../../../lib/spaces";
+import { colors } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { MonthPicker } from "../../../components/MonthPicker";
-// import { Divider, HeroTopBar, TxRow } from "../../../components/FinanceUI";
-import { invitationsApi } from "../../../lib/spaces"; // gabungkan dengan import hasRole
 import { BillCalendar, type DayTotals } from "../../../components/BillCalendar";
 import { billsApi } from "../../../lib/bills";
+
+// Sama dengan /wallets/new
+const R = 6;
+
 export default function DashboardScreen() {
   const {
     active,
@@ -136,14 +138,6 @@ export default function DashboardScreen() {
       invites.reload();
     }, [reloadSpaces]),
   );
-
-  // Hero berlatar gelap: ikon status bar putih selama tab ini aktif
-  // useFocusEffect(
-  //   useCallback(() => {
-  //     setStatusBarStyle("light");
-  //     return () => setStatusBarStyle("dark");
-  //   }, []),
-  // );
 
   const canAdd = !!active && hasRole(active.role, "MEMBER");
   const currency = data?.currency ?? "IDR";
@@ -234,16 +228,35 @@ export default function DashboardScreen() {
         {showSkeleton ? (
           <DashboardSkeleton />
         ) : spacesError && !active ? (
-          <ErrorState message={spacesError} onRetry={reloadSpaces} />
+          <InlineState
+            icon="cloud-offline-outline"
+            title="Gagal memuat space"
+            body={spacesError}
+            action={{
+              label: "Coba lagi",
+              onPress: reloadSpaces,
+              variant: "ghost",
+            }}
+          />
         ) : !active ? (
-          <EmptyState
+          <InlineState
+            icon="albums-outline"
             title="Belum ada space"
-            body="Buat space dari tab Akun untuk mulai mencatat."
+            body="Space adalah ruang keuangan Anda: sendiri, berdua, atau bersama keluarga."
+            action={{
+              label: "Buat space",
+              onPress: () => router.push("/spaces/new"),
+            }}
           />
         ) : error && !data ? (
-          <ErrorState message={error.message} onRetry={retry} />
+          <InlineState
+            icon="cloud-offline-outline"
+            title="Gagal memuat dashboard"
+            body={error.message}
+            action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+          />
         ) : data ? (
-          <FadeIn key={`${spaceId}-${offset}`} style={{ gap: space.md }}>
+          <FadeIn key={`${spaceId}-${offset}`} style={{ gap: 16 }}>
             <>
               {active ? (
                 <BillCalendar
@@ -265,44 +278,50 @@ export default function DashboardScreen() {
                 quests={quests.data}
                 onPress={() => router.push("/progress")}
               />
+
               {data.wallets.length === 0 ? (
-                <EmptyState
+                <InlineState
+                  icon="wallet-outline"
                   title="Belum ada dompet"
                   body="Buat dompet dulu (misalnya Tunai atau rekening bank) supaya bisa mencatat transaksi."
-                >
-                  {canAdd ? (
-                    <Button
-                      title="Buat dompet"
-                      onPress={() => router.push("/wallets/new")}
-                    />
-                  ) : null}
-                </EmptyState>
+                  action={
+                    canAdd
+                      ? {
+                          label: "Buat dompet",
+                          onPress: () => router.push("/wallets/new"),
+                        }
+                      : undefined
+                  }
+                />
               ) : (
-                <>
-                  <SectionTitle>Dompet</SectionTitle>
+                <View style={styles.section}>
+                  <SectionHeader
+                    title="Dompet"
+                    actionLabel="Kelola"
+                    onAction={() => router.navigate("/wallets")}
+                  />
+                  {/* menembus padding layar supaya kartu terlihat bisa digeser */}
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
+                    style={styles.walletScroll}
                     contentContainerStyle={styles.walletRow}
                   >
                     {data.wallets.map((w) => (
-                      <Card key={w.id} style={styles.walletCard}>
-                        <WalletGlyph type={w.type} size={36} />
-                        <Text style={styles.walletName} numberOfLines={1}>
-                          {w.name}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.walletBalance,
-                            w.balance < 0 && { color: colors.error },
-                          ]}
-                        >
-                          {formatMoney(w.balance, currency)}
-                        </Text>
-                      </Card>
+                      <WalletCard
+                        key={w.id}
+                        wallet={w}
+                        currency={currency}
+                        onPress={() => router.navigate("/wallets")}
+                      />
                     ))}
+                    {canAdd ? (
+                      <AddWalletCard
+                        onPress={() => router.push("/wallets/new")}
+                      />
+                    ) : null}
                   </ScrollView>
-                </>
+                </View>
               )}
 
               <InsightCard
@@ -313,46 +332,49 @@ export default function DashboardScreen() {
                 categories={donutItems}
               />
 
-              <SectionTitle>Transaksi terakhir</SectionTitle>
-              {data.recent.length === 0 ? (
-                <EmptyState
-                  title="Belum ada transaksi"
-                  body="Ketuk tombol + untuk mencatat yang pertama."
-                >
-                  {canAdd && data.wallets.length > 0 ? (
-                    <Button
-                      title="Catat transaksi"
-                      onPress={() => router.push("/add")}
-                    />
-                  ) : null}
-                </EmptyState>
-              ) : (
-                <Card style={{ gap: 0, paddingVertical: space.xs }}>
-                  {data.recent.map((tx, i) => (
-                    <View key={tx.id}>
-                      {i > 0 ? <Divider /> : null}
-                      <TxRow
-                        tx={tx}
-                        currency={currency}
-                        showAuthor={showAuthor}
-                        onPress={() =>
-                          router.push({
-                            pathname: "/transactions/[transactionId]",
-                            params: { transactionId: tx.id },
-                          })
-                        }
-                      />
-                    </View>
-                  ))}
-                </Card>
-              )}
-              {data.recent.length > 0 ? (
-                <Button
-                  title="Lihat semua transaksi"
-                  variant="secondary"
-                  onPress={() => router.navigate("/transactions")}
+              <View style={styles.section}>
+                <SectionHeader
+                  title="Transaksi terakhir"
+                  actionLabel={
+                    data.recent.length > 0 ? "Lihat semua" : undefined
+                  }
+                  onAction={() => router.navigate("/transactions")}
                 />
-              ) : null}
+                {data.recent.length === 0 ? (
+                  <InlineState
+                    icon="receipt-outline"
+                    title="Belum ada transaksi"
+                    body="Ketuk tombol + untuk mencatat yang pertama."
+                    action={
+                      canAdd && data.wallets.length > 0
+                        ? {
+                            label: "Catat transaksi",
+                            onPress: () => router.push("/add"),
+                          }
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <View style={styles.card}>
+                    {data.recent.map((tx, i) => (
+                      <View key={tx.id}>
+                        {i > 0 ? <Divider /> : null}
+                        <TxRow
+                          tx={tx}
+                          currency={currency}
+                          showAuthor={showAuthor}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/transactions/[transactionId]",
+                              params: { transactionId: tx.id },
+                            })
+                          }
+                        />
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
             </>
           </FadeIn>
         ) : null}
@@ -362,17 +384,112 @@ export default function DashboardScreen() {
         <HeroTopBar
           notificationCount={pending}
           onNotifications={() => router.push("/invitations")}
-          level={progress.data?.level}
-          onAvatarPress={() => router.push("/progress")}
         />
       </StickyTopBar>
     </View>
   );
 }
 
+function WalletCard({
+  wallet,
+  currency,
+  onPress,
+}: {
+  wallet: Wallet;
+  currency: string;
+  onPress: () => void;
+}) {
+  const negative = wallet.balance < 0;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${wallet.name}, ${formatMoney(wallet.balance, currency)}`}
+      style={({ pressed }) => [styles.walletCard, pressed && { opacity: 0.85 }]}
+    >
+      <WalletGlyph type={wallet.type} size={32} />
+      <View style={styles.walletTexts}>
+        <Text style={styles.walletName} numberOfLines={1}>
+          {wallet.name}
+        </Text>
+        <Text style={styles.walletType} numberOfLines={1}>
+          {WALLET_TYPE_LABEL[wallet.type]}
+        </Text>
+      </View>
+      <Text
+        style={[styles.walletBalance, negative && { color: colors.error }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {formatMoney(wallet.balance, currency)}
+      </Text>
+    </Pressable>
+  );
+}
+
+function AddWalletCard({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Tambah dompet"
+      style={({ pressed }) => [styles.addCard, pressed && { opacity: 0.7 }]}
+    >
+      <View style={styles.addIcon}>
+        <Ionicons name="add" size={18} color={colors.primary} />
+      </View>
+      <Text style={styles.addText}>Tambah dompet</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  walletRow: { gap: space.sm, paddingRight: space.lg },
-  walletCard: { width: 160, gap: 6 },
-  walletName: { fontSize: 14, color: colors.muted },
-  walletBalance: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  section: { gap: 10 },
+
+  walletScroll: { marginHorizontal: -10 },
+  walletRow: { gap: 8, paddingHorizontal: 10 },
+  walletCard: {
+    width: 152,
+    padding: 12,
+    gap: 10,
+    borderRadius: R,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  walletTexts: { gap: 1 },
+  walletName: { fontSize: 13, fontWeight: "600", color: colors.ink },
+  walletType: { fontSize: 11, color: colors.muted },
+  walletBalance: { fontSize: 15, fontWeight: "700", color: colors.ink },
+
+  addCard: {
+    width: 120,
+    padding: 12,
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: R,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  addIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: R - 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primarySoft,
+  },
+  addText: { fontSize: 12, fontWeight: "500", color: colors.primary },
+
+  card: {
+    paddingHorizontal: 14,
+    paddingVertical: 2,
+    borderRadius: R,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
 });

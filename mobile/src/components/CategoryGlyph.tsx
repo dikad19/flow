@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import { WalletType } from "../lib/finance";
-import { colors } from "../lib/theme";
+import { colors, withAlpha } from "../lib/theme";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -43,6 +43,17 @@ const WALLET_ICON: Record<WalletType, string> = {
   SAVINGS: "piggy-bank-outline",
   INVESTMENT: "chart-line",
   OTHER: "dots-horizontal-circle-outline",
+};
+
+export const WALLET_COLOR: Record<WalletType, string> = {
+  CASH: "#12B76A",
+  BANK: "#2E90FA",
+  EWALLET: "#7A5AF8",
+  CREDIT_CARD: "#344054",
+  PAYLATER: "#F79009",
+  SAVINGS: "#06AED4",
+  INVESTMENT: "#0E9384",
+  OTHER: "#667085",
 };
 
 // Kategori default di BE bernama Inggris; tampilkan dalam Indonesia

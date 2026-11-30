@@ -1,9 +1,12 @@
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
-import { colors, space } from "../lib/theme";
+import { colors, space, withAlpha } from "../lib/theme";
 import type { Progress, Quest, Quests } from "../lib/progress";
 import { STATE_STYLE, TYPE_LABEL, formatRp } from "./QuestCard";
+
+// Sama dengan /wallets/new
+const R = 6;
 
 const MAX_VISIBLE = 3;
 const SETTLED = new Set(["DONE", "OVER", "NO_BASELINE", "MISSED"]);
@@ -15,6 +18,7 @@ function pickQuests(all: Quest[]) {
   return [...active, ...rest].slice(0, MAX_VISIBLE);
 }
 
+/* ---------- Satu quest = satu kartu ---------- */
 function QuestRow({ quest }: { quest: Quest }) {
   const st = STATE_STYLE[quest.state];
   const isLog = quest.kind === "LOG";
@@ -33,69 +37,33 @@ function QuestRow({ quest }: { quest: Quest }) {
       : null;
 
   return (
-    <View style={{ gap: 4 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            flex: 1,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 14,
-              fontWeight: "500",
-              color: colors.ink,
-              flexShrink: 1,
-            }}
-            numberOfLines={1}
-          >
-            {quest.title}
-          </Text>
-        </View>
-        <Text
-          style={{ fontSize: 12, fontWeight: "500", color: colors.primary }}
-        >
-          +{quest.exp} EXP
+    <View style={s.questCard}>
+      <View style={s.questTop}>
+        <Text style={s.questTitle} numberOfLines={1}>
+          {quest.title}
         </Text>
+        <View style={s.expChip}>
+          <Text style={s.expText}>+{quest.exp} EXP</Text>
+        </View>
       </View>
 
       {hasBar ? (
-        <View
-          style={{
-            height: 6,
-            borderRadius: 3,
-            backgroundColor: "#f3f4f6",
-            overflow: "hidden",
-          }}
-        >
+        <View style={s.track}>
           <View
-            style={{
-              height: 6,
-              width: `${ratio * 100}%`,
-              borderRadius: 3,
-              backgroundColor: st.color,
-            }}
+            style={[
+              s.fill,
+              { width: `${ratio * 100}%`, backgroundColor: st.color },
+            ]}
           />
         </View>
       ) : null}
 
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: 11, color: colors.muted }}>
+      <View style={s.questBottom}>
+        <Text style={s.questMeta} numberOfLines={1}>
           {TYPE_LABEL[quest.type]}
           {detail ? ` · ${detail}` : ""}
         </Text>
-        <Text style={{ fontSize: 11, fontWeight: "600", color: st.color }}>
-          {st.label}
-        </Text>
+        <Text style={[s.questState, { color: st.color }]}>{st.label}</Text>
       </View>
     </View>
   );
@@ -113,117 +81,178 @@ export function QuestWidget({
   if (!progress && !quests) return null;
 
   const color = levelColor(progress?.level ?? 1);
-  const badge = progress?.badges.find((b) => b.level === progress.level);
   const image = progress ? BADGE_IMAGES[progress.level] : undefined;
   const pct = Math.max(0, Math.min(100, progress?.progressPct ?? 0));
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => ({
-        padding: space.md,
-        borderRadius: 6,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.line,
-        gap: 14,
-        opacity: pressed ? 0.85 : 1,
-      })}
+      accessibilityRole="button"
+      accessibilityLabel="Buka progres dan quest"
+      style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
     >
       {progress ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View
-            style={{
-              width: 45,
-              height: 45,
-              borderRadius: 26,
-              backgroundColor: color + "22",
-              borderWidth: 2,
-              borderColor: color,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
+        <View style={s.levelRow}>
+          <View style={[s.badge, { backgroundColor: withAlpha(color, 0.14) }]}>
             {image ? (
-              <Image
-                source={image}
-                style={{ width: 30, height: 30, marginBottom: 5 }}
-                resizeMode="contain"
-              />
+              <Image source={image} style={s.badgeImg} resizeMode="contain" />
             ) : (
-              <Text style={{ fontSize: 24 }}>{badge?.emoji}</Text>
+              <Ionicons name="ribbon" size={24} color={color} />
             )}
           </View>
 
-          <View style={{ flex: 1, gap: 4 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-              }}
-            >
-              <Text
-                style={{ fontSize: 16, fontWeight: "500", color: colors.ink }}
-                numberOfLines={1}
-              >
+          <View style={s.levelBody}>
+            <View style={s.levelTop}>
+              <Text style={s.levelName} numberOfLines={1}>
                 {progress.levelName}
               </Text>
-              <Text style={{ fontSize: 12, color: colors.muted }}>
-                Level {progress.level}
-              </Text>
-            </View>
-            <View
-              style={{
-                height: 6,
-                borderRadius: 3,
-                backgroundColor: "#f3f4f6",
-                overflow: "hidden",
-              }}
-            >
               <View
-                style={{
-                  height: 6,
-                  width: `${pct}%`,
-                  borderRadius: 3,
-                  backgroundColor: color,
-                }}
+                style={[
+                  s.levelPill,
+                  { backgroundColor: withAlpha(color, 0.14) },
+                ]}
+              >
+                <Text style={[s.levelPillText, { color }]}>
+                  Lv {progress.level}
+                </Text>
+              </View>
+            </View>
+
+            <View style={s.track}>
+              <View
+                style={[s.fill, { width: `${pct}%`, backgroundColor: color }]}
               />
             </View>
-            <Text style={{ fontSize: 11, color: colors.muted }}>
-              {progress.totalExp.toLocaleString("id-ID")} EXP
-              {progress.nextLevelExp !== null
-                ? ` · berikutnya ${progress.nextLevelExp.toLocaleString("id-ID")}`
-                : " · level maksimum"}
-            </Text>
+
+            <View style={s.levelMetaRow}>
+              <Text style={s.levelMeta}>
+                <Text style={s.levelMetaStrong}>
+                  {progress.totalExp.toLocaleString("id-ID")}
+                </Text>{" "}
+                EXP
+              </Text>
+              <Text style={s.levelMeta}>
+                {progress.nextLevelExp !== null
+                  ? `${progress.nextLevelExp.toLocaleString("id-ID")} berikutnya`
+                  : "Level maksimum"}
+              </Text>
+            </View>
           </View>
 
           <Ionicons
             name="chevron-forward"
-            size={18}
+            size={16}
             color={colors.placeholder}
           />
         </View>
       ) : null}
 
-      {progress && quests ? (
-        <View style={{ height: 1, backgroundColor: colors.line }} />
-      ) : null}
-
       {quests && quests.length > 0 ? (
-        <View style={{ gap: 14 }}>
+        <View style={s.questList}>
           {pickQuests(quests).map((q) => (
             <QuestRow key={q.id} quest={q} />
           ))}
-          {/* {quests.length > MAX_VISIBLE ? (
-            <Text
-              style={{ fontSize: 12, fontWeight: "500", color: colors.primary }}
-            >
-              Lihat semua quest ({quests.length})
-            </Text>
-          ) : null} */}
         </View>
       ) : null}
     </Pressable>
   );
 }
+
+const s = StyleSheet.create({
+  card: {
+    padding: space.md - 2,
+    gap: space.sm + 4,
+    borderRadius: R,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+
+  levelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 6,
+  },
+  badge: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeImg: { width: 32, height: 32, marginBottom: 5 },
+  levelBody: { flex: 1, gap: 6 },
+  levelTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  },
+  levelName: {
+    flexShrink: 1,
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.ink,
+  },
+  levelPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  levelPillText: { fontSize: 11, fontWeight: "700" },
+  levelMetaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  levelMeta: { fontSize: 11, color: colors.muted },
+  levelMetaStrong: { fontWeight: "600", color: colors.ink },
+
+  /* bar progres */
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.track,
+    overflow: "hidden",
+  },
+  fill: { height: 6, borderRadius: 3 },
+
+  levelNum: { fontSize: 12, color: colors.muted },
+
+  /* daftar quest */
+  questList: { gap: 8 },
+  questCard: {
+    padding: space.sm + 4,
+    gap: 8,
+    borderRadius: R,
+    backgroundColor: colors.paper,
+  },
+  questTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  questTitle: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.ink,
+  },
+  expChip: {
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: R - 2,
+    backgroundColor: colors.primarySoft,
+  },
+  expText: { fontSize: 11, fontWeight: "600", color: colors.primary },
+  questBottom: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  questMeta: { flex: 1, fontSize: 11, color: colors.muted },
+  questState: { fontSize: 11, fontWeight: "600" },
+});

@@ -9,35 +9,48 @@ import {
 import {
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   LayoutChangeEvent,
-  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import {
   Bill,
   BillFrequency,
+  BillPayInput,
   billsApi,
+  dateKey,
+  isPaid,
+  paidAtOf,
   occurrencesInMonth,
 } from "../lib/bills";
-import { formatMoney } from "../lib/format";
-import { colors } from "../lib/theme";
+import { digitsOnly, formatMoney, groupThousands } from "../lib/format";
+import { colors, space, withAlpha } from "../lib/theme";
+import { BottomSheet } from "./BottomSheet";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
-const INCOME = "#12B76A";
-const EXPENSE = "#F04438";
+// Sama dengan /wallets/new
+const R = 6;
+const FIELD_H = 40;
+
+const INCOME = colors.positive;
+const EXPENSE = colors.error;
 const GAP = 6;
-const CELL_H = 88;
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const WEEKDAYS = ["S", "S", "R", "K", "J", "S", "M"]; // Senin - Minggu
 const WEEKEND = "#E5484D";
+
+const FREQUENCIES: { key: BillFrequency; label: string }[] = [
+  { key: "MONTHLY", label: "Bulanan" },
+  { key: "YEARLY", label: "Tahunan" },
+];
 
 function billStyle(title: string): { icon: IconName; color: string } {
   const t = title.toLowerCase();
@@ -85,10 +98,40 @@ const startOfWeek = (d: Date) => {
 };
 
 const short = (d: Date) =>
-  d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  d.toLocaleDateString("id-ID", { month: "short", day: "numeric" });
 
 export type DayTotals = Record<number, { income: number; expense: number }>;
 type WalletLite = { id: string; name: string };
+type FormState = { bill: Bill | null; nonce: number };
+type DueState = { bill: Bill; due: Date }; // satu jatuh tempo tertentu
+type PayState = DueState & { nonce: number };
+
+/* ---------- Ringkasan keluar / masuk satu hari ---------- */
+function FlowStat({
+  icon,
+  tint,
+  label,
+  value,
+}: {
+  icon: IconName;
+  tint: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <View style={s.flowStat}>
+      <View style={[s.flowIcon, { backgroundColor: withAlpha(tint, 0.12) }]}>
+        <MaterialCommunityIcons name={icon} size={14} color={tint} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.flowLabel}>{label}</Text>
+        <Text style={s.flowValue} numberOfLines={1}>
+          {value}
+        </Text>
+      </View>
+    </View>
+  );
+}
 
 export function BillCalendar({
   spaceId,
@@ -119,15 +162,15 @@ export function BillCalendar({
   const weeks = useMemo(() => {
     const out: Date[][] = [];
     const last = new Date(year, m, daysInMonth);
-    const s = startOfWeek(new Date(year, m, 1));
-    while (s <= last) {
+    const st = startOfWeek(new Date(year, m, 1));
+    while (st <= last) {
       out.push(
         Array.from(
           { length: 7 },
-          (_, i) => new Date(s.getFullYear(), s.getMonth(), s.getDate() + i),
+          (_, i) => new Date(st.getFullYear(), st.getMonth(), st.getDate() + i),
         ),
       );
-      s.setDate(s.getDate() + 7);
+      st.setDate(st.getDate() + 7);
     }
     return out;
   }, [year, m, daysInMonth]);
@@ -142,7 +185,28 @@ export function BillCalendar({
   const [width, setWidth] = useState(0);
   const [weekIndex, setWeekIndex] = useState(todayWeek);
   const [selected, setSelected] = useState<Date | null>(null);
-  const [form, setForm] = useState<{ bill: Bill | null } | null>(null);
+
+  // `form` mengatur buka/tutup; `lastForm` menjaga isi sheet saat animasi tutup
+  const [form, setForm] = useState<FormState | null>(null);
+  const lastForm = useRef<FormState | null>(null);
+  if (form) lastForm.current = form;
+  const shownForm = form ?? lastForm.current;
+  const openForm = (bill: Bill | null) => setForm({ bill, nonce: Date.now() });
+
+  // Menu aksi (Ubah / Hapus) per tagihan; `lastMenu` menjaga isi saat animasi tutup
+  const [menu, setMenu] = useState<DueState | null>(null);
+  const lastMenu = useRef<DueState | null>(null);
+  if (menu) lastMenu.current = menu;
+  const shownMenu = menu ?? lastMenu.current;
+
+  // Sheet pembayaran
+  const [pay, setPay] = useState<PayState | null>(null);
+  const lastPay = useRef<PayState | null>(null);
+  if (pay) lastPay.current = pay;
+  const shownPay = pay ?? lastPay.current;
+  const openPay = (bill: Bill, due: Date) =>
+    setPay({ bill, due, nonce: Date.now() });
+
   const listRef = useRef<FlatList<Date[]>>(null);
   const indexRef = useRef(todayWeek);
   const targetRef = useRef<number | null>(null);
@@ -205,42 +269,48 @@ export function BillCalendar({
     setWidth(e.nativeEvent.layout.width);
 
   const week = weeks[Math.min(weekIndex, weeks.length - 1)];
-  const weekLabel = `${short(week[0])} – ${
+  const weekLabel =
     week[0].getMonth() === week[6].getMonth()
-      ? week[6].getDate()
-      : short(week[6])
-  }`;
+      ? `${week[0].getDate()} – ${short(week[6])}`
+      : `${short(week[0])} – ${short(week[6])}`;
 
   const cellW = width ? (width - GAP * 7) / 7 : 0;
   const selInMonth =
     !!selected && selected.getMonth() === m && selected.getFullYear() === year;
   const selTotals =
     selected && selInMonth ? dayTotals[selected.getDate()] : undefined;
+  const selExpense = selTotals?.expense ?? 0;
+  const selIncome = selTotals?.income ?? 0;
   const selBills = selected ? billsOn(selected) : [];
 
   // Saat belum ada yang dipilih, detail menampilkan tagihan minggu yang terlihat
   const weekBills = week.flatMap((d) => billsOn(d).map((b) => ({ b, d })));
   const confirmDelete = (b: Bill) =>
     Alert.alert(
-      "Delete bill",
-      `Delete "${b.title}"? This stops all future reminders.`,
+      "Hapus tagihan",
+      `Hapus "${b.title}"? Pengingat berikutnya akan berhenti.`,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: "Batal", style: "cancel" },
         {
-          text: "Delete",
+          text: "Hapus",
           style: "destructive",
           onPress: async () => {
             try {
               await billsApi.remove(spaceId, b.id);
               onChanged();
             } catch (e: any) {
-              Alert.alert("Failed", e?.message ?? "Could not delete the bill.");
+              Alert.alert("Gagal", e?.message ?? "Tagihan tidak bisa dihapus.");
             }
           },
         },
       ],
     );
 
+  const todayStart = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
   const renderWeek = ({ item }: { item: Date[] }) => (
     <View style={[s.page, { width }]}>
       {item.map((d) => {
@@ -253,6 +323,10 @@ export function BillCalendar({
         const first = dayBills[0];
         const st = first ? billStyle(first.title) : null;
         const extra = dayBills.length - 1;
+        const allPaid =
+          dayBills.length > 0 && dayBills.every((b) => isPaid(b, d));
+        const anyLate = d < todayStart && dayBills.some((b) => !isPaid(b, d));
+        const ringColor = allPaid ? INCOME : anyLate ? EXPENSE : "transparent";
 
         return (
           <Pressable
@@ -282,11 +356,26 @@ export function BillCalendar({
             </View>
 
             {st ? (
-              <View style={[s.icon, { backgroundColor: st.color }]}>
-                <MaterialCommunityIcons name={st.icon} size={14} color="#fff" />
-                {extra > 0 ? (
-                  <View style={s.badge}>
-                    <Text style={s.badgeText}>+{extra}</Text>
+              <View style={[s.iconRing, { borderColor: ringColor }]}>
+                <View style={[s.icon, { backgroundColor: st.color }]}>
+                  <MaterialCommunityIcons
+                    name={st.icon}
+                    size={14}
+                    color="#fff"
+                  />
+                  {extra > 0 ? (
+                    <View style={s.badge}>
+                      <Text style={s.badgeText}>+{extra}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                {allPaid ? (
+                  <View style={s.checkBadge}>
+                    <MaterialCommunityIcons
+                      name="check"
+                      size={9}
+                      color="#fff"
+                    />
                   </View>
                 ) : null}
               </View>
@@ -305,10 +394,17 @@ export function BillCalendar({
     </View>
   );
 
-  const renderBillRow = (b: Bill, dateLabel?: string) => {
+  const renderBillRow = (b: Bill, due: Date, dateLabel?: string) => {
     const st = billStyle(b.title);
+    const paid = isPaid(b, due);
+    const paidAt = paid ? paidAtOf(b, due) : null;
+    const paidLabel =
+      paidAt && !sameDay(paidAt, due)
+        ? `Lunas · ${paidAt.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}`
+        : "Lunas";
+    const late = !paid && due < todayStart;
     return (
-      <View key={b.id + (dateLabel ?? "")} style={s.billRow}>
+      <View key={b.id + dateKey(due)} style={s.billRow}>
         <View style={[s.billIcon, { backgroundColor: st.color + "22" }]}>
           <MaterialCommunityIcons name={st.icon} size={18} color={st.color} />
         </View>
@@ -316,37 +412,47 @@ export function BillCalendar({
           <Text style={s.billTitle} numberOfLines={1}>
             {b.title}
           </Text>
-          <Text style={s.billSub}>
-            {dateLabel ? `${dateLabel} · ` : ""}
-            {b.frequency === "MONTHLY" ? "Every month" : "Every year"}
-          </Text>
+          <View style={s.subRow}>
+            <Text style={[s.billSub, { flexShrink: 1 }]} numberOfLines={1}>
+              {dateLabel ? `${dateLabel} · ` : ""}
+              {b.frequency === "MONTHLY" ? "Setiap bulan" : "Setiap tahun"}
+            </Text>
+            {paid ? (
+              <Text
+                style={[
+                  s.statusTag,
+                  { color: INCOME, backgroundColor: withAlpha(INCOME, 0.12) },
+                ]}
+              >
+                Lunas
+              </Text>
+            ) : late ? (
+              <Text
+                style={[
+                  s.statusTag,
+                  { color: EXPENSE, backgroundColor: withAlpha(EXPENSE, 0.1) },
+                ]}
+              >
+                Terlambat
+              </Text>
+            ) : null}
+          </View>
         </View>
         <Text style={s.billAmount}>{formatMoney(b.amount, currency)}</Text>
         {canEdit ? (
-          <View style={s.billActions}>
-            <Pressable
-              hitSlop={8}
-              onPress={() => setForm({ bill: b })}
-              accessibilityLabel={`Edit ${b.title}`}
-            >
-              <MaterialCommunityIcons
-                name="pencil-outline"
-                size={19}
-                color={colors.muted}
-              />
-            </Pressable>
-            <Pressable
-              hitSlop={8}
-              onPress={() => confirmDelete(b)}
-              accessibilityLabel={`Delete ${b.title}`}
-            >
-              <MaterialCommunityIcons
-                name="trash-can-outline"
-                size={19}
-                color={EXPENSE}
-              />
-            </Pressable>
-          </View>
+          <Pressable
+            hitSlop={8}
+            onPress={() => setMenu({ bill: b, due })}
+            accessibilityRole="button"
+            accessibilityLabel={`Aksi untuk ${b.title}`}
+            style={({ pressed }) => [s.moreBtn, pressed && { opacity: 0.6 }]}
+          >
+            <MaterialCommunityIcons
+              name="dots-vertical"
+              size={20}
+              color={colors.muted}
+            />
+          </Pressable>
         ) : null}
       </View>
     );
@@ -354,7 +460,6 @@ export function BillCalendar({
 
   return (
     <View style={s.card}>
-      {/* Header: navigasi minggu */}
       {/* Header: judul + aksi */}
       <View style={s.head}>
         <View style={{ flex: 1 }}>
@@ -371,8 +476,9 @@ export function BillCalendar({
         ) : null}
         {canEdit ? (
           <Pressable
-            onPress={() => setForm({ bill: null })}
+            onPress={() => openForm(null)}
             style={({ pressed }) => [s.addBtn, { opacity: pressed ? 0.7 : 1 }]}
+            accessibilityRole="button"
             accessibilityLabel="Tambah tagihan"
           >
             <MaterialCommunityIcons name="plus" size={14} color="#fff" />
@@ -442,40 +548,49 @@ export function BillCalendar({
       <View style={s.detail}>
         {selected ? (
           <>
-            <View style={s.detailHead}>
-              <Text style={s.detailDate}>
-                {selected.toLocaleDateString("en-US", {
-                  weekday: "short",
-                  day: "numeric",
-                  month: "short",
-                })}
-              </Text>
-              <Text style={s.totalText}>
-                <Text style={{ color: EXPENSE }}>
-                  −{formatMoney(selTotals?.expense ?? 0, currency)}
-                </Text>
-                {"   "}
-                <Text style={{ color: INCOME }}>
-                  +{formatMoney(selTotals?.income ?? 0, currency)}
-                </Text>
-              </Text>
-            </View>
+            <Text style={s.detailDate}>
+              {selected.toLocaleDateString("id-ID", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
+            </Text>
+
+            {selExpense > 0 || selIncome > 0 ? (
+              <View style={s.flowBox}>
+                <FlowStat
+                  icon="arrow-up"
+                  tint={EXPENSE}
+                  label="Keluar"
+                  value={formatMoney(selExpense, currency)}
+                />
+                <View style={s.flowLine} />
+                <FlowStat
+                  icon="arrow-down"
+                  tint={INCOME}
+                  label="Masuk"
+                  value={formatMoney(selIncome, currency)}
+                />
+              </View>
+            ) : null}
+
             {selBills.length === 0 ? (
-              <Text style={s.empty}>No bills this day</Text>
+              <Text style={s.empty}>Tidak ada tagihan di hari ini</Text>
             ) : (
-              selBills.map((b) => renderBillRow(b))
+              selBills.map((b) => renderBillRow(b, selected))
             )}
           </>
         ) : (
           <>
             <Text style={s.detailDate}>{weekLabel}</Text>
             {weekBills.length === 0 ? (
-              <Text style={s.empty}>No bills this week</Text>
+              <Text style={s.empty}>Tidak ada tagihan minggu ini</Text>
             ) : (
               weekBills.map(({ b, d }) =>
                 renderBillRow(
                   b,
-                  d.toLocaleDateString("en-US", {
+                  d,
+                  d.toLocaleDateString("id-ID", {
                     weekday: "short",
                     day: "numeric",
                   }),
@@ -486,17 +601,109 @@ export function BillCalendar({
         )}
       </View>
 
-      {form ? (
+      {shownMenu ? (
+        <BottomSheet
+          visible={!!menu}
+          onClose={() => setMenu(null)}
+          title={shownMenu.bill.title}
+          subtitle={formatMoney(shownMenu.bill.amount, currency)}
+        >
+          <View style={s.menuList}>
+            {!isPaid(shownMenu.bill, shownMenu.due) ? (
+              <>
+                <Pressable
+                  onPress={() => {
+                    const { bill: b, due: d } = shownMenu;
+                    setMenu(null);
+                    setTimeout(() => openPay(b, d), 250);
+                  }}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    s.menuItem,
+                    pressed && { opacity: 0.6 },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name="cash-check"
+                    size={20}
+                    color={colors.primary}
+                  />
+                  <Text style={[s.menuText, { color: colors.primary }]}>
+                    Bayar tagihan
+                  </Text>
+                </Pressable>
+                <View style={s.menuDivider} />
+              </>
+            ) : null}
+            <Pressable
+              onPress={() => {
+                const b = shownMenu.bill;
+                setMenu(null);
+                setTimeout(() => openForm(b), 250);
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.menuItem, pressed && { opacity: 0.6 }]}
+            >
+              <MaterialCommunityIcons
+                name="pencil-outline"
+                size={20}
+                color={colors.ink}
+              />
+              <Text style={s.menuText}>Ubah tagihan</Text>
+            </Pressable>
+            <View style={s.menuDivider} />
+            <Pressable
+              onPress={() => {
+                const b = shownMenu.bill;
+                setMenu(null);
+                setTimeout(() => confirmDelete(b), 250);
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.menuItem, pressed && { opacity: 0.6 }]}
+            >
+              <MaterialCommunityIcons
+                name="trash-can-outline"
+                size={20}
+                color={EXPENSE}
+              />
+              <Text style={[s.menuText, { color: EXPENSE }]}>
+                Hapus tagihan
+              </Text>
+            </Pressable>
+          </View>
+        </BottomSheet>
+      ) : null}
+
+      {shownPay ? (
+        <PayForm
+          key={shownPay.nonce}
+          visible={!!pay}
+          bill={shownPay.bill}
+          due={shownPay.due}
+          wallets={wallets}
+          currency={currency}
+          onClose={() => setPay(null)}
+          onPay={async (input) => {
+            await billsApi.pay(spaceId, shownPay.bill.id, input);
+            onChanged();
+            setPay(null);
+          }}
+        />
+      ) : null}
+
+      {shownForm ? (
         <BillForm
-          key={form.bill?.id ?? "new"}
-          bill={form.bill}
+          key={shownForm.nonce}
+          visible={!!form}
+          bill={shownForm.bill}
           defaultDay={(selected ?? week[0]).getDate()}
           year={(selected ?? week[0]).getFullYear()}
           month={(selected ?? week[0]).getMonth()}
           wallets={wallets}
           onClose={() => setForm(null)}
           onSave={async (input) => {
-            if (form.bill) await billsApi.update(spaceId, form.bill.id, input);
+            if (shownForm.bill)
+              await billsApi.update(spaceId, shownForm.bill.id, input);
             else await billsApi.create(spaceId, input);
             onChanged();
             setForm(null);
@@ -507,9 +714,12 @@ export function BillCalendar({
   );
 }
 
-/* ---------- Form tambah / edit ---------- */
+/* ---------- Form tambah / ubah (bottom sheet) ---------- */
+
+type FieldKey = "title" | "amount" | "day";
 
 function BillForm({
+  visible,
   bill,
   defaultDay,
   year,
@@ -518,6 +728,7 @@ function BillForm({
   onClose,
   onSave,
 }: {
+  visible: boolean;
   bill: Bill | null;
   defaultDay: number;
   year: number;
@@ -532,9 +743,13 @@ function BillForm({
     walletId: string;
   }) => Promise<void>;
 }) {
+  const { height } = useWindowDimensions();
   const existing = bill ? new Date(bill.startDate) : null;
+
   const [title, setTitle] = useState(bill?.title ?? "");
-  const [amount, setAmount] = useState(bill ? String(bill.amount) : "");
+  const [amountText, setAmountText] = useState(
+    bill ? digitsOnly(String(bill.amount)) : "",
+  );
   const [day, setDay] = useState(
     String(existing ? existing.getDate() : Math.min(defaultDay, 28)),
   );
@@ -544,18 +759,47 @@ function BillForm({
   const [walletId, setWalletId] = useState(
     bill?.walletId ?? wallets[0]?.id ?? "",
   );
+  const [focus, setFocus] = useState<FieldKey | null>(null);
+  const [errors, setErrors] = useState<
+    Partial<Record<FieldKey | "wallet", string>>
+  >({});
+  const [formError, setFormError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
 
-  const submit = async () => {
-    const amt = Number(amount.replace(/[^\d]/g, ""));
-    const d = Number(day);
-    if (!title.trim()) return Alert.alert("Missing name", "Enter a bill name.");
-    if (!amt) return Alert.alert("Missing amount", "Enter the bill amount.");
-    if (!d || d < 1 || d > 28)
-      return Alert.alert("Invalid day", "Day must be between 1 and 28.");
-    if (!walletId) return Alert.alert("No wallet", "Create a wallet first.");
+  // Dompet bisa baru dimuat setelah form terbuka: pilih yang pertama otomatis
+  useEffect(() => {
+    if (!walletId && wallets.length > 0) setWalletId(wallets[0].id);
+  }, [wallets, walletId]);
 
-    // Edit: pertahankan bulan/tahun mulai asli, ubah harinya saja
+  const boxStyle = (key: FieldKey) => [
+    s.fieldBox,
+    focus === key && { borderColor: colors.primary },
+    !!errors[key] && { borderColor: colors.error },
+  ];
+  const focusProps = (key: FieldKey) => ({
+    onFocus: () => setFocus(key),
+    onBlur: () => setFocus((f) => (f === key ? null : f)),
+  });
+  const clearError = (key: FieldKey) =>
+    setErrors((e) => ({ ...e, [key]: undefined }));
+
+  const submit = async () => {
+    if (saving) return;
+    const amt = Number(digitsOnly(amountText)) || 0;
+    const d = Number(day);
+    const next: typeof errors = {};
+    if (!title.trim()) next.title = "Masukkan nama tagihan";
+    if (!amt) next.amount = "Masukkan jumlah tagihan";
+    if (!d || d < 1 || d > 28) next.day = "Isi 1 sampai 28";
+    if (!walletId) next.wallet = "Buat dompet dulu";
+    setErrors(next);
+    // Blok dompet disembunyikan saat kosong, jadi errornya tampil di banner atas
+    setFormError(
+      !walletId ? "Buat dompet dulu sebelum menambah tagihan." : undefined,
+    );
+    if (Object.keys(next).length > 0) return;
+
+    // Ubah: pertahankan bulan/tahun mulai asli, ubah harinya saja
     const sy = existing ? existing.getFullYear() : year;
     const sm = existing ? existing.getMonth() : month;
     setSaving(true);
@@ -568,107 +812,381 @@ function BillForm({
         walletId,
       });
     } catch (e: any) {
-      Alert.alert("Failed", e?.message ?? "Could not save the bill.");
+      setFormError(e?.message ?? "Tagihan tidak bisa disimpan.");
       setSaving(false);
     }
   };
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={s.backdrop}
-      >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={s.sheet}>
-          <Text style={s.sheetTitle}>{bill ? "Edit bill" : "New bill"}</Text>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={bill ? "Ubah tagihan" : "Tagihan baru"}
+      subtitle="Diingatkan otomatis setiap jatuh tempo"
+    >
+      <>
+        <ScrollView
+          style={{ maxHeight: height * 0.55 }}
+          contentContainerStyle={s.form}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {formError ? (
+            <View style={s.formError} accessibilityRole="alert">
+              <MaterialCommunityIcons
+                name="alert-circle-outline"
+                size={16}
+                color={colors.error}
+              />
+              <Text style={s.formErrorText}>{formError}</Text>
+            </View>
+          ) : null}
 
-          <Text style={s.label}>Name</Text>
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder="Electricity, Spotify, Wi-Fi…"
-            placeholderTextColor={colors.placeholder}
-            style={s.input}
-          />
-
-          <Text style={s.label}>Amount</Text>
-          <TextInput
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="number-pad"
-            placeholder="0"
-            placeholderTextColor={colors.placeholder}
-            style={s.input}
-          />
-
-          <View style={{ flexDirection: "row", gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.label}>Due day (1–28)</Text>
+          {/* Nama */}
+          <View style={s.field}>
+            <Text style={s.fieldLabel}>Nama tagihan</Text>
+            <View style={boxStyle("title")}>
               <TextInput
-                value={day}
-                onChangeText={setDay}
-                keyboardType="number-pad"
-                maxLength={2}
-                style={s.input}
+                style={s.fieldInput}
+                value={title}
+                onChangeText={(v) => {
+                  setTitle(v);
+                  clearError("title");
+                }}
+                placeholder="Contoh: Listrik, Spotify, Wi-Fi"
+                placeholderTextColor={colors.muted}
+                maxLength={40}
+                accessibilityLabel="Nama tagihan"
+                {...focusProps("title")}
               />
             </View>
-            <View style={{ flex: 1.4 }}>
-              <Text style={s.label}>Repeats</Text>
-              <View style={s.chips}>
-                {(["MONTHLY", "YEARLY"] as BillFrequency[]).map((f) => (
-                  <Pressable
-                    key={f}
-                    onPress={() => setFrequency(f)}
-                    style={[s.chip, frequency === f && s.chipActive]}
-                  >
-                    <Text
-                      style={[s.chipText, frequency === f && { color: "#fff" }]}
+            {errors.title ? (
+              <Text style={s.fieldError}>{errors.title}</Text>
+            ) : null}
+          </View>
+
+          {/* Jumlah */}
+          <View style={s.field}>
+            <Text style={s.fieldLabel}>Jumlah</Text>
+            <View style={boxStyle("amount")}>
+              <Text style={s.amountPrefix}>Rp</Text>
+              <TextInput
+                style={[s.fieldInput, s.amountInput]}
+                value={groupThousands(amountText)}
+                onChangeText={(v) => {
+                  setAmountText(digitsOnly(v));
+                  clearError("amount");
+                }}
+                placeholder="0"
+                placeholderTextColor={colors.muted}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={18}
+                accessibilityLabel="Jumlah tagihan"
+                {...focusProps("amount")}
+              />
+            </View>
+            {errors.amount ? (
+              <Text style={s.fieldError}>{errors.amount}</Text>
+            ) : null}
+          </View>
+
+          {/* Tanggal + pengulangan */}
+          <View style={s.twoCol}>
+            <View style={[s.field, { width: 96 }]}>
+              <Text style={s.fieldLabel}>Tanggal</Text>
+              <View style={boxStyle("day")}>
+                <TextInput
+                  style={[s.fieldInput, { textAlign: "center" }]}
+                  value={day}
+                  onChangeText={(v) => {
+                    setDay(digitsOnly(v));
+                    clearError("day");
+                  }}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={2}
+                  accessibilityLabel="Tanggal jatuh tempo"
+                  {...focusProps("day")}
+                />
+              </View>
+              {errors.day ? (
+                <Text style={s.fieldError}>{errors.day}</Text>
+              ) : null}
+            </View>
+
+            <View style={[s.field, { flex: 1 }]}>
+              <Text style={s.fieldLabel}>Berulang</Text>
+              <View style={s.segment} accessibilityRole="radiogroup">
+                {FREQUENCIES.map((f) => {
+                  const sel = frequency === f.key;
+                  return (
+                    <Pressable
+                      key={f.key}
+                      onPress={() => setFrequency(f.key)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: sel }}
+                      style={[s.segItem, sel && s.segItemActive]}
                     >
-                      {f === "MONTHLY" ? "Monthly" : "Yearly"}
-                    </Text>
-                  </Pressable>
-                ))}
+                      <Text style={[s.segText, sel && s.segTextActive]}>
+                        {f.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
           </View>
 
-          <Text style={s.label}>Pay from</Text>
-          <View style={[s.chips, { flexWrap: "wrap" }]}>
-            {wallets.map((w) => (
-              <Pressable
-                key={w.id}
-                onPress={() => setWalletId(w.id)}
-                style={[s.chip, walletId === w.id && s.chipActive]}
-              >
-                <Text
-                  style={[s.chipText, walletId === w.id && { color: "#fff" }]}
-                  numberOfLines={1}
-                >
-                  {w.name}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          {/* Dompet: disembunyikan jika belum ada dompet */}
+          {wallets.length > 0 ? (
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>Dibayar dari</Text>
+              <View style={s.chips} accessibilityRole="radiogroup">
+                {wallets.map((w) => {
+                  const sel = walletId === w.id;
+                  return (
+                    <Pressable
+                      key={w.id}
+                      onPress={() => {
+                        setWalletId(w.id);
+                        setErrors((e) => ({ ...e, wallet: undefined }));
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: sel }}
+                      style={[s.chip, sel && s.chipActive]}
+                    >
+                      <MaterialCommunityIcons
+                        name="wallet-outline"
+                        size={16}
+                        color={sel ? colors.primary : colors.muted}
+                      />
+                      <Text
+                        style={[s.chipText, sel && { color: colors.primary }]}
+                        numberOfLines={1}
+                      >
+                        {w.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+        </ScrollView>
 
+        {/* Footer: tetap terlihat, dengan jarak dan border di atas */}
+        <View style={s.formFooter}>
           <View style={s.formActions}>
-            <Pressable onPress={onClose} style={[s.btn, s.btnGhost]}>
-              <Text style={[s.btnText, { color: colors.ink }]}>Cancel</Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.btn,
+                s.btnGhost,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={[s.btnText, { color: colors.ink }]}>Batal</Text>
             </Pressable>
             <Pressable
               onPress={submit}
               disabled={saving}
-              style={[
+              accessibilityRole="button"
+              style={({ pressed }) => [
                 s.btn,
-                { backgroundColor: colors.primary, opacity: saving ? 0.6 : 1 },
+                s.btnPrimary,
+                (pressed || saving) && { opacity: 0.7 },
               ]}
             >
-              <Text style={s.btnText}>{saving ? "Saving…" : "Save"}</Text>
+              <Text style={s.btnText}>
+                {saving ? "Menyimpan..." : "Simpan"}
+              </Text>
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </>
+    </BottomSheet>
+  );
+}
+
+/* ---------- Form bayar tagihan (bottom sheet) ---------- */
+
+function PayForm({
+  visible,
+  bill,
+  due,
+  wallets,
+  currency,
+  onClose,
+  onPay,
+}: {
+  visible: boolean;
+  bill: Bill;
+  due: Date;
+  wallets: WalletLite[];
+  currency: string;
+  onClose: () => void;
+  onPay: (input: BillPayInput) => Promise<void>;
+}) {
+  const [amountText, setAmountText] = useState(digitsOnly(String(bill.amount)));
+  const [walletId, setWalletId] = useState(
+    wallets.some((w) => w.id === bill.walletId)
+      ? bill.walletId
+      : (wallets[0]?.id ?? ""),
+  );
+  const [focused, setFocused] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [saving, setSaving] = useState(false);
+  const isEarly = dateKey(due) > dateKey(new Date());
+  const todayLabel = new Date().toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+  });
+  const submit = async () => {
+    if (saving) return;
+    const amt = Number(digitsOnly(amountText)) || 0;
+    if (!amt) return setError("Masukkan jumlah yang dibayar");
+    if (!walletId) return setError("Buat dompet dulu sebelum membayar");
+    setError(undefined);
+    setSaving(true);
+    try {
+      await onPay({ dueDate: dateKey(due), amount: amt, walletId });
+    } catch (e: any) {
+      setError(e?.message ?? "Pembayaran gagal. Coba lagi.");
+      setSaving(false);
+    }
+  };
+
+  const dueLabel = due.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+  });
+
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title="Bayar tagihan"
+      subtitle={`${bill.title} · jatuh tempo ${dueLabel}`}
+    >
+      <>
+        <View style={s.form}>
+          {error ? (
+            <View style={s.formError} accessibilityRole="alert">
+              <MaterialCommunityIcons
+                name="alert-circle-outline"
+                size={16}
+                color={colors.error}
+              />
+              <Text style={s.formErrorText}>{error}</Text>
+            </View>
+          ) : null}
+
+          <View style={s.field}>
+            <Text style={s.fieldLabel}>Jumlah dibayar</Text>
+            <View
+              style={[s.fieldBox, focused && { borderColor: colors.primary }]}
+            >
+              <Text style={s.amountPrefix}>Rp</Text>
+              <TextInput
+                style={[s.fieldInput, s.amountInput]}
+                value={groupThousands(amountText)}
+                onChangeText={(v) => {
+                  setAmountText(digitsOnly(v));
+                  setError(undefined);
+                }}
+                placeholder="0"
+                placeholderTextColor={colors.muted}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={18}
+                accessibilityLabel="Jumlah dibayar"
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+              />
+            </View>
+            <Text style={s.payHint}>
+              Tagihan {formatMoney(bill.amount, currency)}. Ubah jika nominal
+              bulan ini berbeda.
+            </Text>
+            {isEarly ? (
+              <View style={s.earlyHint}>
+                <MaterialCommunityIcons
+                  name="information-outline"
+                  size={14}
+                  color={colors.primary}
+                />
+                <Text style={s.earlyHintText}>
+                  Dibayar lebih awal. Dicatat sebagai pengeluaran {todayLabel},
+                  bukan {dueLabel}.
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          {wallets.length > 0 ? (
+            <View style={s.field}>
+              <Text style={s.fieldLabel}>Dibayar dari</Text>
+              <View style={s.chips} accessibilityRole="radiogroup">
+                {wallets.map((w) => {
+                  const sel = walletId === w.id;
+                  return (
+                    <Pressable
+                      key={w.id}
+                      onPress={() => setWalletId(w.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: sel }}
+                      style={[s.chip, sel && s.chipActive]}
+                    >
+                      <MaterialCommunityIcons
+                        name="wallet-outline"
+                        size={16}
+                        color={sel ? colors.primary : colors.muted}
+                      />
+                      <Text
+                        style={[s.chipText, sel && { color: colors.primary }]}
+                        numberOfLines={1}
+                      >
+                        {w.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={s.formFooter}>
+          <View style={s.formActions}>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.btn,
+                s.btnGhost,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={[s.btnText, { color: colors.ink }]}>Batal</Text>
+            </Pressable>
+            <Pressable
+              onPress={submit}
+              disabled={saving}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.btn,
+                s.btnPrimary,
+                (pressed || saving) && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={s.btnText}>{saving ? "Memproses..." : "Bayar"}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </>
+    </BottomSheet>
   );
 }
 
@@ -721,7 +1239,7 @@ const s = StyleSheet.create({
 
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 6,
+    borderRadius: R,
     padding: 14,
     borderWidth: 1,
     borderColor: colors.line,
@@ -730,8 +1248,8 @@ const s = StyleSheet.create({
   todayChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: colors.surface, // sebelumnya paper, jadi tak terlihat
+    borderRadius: R,
+    backgroundColor: colors.surface,
   },
 
   weekday: {
@@ -749,14 +1267,22 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 14,
     paddingBottom: 12,
-    borderWidth: 1.5, // sebelumnya 2
+    borderWidth: 1.5,
     borderColor: colors.line,
   },
   cellSel: {
     backgroundColor: colors.primary + "1F",
     borderColor: colors.primary,
   },
-
+  earlyHint: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    padding: 8,
+    borderRadius: R,
+    backgroundColor: withAlpha(colors.primary, 0.08),
+  },
+  earlyHintText: { flex: 1, fontSize: 12, color: colors.primary },
   dateText: { fontSize: 17, fontWeight: "500", color: colors.ink },
 
   icon: {
@@ -786,26 +1312,6 @@ const s = StyleSheet.create({
     borderColor: colors.surface,
   },
   badgeText: { fontSize: 8, color: "#fff" },
-  events: {
-    flex: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    alignContent: "flex-start",
-    gap: 3,
-    marginTop: 6,
-    width: 37,
-  },
-  tile: {
-    width: 17,
-    height: 17,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  more: { fontSize: 9, fontWeight: "700", color: colors.muted },
-  marks: { flexDirection: "row", gap: 3, height: 10, alignItems: "center" },
-  dot: { width: 5, height: 5, borderRadius: 3 },
   dateWrap: { alignItems: "center", gap: 3 },
   todayDot: {
     width: 5,
@@ -813,74 +1319,230 @@ const s = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: colors.primary,
   },
+
+  /* detail hari / minggu */
   detail: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.line,
-    paddingTop: 15,
-    paddingBottom: 5,
-    gap: 0,
+    paddingTop: 14,
+    gap: 10,
   },
-  detailHead: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  detailDate: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  totalText: { fontSize: 12, fontWeight: "500" },
+  detailDate: { fontSize: 14, fontWeight: "500", color: colors.ink },
   empty: { fontSize: 13, color: colors.muted },
-  billRow: { flexDirection: "row", alignItems: "center", gap: 10 },
 
-  billTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  billSub: { fontSize: 12, color: colors.muted },
-  billAmount: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  billActions: { flexDirection: "row", gap: 12, marginLeft: 4 },
-
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(16,24,40,0.45)",
-    justifyContent: "center",
-    padding: 20,
+  flowBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: R,
+    backgroundColor: colors.paper,
   },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 20,
-    gap: 8,
+  flowStat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  flowIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: R - 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flowLabel: { fontSize: 11, color: colors.muted },
+  flowValue: { fontSize: 13, fontWeight: "600", color: colors.ink },
+  flowLine: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: "stretch",
+    marginHorizontal: 10,
+    backgroundColor: colors.line,
+  },
+
+  billRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: R,
+    backgroundColor: colors.paper,
   },
   billIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 32,
+    height: 32,
+    borderRadius: R - 2,
     alignItems: "center",
     justifyContent: "center",
   },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.ink,
-    marginBottom: 4,
+  billTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  billSub: { fontSize: 12, color: colors.muted },
+  subRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  statusTag: {
+    fontSize: 10,
+    fontWeight: "600",
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: R - 2,
+    overflow: "hidden",
   },
-  label: { fontSize: 13, color: colors.muted, fontWeight: "600", marginTop: 6 },
-  input: {
-    backgroundColor: colors.paper,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.ink,
+  payHint: { fontSize: 12, color: colors.muted },
+  billAmount: { fontSize: 13, fontWeight: "600", color: colors.ink },
+  moreBtn: {
+    width: 28,
+    height: 28,
+    marginRight: -6,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  chips: { flexDirection: "row", gap: 8 },
+
+  /* menu aksi tagihan */
+  menuList: {
+    borderRadius: R,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+  },
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    height: 48,
+    paddingHorizontal: space.md,
+  },
+  menuText: { fontSize: 14, fontWeight: "500", color: colors.ink },
+  menuDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.line,
+  },
+  iconRing: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkBadge: {
+    position: "absolute",
+    bottom: -4,
+    right: -4,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: INCOME,
+    borderWidth: 1.5,
+    borderColor: colors.surface,
+  },
+
+  /* form bottom sheet */
+  form: { gap: space.md },
+  field: { gap: 6 },
+  twoCol: {
+    flexDirection: "row",
+    gap: space.md,
+    alignItems: "flex-start",
+  },
+  fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  fieldBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    height: FIELD_H,
+    paddingHorizontal: space.md,
+    borderRadius: R,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+  },
+  fieldInput: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 14,
+    color: colors.ink,
+    paddingVertical: 0,
+    // Matikan outline hitam bawaan browser (border fokus sudah diatur fieldBox)
+    ...(Platform.OS === "web"
+      ? ({ outlineStyle: "none", outlineWidth: 0 } as any)
+      : null),
+  },
+  fieldError: { fontSize: 12, color: colors.error },
+  amountPrefix: { fontSize: 16, fontWeight: "500", color: colors.muted },
+  amountInput: { fontSize: 18, fontWeight: "600" },
+
+  segment: {
+    flexDirection: "row",
+    gap: 2,
+    padding: 3,
+    height: FIELD_H,
+    borderRadius: R,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  segItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: R - 2,
+  },
+  segItemActive: { backgroundColor: colors.primary },
+  segText: { fontSize: 13, fontWeight: "500", color: colors.muted },
+  segTextActive: { color: "#FFFFFF", fontWeight: "600" },
+
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 999,
-    backgroundColor: colors.paper,
-    maxWidth: 160,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    maxWidth: "100%",
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: R,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.primary },
-  chipText: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  formActions: { flexDirection: "row", gap: 10, marginTop: 14 },
-  btn: { flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: "center" },
-  btnGhost: { backgroundColor: colors.paper },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  chipActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.paper,
+  },
+  chipText: {
+    flexShrink: 1,
+    fontSize: 13,
+    fontWeight: "500",
+    color: colors.ink,
+  },
+
+  formError: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    padding: 10,
+    borderRadius: R,
+    backgroundColor: withAlpha(colors.error, 0.08),
+  },
+  formErrorText: { flex: 1, fontSize: 12, color: colors.error },
+
+  formFooter: {
+    marginTop: space.md,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+  },
+  formActions: { flexDirection: "row", gap: 10 },
+  btn: {
+    flex: 1,
+    height: FIELD_H,
+    borderRadius: R,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space.md,
+  },
+  btnGhost: {
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  btnPrimary: { backgroundColor: colors.primary },
+  btnText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
 });

@@ -1,16 +1,5 @@
 import { prisma } from "./prisma";
 
-/**
- * Perubahan saldo tiap dompet dari semua transaksi (belum dihapus).
- * Saldo akhir = initialBalance + delta.
- *
- * - INCOME   : dompet bertambah sebesar amount
- * - EXPENSE  : dompet berkurang sebesar amount
- * - TRANSFER : dompet asal berkurang, dompet tujuan bertambah
- * - fee      : selalu mengurangi dompet asal
- *
- * Transaksi PRIVATE tetap dihitung, karena saldo dompet harus sesuai kenyataan.
- */
 export async function walletDeltas(spaceId: string) {
   const [outgoing, incoming] = await Promise.all([
     prisma.transaction.groupBy({
@@ -20,13 +9,19 @@ export async function walletDeltas(spaceId: string) {
     }),
     prisma.transaction.groupBy({
       by: ["toWalletId"],
-      where: { spaceId, deletedAt: null, type: "TRANSFER", toWalletId: { not: null } },
+      where: {
+        spaceId,
+        deletedAt: null,
+        type: "TRANSFER",
+        toWalletId: { not: null },
+      },
       _sum: { amount: true },
     }),
   ]);
 
   const deltas = new Map<string, number>();
-  const add = (id: string, n: number) => deltas.set(id, (deltas.get(id) ?? 0) + n);
+  const add = (id: string, n: number) =>
+    deltas.set(id, (deltas.get(id) ?? 0) + n);
 
   for (const r of outgoing) {
     const amount = Number(r._sum.amount ?? 0);

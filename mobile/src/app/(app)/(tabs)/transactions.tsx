@@ -1,40 +1,129 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import type { ComponentProps } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { AuthButton } from "../../../components/AuthButton";
-import { AuthTabs } from "../../../components/AuthTabs";
 import {
   Divider,
   MonthStepper,
   SpaceSwitcher,
   TxRow,
 } from "../../../components/FinanceUI";
+import { InlineState } from "../../../components/InlineState";
 import { MonthSummary } from "../../../components/MonthSummary";
 import { Screen } from "../../../components/SpaceUI";
-import { StateMessage } from "../../../components/StateMessage";
 import { TxSkeleton } from "../../../components/TxSkeleton";
 import { financeApi, Tx, TxType } from "../../../lib/finance";
 import { dayKey, dayLabel, formatMoney, monthRange } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors } from "../../../lib/theme";
+import { colors, space } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 
+// Sama dengan /wallets/new: satu ukuran untuk semua field, kartu, dan tombol
+const R = 6;
+const BTN_H = 32; // tombol kompak (tambah, filter)
+const RETRY_H = 36;
+
+type IconName = ComponentProps<typeof Ionicons>["name"];
 type Filter = "ALL" | TxType;
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "ALL", label: "Semua" },
-  { key: "EXPENSE", label: "Keluar" },
-  { key: "INCOME", label: "Masuk" },
-  { key: "TRANSFER", label: "Transfer" },
+const FILTERS: { key: Filter; label: string; icon: IconName }[] = [
+  { key: "ALL", label: "Semua", icon: "apps-outline" },
+  { key: "EXPENSE", label: "Keluar", icon: "arrow-up-outline" },
+  { key: "INCOME", label: "Masuk", icon: "arrow-down-outline" },
+  { key: "TRANSFER", label: "Transfer", icon: "swap-horizontal-outline" },
 ];
+
+/* ---------- Filter (segmented control berikon) ---------- */
+function FilterBar({
+  value,
+  onChange,
+}: {
+  value: Filter;
+  onChange: (f: Filter) => void;
+}) {
+  return (
+    <View
+      style={styles.filterBar}
+      accessibilityRole="radiogroup"
+      accessibilityLabel="Filter jenis transaksi"
+    >
+      {FILTERS.map((f) => {
+        const selected = f.key === value;
+        return (
+          <Pressable
+            key={f.key}
+            onPress={() => onChange(f.key)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={f.label}
+            style={({ pressed }) => [
+              styles.filterItem,
+              selected && styles.filterItemActive,
+              pressed && !selected && { opacity: 0.7 },
+            ]}
+          >
+            <Ionicons
+              name={f.icon}
+              size={14}
+              color={selected ? "#FFFFFF" : colors.muted}
+            />
+            <Text
+              style={[styles.filterLabel, selected && styles.filterLabelActive]}
+              numberOfLines={1}
+            >
+              {f.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/* ---------- Tombol ikon (tambah transaksi) ---------- */
+function AddButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Catat transaksi"
+      hitSlop={6}
+      style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
+    >
+      <Ionicons name="add" size={18} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
+/* ---------- Tombol sekunder (coba lagi) ---------- */
+function RetryButton({
+  title,
+  onPress,
+}: {
+  title: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}
+    >
+      <Ionicons name="refresh-outline" size={16} color={colors.ink} />
+      <Text style={styles.retryText}>{title}</Text>
+    </Pressable>
+  );
+}
 
 export default function TransactionsScreen() {
   const { active } = useSpaces();
@@ -135,11 +224,11 @@ export default function TransactionsScreen() {
   const showAuthor = !!active && active.type !== "PERSONAL";
   const canAdd = !!active && hasRole(active.role, "MEMBER");
   const filtered = filter !== "ALL";
+  const reachedEnd = groups.length > 0 && !cursor && !loadingMore && !moreError;
 
   return (
     <Screen
       edges={["top"]}
-      padH={20}
       refreshing={refreshing || summary.refreshing}
       onRefresh={() => {
         refresh();
@@ -147,143 +236,241 @@ export default function TransactionsScreen() {
       }}
       onScroll={onScroll}
     >
+      {/* Header: judul di kiri, aksi di kanan */}
       <View style={styles.headerRow}>
         <Text style={styles.title} accessibilityRole="header">
           Transaksi
         </Text>
-        <SpaceSwitcher variant="pill" />
+        <View style={styles.headerActions}>
+          <SpaceSwitcher variant="pill" />
+          {canAdd ? <AddButton onPress={() => router.push("/add")} /> : null}
+        </View>
       </View>
 
+      {/* Konteks: bulan dan ringkasannya */}
       <MonthStepper from={from} offset={offset} onChange={setOffset} />
-
       <MonthSummary data={summary.data} loading={summary.loading} />
 
-      <AuthTabs compact tabs={FILTERS} value={filter} onChange={setFilter} />
+      {/* Daftar */}
+      <View style={styles.list}>
+        <FilterBar value={filter} onChange={setFilter} />
 
-      {loading ? (
-        <TxSkeleton />
-      ) : error && !data ? (
-        <StateMessage
-          icon="cloud-offline-outline"
-          title="Gagal memuat transaksi"
-          body={error.message}
-          action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
-        />
-      ) : groups.length === 0 ? (
-        <StateMessage
-          icon="receipt-outline"
-          title={
-            filtered
-              ? "Tidak ada transaksi di filter ini"
-              : "Belum ada transaksi"
-          }
-          body={
-            filtered
-              ? "Coba ganti filter atau pilih bulan lain."
-              : "Belum ada transaksi pada bulan yang dipilih."
-          }
-          action={
-            filtered
-              ? {
-                  label: "Tampilkan semua",
-                  onPress: () => setFilter("ALL"),
-                  variant: "ghost",
-                }
-              : canAdd
+        {loading ? (
+          <TxSkeleton />
+        ) : error && !data ? (
+          <InlineState
+            icon="cloud-offline-outline"
+            title="Gagal memuat transaksi"
+            body={error.message}
+            action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+          />
+        ) : groups.length === 0 ? (
+          <InlineState
+            icon={filtered ? "funnel-outline" : "receipt-outline"}
+            title={
+              filtered
+                ? "Tidak ada transaksi di filter ini"
+                : "Belum ada transaksi"
+            }
+            body={
+              filtered
+                ? "Coba ganti filter atau pilih bulan lain."
+                : "Belum ada transaksi pada bulan yang dipilih."
+            }
+            action={
+              filtered
                 ? {
-                    label: "Catat transaksi",
-                    onPress: () => router.push("/add"),
+                    label: "Tampilkan semua",
+                    onPress: () => setFilter("ALL"),
+                    variant: "ghost",
                   }
-                : undefined
-          }
-        />
-      ) : (
-        <>
-          {groups.map((g, i) => {
-            // hari terakhir bisa belum lengkap kalau masih ada halaman berikutnya
-            const partial = i === groups.length - 1 && !!cursor;
-            const showTotal = g.hasFlow && !partial;
-            const sign = g.net > 0 ? "+" : g.net < 0 ? "-" : "";
-            return (
-              <View key={g.key} style={styles.group}>
-                <View style={styles.groupHeader}>
-                  <Text style={styles.day}>{dayLabel(g.key)}</Text>
-                  {showTotal ? (
-                    <Text style={styles.dayTotal}>
-                      {sign}
-                      {formatMoney(Math.abs(g.net), currency)}
-                    </Text>
-                  ) : null}
-                </View>
-                <View style={styles.card}>
-                  {g.txs.map((tx, j) => (
-                    <View key={tx.id}>
-                      {j > 0 ? <Divider /> : null}
-                      <TxRow
-                        tx={tx}
-                        currency={currency}
-                        showAuthor={showAuthor}
-                        onPress={() =>
-                          router.push({
-                            pathname: "/transactions/[transactionId]",
-                            params: { transactionId: tx.id },
-                          })
-                        }
+                : canAdd
+                  ? {
+                      label: "Catat transaksi",
+                      onPress: () => router.push("/add"),
+                    }
+                  : undefined
+            }
+          />
+        ) : (
+          <>
+            {groups.map((g, i) => {
+              // hari terakhir bisa belum lengkap kalau masih ada halaman berikutnya
+              const partial = i === groups.length - 1 && !!cursor;
+              const showTotal = g.hasFlow && !partial;
+              const sign = g.net > 0 ? "+" : g.net < 0 ? "-" : "";
+              return (
+                <View key={g.key} style={styles.group}>
+                  <View style={styles.groupHeader}>
+                    <View style={styles.dayWrap}>
+                      <Ionicons
+                        name="calendar-outline"
+                        size={15}
+                        color={colors.muted}
                       />
+                      <Text style={styles.day} numberOfLines={1}>
+                        {dayLabel(g.key)}
+                      </Text>
                     </View>
-                  ))}
+                    {showTotal ? (
+                      <Text
+                        style={[
+                          styles.dayTotal,
+                          g.net > 0 && { color: colors.primary },
+                        ]}
+                      >
+                        {sign}
+                        {formatMoney(Math.abs(g.net), currency)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={styles.card}>
+                    {g.txs.map((tx, j) => (
+                      <View key={tx.id}>
+                        {j > 0 ? <Divider /> : null}
+                        <TxRow
+                          tx={tx}
+                          currency={currency}
+                          showAuthor={showAuthor}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/transactions/[transactionId]",
+                              params: { transactionId: tx.id },
+                            })
+                          }
+                        />
+                      </View>
+                    ))}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
+              );
+            })}
 
-          {loadingMore ? (
-            <View style={styles.footer}>
-              <ActivityIndicator color={colors.primary} />
-            </View>
-          ) : moreError ? (
-            <AuthButton
-              title="Gagal memuat. Coba lagi"
-              variant="ghost"
-              onPress={loadMore}
-            />
-          ) : null}
-        </>
-      )}
+            {loadingMore ? (
+              <View style={styles.footer}>
+                <ActivityIndicator color={colors.primary} />
+              </View>
+            ) : moreError ? (
+              <RetryButton title="Gagal memuat. Coba lagi" onPress={loadMore} />
+            ) : reachedEnd ? (
+              <View style={styles.footer}>
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={18}
+                  color={colors.muted}
+                />
+                <Text style={styles.endText}>Semua transaksi sudah tampil</Text>
+              </View>
+            ) : null}
+          </>
+        )}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  /* header */
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: space.sm + 2,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
   },
   title: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+    letterSpacing: -0.3,
     color: colors.ink,
   },
-  group: { gap: 10 },
-  groupHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    paddingHorizontal: 4,
+  addBtn: {
+    width: BTN_H,
+    height: BTN_H,
+    borderRadius: R,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  day: { fontSize: 13, fontWeight: "600", color: colors.muted },
-  dayTotal: { fontSize: 13, fontWeight: "600", color: colors.muted },
-  card: {
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    borderRadius: 20,
+
+  /* daftar */
+  list: { gap: space.md },
+
+  /* filter */
+  filterBar: {
+    flexDirection: "row",
+    gap: 2,
+    padding: 2,
+    borderRadius: R,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  footer: { paddingVertical: 16, alignItems: "center" },
+  filterItem: {
+    flex: 1,
+    minHeight: BTN_H - 4,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: 4,
+    borderRadius: R - 2,
+  },
+  filterItemActive: { backgroundColor: colors.primary },
+  filterLabel: { fontSize: 12, fontWeight: "500", color: colors.muted },
+  filterLabelActive: { color: "#FFFFFF", fontWeight: "600" },
+
+  /* grup harian */
+  group: { gap: space.sm },
+  groupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+    paddingHorizontal: 2,
+  },
+  dayWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  day: { flexShrink: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
+  dayTotal: { fontSize: 12, fontWeight: "600", color: colors.muted },
+  card: {
+    paddingHorizontal: space.md,
+    paddingVertical: 2,
+    borderRadius: R,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+
+  /* footer daftar */
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: space.md,
+  },
+  endText: { fontSize: 12, color: colors.muted },
+  retryBtn: {
+    minHeight: RETRY_H,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: R,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    paddingHorizontal: space.md,
+  },
+  retryText: { fontSize: 13, fontWeight: "500", color: colors.ink },
 });
