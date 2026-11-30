@@ -10,7 +10,12 @@ import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { LoadingScreen } from "../components/LoadingScreen";
-import { LOCK_SUPPORTED, LockScreen, hasLocalPin } from "../components/AppLock";
+import {
+  LOCK_SUPPORTED,
+  LockScreen,
+  clearLocalSecurity,
+  hasLocalPin,
+} from "../components/AppLock";
 import { useBootstrap } from "../hooks/useAppBootstrap";
 import { useTranslation } from "react-i18next";
 import { initI18n } from "../i18n";
@@ -91,7 +96,14 @@ function RootNavigator() {
   const confirmForgot = () =>
     Alert.alert(t("lock.forgotTitle"), t("lock.forgotMessage"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("lock.logout"), style: "destructive", onPress: () => logout() },
+      {
+        text: t("lock.logout"),
+        style: "destructive",
+        onPress: async () => {
+          await clearLocalSecurity();
+          await logout();
+        },
+      },
     ]);
 
   return (

@@ -26,6 +26,9 @@ export function useBootstrap(
   const [label, setLabel] = useState("Memeriksa sesi...");
   const [loadedFor, setLoadedFor] = useState<string | number | null>(null);
   const [minElapsed, setMinElapsed] = useState(false);
+  // Layar loading hanya untuk buka app pertama kali. Setelah selesai sekali,
+  // login / daftar / logout tidak memunculkannya lagi (halaman punya skeleton sendiri).
+  const [booted, setBooted] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setMinElapsed(true), MIN_DURATION);
@@ -57,8 +60,21 @@ export function useBootstrap(
   }, [authLoading, user?.id]);
 
   const total = PREFETCH_STEPS.length + 1;
-  const ready = minElapsed && !authLoading && (!user || loadedFor === user.id);
-  const progress = authLoading ? 0.1 : user && !ready ? (1 + done) / total : 1;
+  const settled =
+    minElapsed && !authLoading && (!user || loadedFor === user.id);
+
+  useEffect(() => {
+    if (settled) setBooted(true);
+  }, [settled]);
+
+  const ready = booted || settled;
+  const progress = ready
+    ? 1
+    : authLoading
+      ? 0.1
+      : user
+        ? (1 + done) / total
+        : 1;
 
   return { ready, progress, label };
 }

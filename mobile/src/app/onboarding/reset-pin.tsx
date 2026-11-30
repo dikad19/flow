@@ -1,10 +1,9 @@
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useRef, useState } from "react";
+import { TextInput } from "react-native";
 import { useRouter } from "expo-router";
-import { Button } from "../../components/Button";
-import { FormError, TextField } from "../../components/TextField";
 import { PinSetupScreen } from "../../components/AppLock";
+import { AuthField } from "../../components/AuthField";
+import { OnboardingLayout } from "../../components/OnboardingLayout";
 import { useAuth } from "../../lib/auth";
 import { api } from "../../lib/api";
 import { formErrorMessage } from "../../lib/validation";
@@ -13,6 +12,7 @@ import { formErrorMessage } from "../../lib/validation";
 export default function ResetPinScreen() {
   const router = useRouter();
   const { refreshUser } = useAuth();
+  const passwordRef = useRef<TextInput>(null);
 
   const [step, setStep] = useState<"password" | "pin">("password");
   const [password, setPassword] = useState("");
@@ -21,7 +21,7 @@ export default function ResetPinScreen() {
 
   async function checkPassword() {
     if (loading) return;
-    if (!password) return setError("Masukkan password kamu");
+    if (!password) return setError("Masukkan password Anda");
     setLoading(true);
     setError(undefined);
     try {
@@ -37,8 +37,13 @@ export default function ResetPinScreen() {
   if (step === "pin") {
     return (
       <PinSetupScreen
+        inOnboarding={false}
+        onBack={() => setStep("password")}
         onSave={async (pin) => {
-          await api("/me/pin/reset", { method: "POST", body: { password, pin } });
+          await api("/me/pin/reset", {
+            method: "POST",
+            body: { password, pin },
+          });
         }}
         onDone={async () => {
           await refreshUser();
@@ -49,34 +54,29 @@ export default function ResetPinScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <View style={{ flex: 1, padding: 24, gap: 16 }}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Text style={{ fontSize: 16, color: "#2563eb" }}>‹ Kembali</Text>
-        </Pressable>
-        <Text style={{ fontSize: 26, fontWeight: "800", color: "#111827" }}>Atur ulang PIN</Text>
-        <Text style={{ color: "#6b7280", fontSize: 14 }}>
-          Masukkan password akun kamu untuk membuat PIN baru.
-        </Text>
-
-        <FormError message={error} />
-        <TextField
-          label="Password"
-          value={password}
-          onChangeText={(v) => {
-            setPassword(v);
-            setError(undefined);
-          }}
-          secure
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={checkPassword}
-        />
-        <Button title="Lanjut" onPress={checkPassword} loading={loading} />
-      </View>
-    </SafeAreaView>
+    <OnboardingLayout
+      title="Atur ulang PIN"
+      subtitle="Masukkan password akun Anda untuk membuat PIN baru."
+      onBack={() => router.back()}
+      footer={{ label: "Lanjut", onPress: checkPassword, loading }}
+    >
+      <AuthField
+        ref={passwordRef}
+        label="Password"
+        value={password}
+        onChangeText={(v) => {
+          setPassword(v);
+          setError(undefined);
+        }}
+        error={error}
+        secure
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={checkPassword}
+      />
+    </OnboardingLayout>
   );
 }

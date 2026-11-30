@@ -15,17 +15,28 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
   AppState,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
 import { Ionicons } from "@expo/vector-icons";
+import { LOCK_SUPPORTED } from "../lib/lockSupport";
+import { LOGO } from "../lib/logo";
+import { AuthBackground } from "./AuthBackground";
+import { OnboardingLayout } from "./OnboardingLayout";
+import { authColors } from "./authTheme";
+
+// tetap diekspor dari sini supaya import lama (_layout, lib/auth) tidak berubah
+export { LOCK_SUPPORTED };
 
 /* ===================================================================
    1) PENYIMPANAN PIN LOKAL (SecureStore = Keychain iOS / Keystore Android)
@@ -39,10 +50,8 @@ const K = {
   fails: "pin_fails",
   lock: "pin_lock_until",
   bio: "bio_enabled",
+  owner: "pin_owner",
 };
-
-/** PIN & biometrik hanya untuk app native. expo-secure-store tidak tersedia di web. */
-export const LOCK_SUPPORTED = Platform.OS !== "web";
 
 const toHex = (b: Uint8Array) =>
   Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -80,6 +89,19 @@ export async function clearLocalSecurity() {
     await Promise.all(
       Object.values(K).map((k) => SecureStore.deleteItemAsync(k)),
     );
+  } catch {}
+}
+
+/**
+ * Panggil setelah login/daftar berhasil. PIN lokal dipertahankan kalau akun yang sama
+ * login lagi di HP ini, dan dihapus kalau yang login akun lain.
+ */
+export async function claimDeviceFor(userId: string) {
+  if (!LOCK_SUPPORTED) return;
+  try {
+    const owner = await SecureStore.getItemAsync(K.owner);
+    if (owner && owner !== userId) await clearLocalSecurity();
+    await SecureStore.setItemAsync(K.owner, userId);
   } catch {}
 }
 
@@ -185,26 +207,50 @@ export const setBiometricEnabled = async (on: boolean) => {
 };
 
 /* ===================================================================
-   3) PIN PAD (6 digit)
+   3) KEYPAD PIN (6 digit): titik + pesan error + tombol angka
    =================================================================== */
-type PadProps = {
-  title: string;
-  subtitle?: string;
+const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+type KeypadProps = {
   error?: string;
   onComplete: (pin: string) => void;
   onBiometric?: () => void;
   biometricIcon?: "finger-print" | "scan";
 };
 
-export function PinPad({
-  title,
-  subtitle,
+function Key({
+  children,
+  onPress,
+  label,
+}: {
+  children?: React.ReactNode;
+  onPress?: () => void;
+  label?: string;
+}) {
+  return (
+    <View style={s.keyCell}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => [s.key, pressed && s.keyPressed]}
+      >
+        {children}
+      </Pressable>
+    </View>
+  );
+}
+
+export function PinKeypad({
   error,
   onComplete,
   onBiometric,
   biometricIcon = "finger-print",
-}: PadProps) {
+}: KeypadProps) {
   const [pin, setPin] = useState("");
+  const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (pin.length === PIN_LENGTH) {
@@ -214,66 +260,109 @@ export function PinPad({
     }
   }, [pin]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // goyang halus pada titik saat ada pesan error
+  useEffect(() => {
+    if (!error) return;
+    shake.setValue(0);
+    Animated.sequence([
+      Animated.timing(shake, {
+        toValue: 8,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shake, {
+        toValue: -8,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shake, {
+        toValue: 6,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shake, {
+        toValue: 0,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [error, shake]);
+
   const press = (d: string) =>
     setPin((p) => (p.length < PIN_LENGTH ? p + d : p));
   const del = () => setPin((p) => p.slice(0, -1));
 
-  const Key = ({
-    children,
-    onPress,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-  }) => (
-    <Pressable style={s.key} onPress={onPress} disabled={!onPress} hitSlop={6}>
-      {children}
-    </Pressable>
-  );
-
   return (
-    <View style={s.wrap}>
-      <Text style={s.title}>{title}</Text>
-      {!!subtitle && <Text style={s.sub}>{subtitle}</Text>}
-
-      <View style={s.dots}>
+    <View style={s.keypad}>
+      <Animated.View style={[s.dots, { transform: [{ translateX: shake }] }]}>
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <View key={i} style={[s.dot, i < pin.length && s.dotOn]} />
         ))}
-      </View>
+      </Animated.View>
       <Text style={s.error}>{error ?? " "}</Text>
 
       <View style={s.grid}>
-        {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-          <Key key={d} onPress={() => press(d)}>
+        {DIGITS.map((d) => (
+          <Key key={d} onPress={() => press(d)} label={d}>
             <Text style={s.keyTxt}>{d}</Text>
           </Key>
         ))}
-        <Key onPress={onBiometric}>
+        <Key onPress={onBiometric} label="Biometrik">
           {onBiometric && (
-            <Ionicons name={biometricIcon} size={30} color="#2563eb" />
+            <Ionicons
+              name={biometricIcon}
+              size={30}
+              color={authColors.primary}
+            />
           )}
         </Key>
-        <Key onPress={() => press("0")}>
+        <Key onPress={() => press("0")} label="0">
           <Text style={s.keyTxt}>0</Text>
         </Key>
-        <Key onPress={del}>
-          <Ionicons name="backspace-outline" size={28} color="#111827" />
+        <Key onPress={del} label="Hapus">
+          <Ionicons
+            name="backspace-outline"
+            size={28}
+            color={authColors.text}
+          />
         </Key>
       </View>
     </View>
   );
 }
 
+/** Versi layar penuh (judul + keypad). Dipertahankan agar import lama tetap jalan. */
+export function PinPad({
+  title,
+  subtitle,
+  ...rest
+}: KeypadProps & { title: string; subtitle?: string }) {
+  return (
+    <View style={s.wrap}>
+      <Text style={s.title}>{title}</Text>
+      {!!subtitle && <Text style={s.sub}>{subtitle}</Text>}
+      <PinKeypad {...rest} />
+    </View>
+  );
+}
+
 /* ===================================================================
-   4) SETUP PIN SAAT REGISTER (isi 2x -> konfirmasi -> tawarkan biometrik)
-   onSave: kirim PIN ke server (atau sertakan di payload register)
+   4) SETUP PIN (isi 2x -> konfirmasi -> tawarkan biometrik)
+   Dipakai di onboarding (langkah 3) dan reset PIN.
+   onSave: kirim PIN ke server
    =================================================================== */
 export function PinSetupScreen({
   onSave,
   onDone,
+  onBack,
+  inOnboarding = true,
 }: {
   onSave: (pin: string) => Promise<void>;
   onDone: () => void;
+  /** tombol kembali di langkah pertama (mis. dari reset PIN) */
+  onBack?: () => void;
+  /** true = tampilkan indikator "Langkah 3 dari 3" */
+  inOnboarding?: boolean;
 }) {
   const [step, setStep] = useState<"enter" | "confirm" | "bio">("enter");
   const [first, setFirst] = useState("");
@@ -281,6 +370,7 @@ export function PinSetupScreen({
   const [bio, setBio] =
     useState<Awaited<ReturnType<typeof getBiometricInfo>>>();
   const busy = useRef(false);
+  const current = inOnboarding ? ("pin" as const) : undefined;
 
   const handle = async (pin: string) => {
     if (busy.current) return;
@@ -317,42 +407,49 @@ export function PinSetupScreen({
     }
   };
 
+  const enableBio = async () => {
+    if (bio && (await authenticateBiometric(bio.label)))
+      await setBiometricEnabled(true);
+    onDone();
+  };
+
+  const backToEnter = () => {
+    setFirst("");
+    setError(undefined);
+    setStep("enter");
+  };
+
   if (step === "bio" && bio) {
     return (
-      <View style={s.wrap}>
-        <Ionicons name={bio.icon} size={72} color="#2563eb" />
-        <Text style={[s.title, { marginTop: 16 }]}>Aktifkan {bio.label}?</Text>
-        <Text style={s.sub}>
-          Buka aplikasi lebih cepat. PIN tetap bisa dipakai kapan saja.
-        </Text>
-        <Pressable
-          style={s.btn}
-          onPress={async () => {
-            if (await authenticateBiometric(bio.label))
-              await setBiometricEnabled(true);
-            onDone();
-          }}
-        >
-          <Text style={s.btnTxt}>Aktifkan {bio.label}</Text>
-        </Pressable>
-        <Pressable onPress={onDone}>
-          <Text style={s.link}>Nanti saja</Text>
-        </Pressable>
-      </View>
+      <OnboardingLayout
+        current={current}
+        title={`Aktifkan ${bio.label}?`}
+        subtitle="Buka aplikasi lebih cepat. PIN tetap bisa dipakai kapan saja."
+        footer={{ label: `Aktifkan ${bio.label}`, onPress: enableBio }}
+        secondary={{ label: "Nanti saja", onPress: onDone }}
+      >
+        <View style={s.bioIcon}>
+          <Ionicons name={bio.icon} size={48} color={authColors.primary} />
+        </View>
+      </OnboardingLayout>
     );
   }
 
   return (
-    <PinPad
+    <OnboardingLayout
+      current={current}
       title={step === "enter" ? "Buat PIN 6 digit" : "Konfirmasi PIN"}
       subtitle={
         step === "enter"
           ? "PIN dipakai untuk membuka aplikasi"
           : "Masukkan PIN yang sama sekali lagi"
       }
-      error={error}
-      onComplete={handle}
-    />
+      onBack={step === "confirm" ? backToEnter : onBack}
+    >
+      <View style={s.center}>
+        <PinKeypad error={error} onComplete={handle} />
+      </View>
+    </OnboardingLayout>
   );
 }
 
@@ -366,6 +463,7 @@ export function LockScreen({
   onUnlock: () => void;
   onForgot?: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [error, setError] = useState<string>();
   const [bio, setBio] = useState<BiometricInfo>();
 
@@ -401,25 +499,34 @@ export function LockScreen({
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#fff" }}>
-      <PinPad
-        title="Masukkan PIN"
-        error={error}
-        onComplete={handle}
-        onBiometric={bio ? () => tryBio(bio) : undefined}
-        biometricIcon={bio?.icon}
-      />
-      {onForgot && (
-        <Pressable
-          onPress={onForgot}
-          style={{ position: "absolute", bottom: 48, alignSelf: "center" }}
-          hitSlop={12}
-        >
-          <Text style={{ color: "#2563eb", fontSize: 15, fontWeight: "600" }}>
-            Lupa PIN?
-          </Text>
-        </Pressable>
-      )}
+    <View style={s.lock}>
+      <AuthBackground />
+      <View
+        style={[
+          s.lockBody,
+          { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 },
+        ]}
+      >
+        <View style={s.lockHeader}>
+          <Image source={LOGO} style={s.logo} resizeMode="contain" />
+          <Text style={s.title}>Masukkan PIN</Text>
+        </View>
+
+        <PinKeypad
+          error={error}
+          onComplete={handle}
+          onBiometric={bio ? () => tryBio(bio) : undefined}
+          biometricIcon={bio?.icon}
+        />
+
+        {onForgot ? (
+          <Pressable onPress={onForgot} hitSlop={12}>
+            <Text style={s.link}>Lupa PIN?</Text>
+          </Pressable>
+        ) : (
+          <View style={s.linkSpacer} />
+        )}
+      </View>
     </View>
   );
 }
@@ -459,8 +566,8 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
 }
 
 /* ===================================================================
-   6) AVATAR PICKER (dipakai di form register)
-   Simpan `value` (key) ke server sebagai avatarKey.
+   6) AVATAR PICKER (versi lama; kemungkinan sudah tidak dipakai)
+   Avatar yang aktif sekarang: components/Avatar.tsx + lib/avatars.ts
    =================================================================== */
 export const AVATARS = [
   { key: "fox", emoji: "🦊", bg: "#fed7aa" },
@@ -532,43 +639,89 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#fff",
+    backgroundColor: authColors.surface,
   },
-  title: { fontSize: 22, fontWeight: "700", color: "#111827" },
-  sub: { fontSize: 14, color: "#6b7280", marginTop: 6, textAlign: "center" },
-  dots: { flexDirection: "row", gap: 14, marginTop: 28 },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+    color: authColors.text,
+  },
+  sub: {
+    marginTop: 8,
+    fontSize: 14,
+    lineHeight: 20,
+    color: authColors.muted,
+    textAlign: "center",
+  },
+
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+
+  keypad: { alignItems: "center" },
+  dots: { flexDirection: "row", gap: 14, marginTop: 8 },
   dot: {
     width: 14,
     height: 14,
     borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: "#9ca3af",
+    borderColor: authColors.placeholder,
   },
-  dotOn: { backgroundColor: "#2563eb", borderColor: "#2563eb" },
+  dotOn: {
+    backgroundColor: authColors.primary,
+    borderColor: authColors.primary,
+  },
   error: {
-    color: "#dc2626",
-    fontSize: 13,
-    marginTop: 12,
+    marginTop: 14,
     minHeight: 18,
+    fontSize: 13,
+    color: authColors.error,
     textAlign: "center",
   },
-  grid: { width: 300, flexDirection: "row", flexWrap: "wrap", marginTop: 16 },
-  key: {
+  grid: { width: 300, flexDirection: "row", flexWrap: "wrap", marginTop: 12 },
+  keyCell: {
     width: 100,
     height: 76,
     alignItems: "center",
     justifyContent: "center",
   },
-  keyTxt: { fontSize: 28, fontWeight: "500", color: "#111827" },
-  btn: {
-    marginTop: 28,
-    backgroundColor: "#2563eb",
-    paddingVertical: 14,
-    paddingHorizontal: 28,
-    borderRadius: 12,
+  key: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  btnTxt: { color: "#fff", fontWeight: "600", fontSize: 16 },
-  link: { marginTop: 16, color: "#6b7280", fontSize: 15 },
+  keyPressed: { backgroundColor: authColors.track },
+  keyTxt: { fontSize: 28, fontWeight: "500", color: authColors.text },
+
+  bioIcon: {
+    alignSelf: "center",
+    marginTop: 16,
+    width: 96,
+    height: 96,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: authColors.primarySoft,
+  },
+
+  lock: { flex: 1, backgroundColor: authColors.surface },
+  lockBody: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+  },
+  lockHeader: { alignItems: "center" },
+  logo: { width: 44, height: 44, marginBottom: 16 },
+  link: {
+    paddingVertical: 12,
+    fontSize: 15,
+    fontWeight: "600",
+    color: authColors.primary,
+  },
+  linkSpacer: { height: 44 },
+
   avatarGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -581,5 +734,5 @@ const s = StyleSheet.create({
     borderWidth: 3,
     borderColor: "transparent",
   },
-  avatarOn: { borderColor: "#2563eb" },
+  avatarOn: { borderColor: authColors.primary },
 });

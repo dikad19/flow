@@ -17,7 +17,7 @@ import {
   setSessionExpiredHandler,
   Tokens,
 } from "./api";
-import { clearLocalSecurity, hasLocalPin } from "../components/AppLock";
+import { claimDeviceFor, hasLocalPin } from "../components/AppLock";
 
 export type User = {
   id: string;
@@ -68,8 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     setSessionExpiredHandler(() => {
-      // sesi habis -> bersihkan PIN lokal juga, login berikutnya wajib verifikasi PIN
-      clearLocalSecurity();
+      // sesi habis -> kembali ke login. PIN lokal dipertahankan supaya login ulang
+      // dengan akun yang sama tidak diminta verifikasi PIN lagi.
       setLocked(false);
       setUser(null);
     });
@@ -111,9 +111,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [user]);
 
-  // Login/register berhasil: password baru saja diketik -> tidak perlu PIN lagi
+  // Login/register berhasil: password baru saja diketik -> tidak perlu PIN lagi.
+  // PIN lokal hanya dihapus kalau yang login adalah akun lain di HP ini.
   const startSession = useCallback(async (res: AuthResponse) => {
     await saveTokens(res);
+    await claimDeviceFor(res.user.id);
     try {
       setUser(await api<User>("/auth/me"));
     } catch {
@@ -163,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {}
     }
     await clearTokens();
-    await clearLocalSecurity(); // logout = hapus PIN lokal
+    // PIN lokal sengaja tidak dihapus (lihat startSession / claimDeviceFor)
     setLocked(false);
     setUser(null);
   }, []);

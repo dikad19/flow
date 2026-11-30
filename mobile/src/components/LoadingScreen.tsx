@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import { colors } from "../lib/theme";
+import { Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
+import { LOGO } from "../lib/logo";
+import { AuthBackground } from "./AuthBackground";
+import { authColors } from "./authTheme";
 
 export function LoadingScreen({
   progress,
@@ -53,12 +55,11 @@ export function LoadingScreen({
 
   return (
     <View style={s.container}>
+      <AuthBackground />
       <Animated.View
         style={[s.center, { opacity: fade, transform: [{ translateY: rise }] }]}
       >
-        <View style={s.mark}>
-          <Text style={s.markText}>P</Text>
-        </View>
+        <Image source={LOGO} style={s.logoImg} resizeMode="contain" />
         <Text style={s.logo}>Poketto</Text>
         <Text style={s.tagline}>Catat, pantau, hemat.</Text>
       </Animated.View>
@@ -76,38 +77,28 @@ export function LoadingScreen({
 const s = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.paper,
+    backgroundColor: authColors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
   center: {
     alignItems: "center",
   },
-  mark: {
+  logoImg: {
     width: 72,
     height: 72,
-    borderRadius: 22,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
     marginBottom: 20,
-  },
-  markText: {
-    color: "#fff",
-    fontSize: 36,
-    fontWeight: "800",
-    marginTop: -2,
   },
   logo: {
     fontSize: 28,
-    fontWeight: "700",
+    fontWeight: "800",
     letterSpacing: -0.5,
-    color: "#111",
+    color: authColors.text,
   },
   tagline: {
     marginTop: 6,
     fontSize: 13,
-    color: "rgba(0,0,0,0.45)",
+    color: authColors.muted,
   },
   footer: {
     position: "absolute",
@@ -116,20 +107,20 @@ const s = StyleSheet.create({
   },
   track: {
     width: 120,
-    height: 3,
+    height: 4,
     borderRadius: 2,
-    backgroundColor: "rgba(0,0,0,0.08)",
+    backgroundColor: authColors.border,
     overflow: "hidden",
   },
   fill: {
     height: "100%",
     borderRadius: 2,
-    backgroundColor: colors.primary,
+    backgroundColor: authColors.primary,
   },
   label: {
     marginTop: 12,
     fontSize: 12,
-    color: "rgba(0,0,0,0.4)",
+    color: authColors.muted,
     minHeight: 16,
   },
 });

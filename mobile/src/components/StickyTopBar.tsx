@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
     paddingVertical: space.md,
   },
 });

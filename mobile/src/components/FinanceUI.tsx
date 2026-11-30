@@ -5,15 +5,12 @@ import { Tx } from "../lib/finance";
 import { formatMoney, monthLabel } from "../lib/format";
 import { TYPE_LABEL } from "../lib/spaces";
 import { colors, radius, space } from "../lib/theme";
-import { Button } from "./Button";
 import { categoryLabel, CategoryGlyph, TransferGlyph } from "./CategoryGlyph";
 import { SpaceEmoji } from "./SpaceUI";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../lib/auth";
 import { AvatarWithBorder } from "./AvatarWithBorder";
-export const POSITIVE = "#067647";
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +19,9 @@ import {
   View,
 } from "react-native";
 import { BottomSheet } from "./BottomSheet";
+
+export const POSITIVE = colors.positive;
+
 /* ---------- Baris transaksi ---------- */
 export function TxRow({
   tx,
@@ -50,7 +50,6 @@ export function TxRow({
           tx.wallet.name,
         ];
   if (showAuthor) parts.push(tx.createdBy.name ?? `@${tx.createdBy.username}`);
-  if (tx.visibility === "PRIVATE") parts.push("Pribadi");
 
   return (
     <Pressable
@@ -64,10 +63,20 @@ export function TxRow({
       ) : (
         <CategoryGlyph icon={tx.category?.icon} size={40} />
       )}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
-          {tx.title}
-        </Text>
+      <View style={styles.rowText}>
+        <View style={styles.rowTitleLine}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {tx.title}
+          </Text>
+          {tx.visibility === "PRIVATE" ? (
+            <Ionicons
+              name="lock-closed"
+              size={12}
+              color={colors.placeholder}
+              accessibilityLabel="Pribadi"
+            />
+          ) : null}
+        </View>
         <Text style={styles.rowMeta} numberOfLines={1}>
           {parts.join(" · ")}
         </Text>
@@ -98,16 +107,16 @@ export function MonthStepper({
   /** Teks putih, untuk dipakai di atas latar gelap (hero) */
   onDark?: boolean;
 }) {
+  const iconColor = onDark ? "#FFFFFF" : colors.ink;
   return (
-    <View style={styles.stepper}>
+    <View style={[styles.stepper, onDark && styles.stepperDark]}>
       <Pressable
         onPress={() => onChange(offset - 1)}
-        hitSlop={12}
         accessibilityRole="button"
         accessibilityLabel="Bulan sebelumnya"
         style={styles.stepBtn}
       >
-        <Text style={[styles.stepIcon, onDark && { color: "#FFFFFF" }]}>‹</Text>
+        <Ionicons name="chevron-back" size={20} color={iconColor} />
       </Pressable>
       <Text style={[styles.stepLabel, onDark && { color: "#FFFFFF" }]}>
         {monthLabel(from)}
@@ -115,46 +124,12 @@ export function MonthStepper({
       <Pressable
         onPress={() => onChange(offset + 1)}
         disabled={offset >= 0}
-        hitSlop={12}
         accessibilityRole="button"
         accessibilityLabel="Bulan berikutnya"
         style={[styles.stepBtn, offset >= 0 && { opacity: 0.3 }]}
       >
-        <Text style={[styles.stepIcon, onDark && { color: "#FFFFFF" }]}>›</Text>
+        <Ionicons name="chevron-forward" size={20} color={iconColor} />
       </Pressable>
-    </View>
-  );
-}
-
-function Avatar({ size = 34 }: { size?: number }) {
-  const { user } = useAuth();
-  const photo = (user as { avatarUrl?: string | null } | null)?.avatarUrl;
-  const initial = (user?.name ?? user?.username ?? "?")
-    .trim()
-    .charAt(0)
-    .toUpperCase();
-
-  return (
-    <View
-      style={[
-        styles.avatar,
-        { width: size, height: size, borderRadius: size / 2 },
-      ]}
-    >
-      {photo ? (
-        <Image
-          source={{ uri: photo }}
-          style={{
-            width: size - 3,
-            height: size - 3,
-            borderRadius: (size - 3) / 2,
-          }}
-        />
-      ) : (
-        <Text style={[styles.avatarText, { fontSize: size * 0.4 }]}>
-          {initial}
-        </Text>
-      )}
     </View>
   );
 }
@@ -243,24 +218,53 @@ export function HeroTopBar({
   );
 }
 
-export function SpaceSwitcher() {
+/**
+ * Pemilih space. `variant="icon"` (default) hanya ikon, dipakai di top bar.
+ * `variant="pill"` menampilkan emoji dan nama space aktif, dipakai di header halaman.
+ */
+export function SpaceSwitcher({
+  variant = "icon",
+}: {
+  variant?: "icon" | "pill";
+}) {
   const { spaces, active, setActiveId } = useSpaces();
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
 
   if (!active) return null;
 
+  const a11yLabel = `Space aktif: ${active.name}. Ketuk untuk ganti.`;
+
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={`Space aktif: ${active.name}. Ketuk untuk ganti.`}
-        style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
-      >
-        <Ionicons name="layers-outline" size={19} color={colors.primaryLight} />
-      </Pressable>
+      {variant === "pill" ? (
+        <Pressable
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={a11yLabel}
+          style={({ pressed }) => [styles.pill, pressed && { opacity: 0.7 }]}
+        >
+          <SpaceEmoji emoji={active.emoji} size={24} />
+          <Text style={styles.pillText} numberOfLines={1}>
+            {active.name}
+          </Text>
+          <Ionicons name="chevron-down" size={14} color={colors.muted} />
+        </Pressable>
+      ) : (
+        <Pressable
+          onPress={() => setOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={a11yLabel}
+          style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
+        >
+          <Ionicons
+            name="layers-outline"
+            size={19}
+            color={colors.primaryLight}
+          />
+        </Pressable>
+      )}
 
       <BottomSheet
         visible={open}
@@ -331,113 +335,55 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.md,
-    paddingVertical: space.sm,
+    gap: 12,
+    paddingVertical: 12,
   },
-  rowTitle: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  rowMeta: { fontSize: 13, color: colors.muted },
+  rowText: { flex: 1, gap: 2 },
+  rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+  rowTitle: {
+    flexShrink: 1,
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.ink,
+  },
+  rowMeta: { fontSize: 12.5, color: colors.muted },
   rowAmount: { fontSize: 15, fontWeight: "700" },
-  divider: { height: 1, backgroundColor: colors.line, opacity: 0.6 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
 
   stepper: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  stepBtn: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepIcon: { fontSize: 28, color: colors.primary, fontWeight: "600" },
-  stepLabel: { fontSize: 17, fontWeight: "700", color: colors.ink },
-
-  pill: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    maxWidth: "100%",
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    height: 48,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  pillDark: {
-    backgroundColor: "rgba(255,255,255,0.16)",
+  stepperDark: {
+    backgroundColor: "rgba(255,255,255,0.14)",
     borderColor: "rgba(255,255,255,0.24)",
   },
-  pillText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.ink,
-    flexShrink: 1,
-  },
-  pillCaret: { fontSize: 12, color: colors.muted },
-  avatarText: { color: "#FFFFFF", fontWeight: "500", fontSize: 12 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(16,24,40,0.45)",
-    justifyContent: "center",
-    padding: space.lg,
-  },
-  sheet: {
-    width: "100%",
-    maxWidth: 460,
-    alignSelf: "center",
-    backgroundColor: colors.surface,
-    borderRadius: radius.field + 4,
-    padding: space.md,
-    gap: space.sm,
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.ink,
-    marginBottom: 4,
-  },
-  option: {
-    flexDirection: "row",
+  stepBtn: {
+    width: 48,
+    height: 48,
     alignItems: "center",
-    gap: space.md,
-    padding: space.sm + 4,
-    borderRadius: radius.field + 4,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    justifyContent: "center",
   },
-  optionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
-  },
+  stepLabel: { fontSize: 15, fontWeight: "700", color: colors.ink },
+
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    // marginBottom: 20,
   },
   topActions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  side: { flex: 1, flexDirection: "row" },
-  sideEnd: { justifyContent: "flex-end" },
-  topText: { flex: 1, minWidth: 0, gap: 4 },
-  greet: { fontSize: 12, color: "rgba(255,255,255,0.72)" },
-
-  avatar: {
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.22)",
-  },
-
   iconBtn: {
     width: 30,
     height: 30,
     alignItems: "center",
     justifyContent: "center",
   },
-
   badge: {
     position: "absolute",
     top: -3,
@@ -450,40 +396,45 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.paper,
     borderWidth: 1.5,
-    borderColor: colors.paper, // sebelumnya "#7A1D3A", supaya menyatu dengan latar header
-  },
-  switcher: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    maxWidth: "100%",
-    height: 26,
-    paddingHorizontal: 10,
-    borderRadius: 13,
-    backgroundColor: "rgba(255,255,255,0.16)",
-  },
-  switcherName: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#FFFFFF",
-    flexShrink: 1,
+    borderColor: colors.paper, // menyatu dengan latar header
   },
   badgeText: { fontSize: 9, fontWeight: "800", color: colors.ink },
 
-  compactTrigger: {
+  pill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    alignSelf: "flex-start",
-    maxWidth: "100%",
+    gap: 8,
+    maxWidth: 170,
+    height: 38,
+    paddingLeft: 7,
+    paddingRight: 12,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
-  compactName: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.ink,
+  pillText: {
     flexShrink: 1,
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.ink,
   },
+
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    padding: space.sm + 4,
+    borderRadius: radius.field + 4,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  optionActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  optionName: { fontSize: 16, fontWeight: "600", color: colors.ink },
   addRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -503,6 +454,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   addText: { fontSize: 15, fontWeight: "600", color: colors.primary },
-  optionName: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  check: { fontSize: 18, color: colors.primary, fontWeight: "700" },
 });

@@ -1,21 +1,16 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Button } from "../../components/Button";
-import {
-  categoryLabel,
-  CategoryIconName,
-  Glyph,
-} from "../../components/CategoryGlyph";
-import {
-  ChoiceRow,
-  EmptyState,
-  ErrorState,
-  Loading,
-  Screen,
-  ScreenHeader,
-} from "../../components/SpaceUI";
-import { FormError, TextField } from "../../components/TextField";
+import { StyleSheet, View } from "react-native";
+import { AmountField } from "../../components/AmountField";
+import { AuthButton } from "../../components/AuthButton";
+import { AuthField } from "../../components/AuthField";
+import { AuthTabs } from "../../components/AuthTabs";
+import { CategoryGrid } from "../../components/CategoryGrid";
+import { FormScreen } from "../../components/FormScreen";
+import { SelectField } from "../../components/SelectField";
+import { EmptyState, ErrorState, Loading } from "../../components/SpaceUI";
+import { SwitchRow } from "../../components/SwitchRow";
+import { FormError } from "../../components/TextField";
 import {
   Category,
   CreateTxInput,
@@ -32,7 +27,6 @@ import {
 } from "../../lib/format";
 import { useSpaces } from "../../lib/SpaceContext";
 import { hasRole, SpaceSummary } from "../../lib/spaces";
-import { colors, space } from "../../lib/theme";
 import { useLoad } from "../../lib/useLoad";
 import { formErrorMessage } from "../../lib/validation";
 
@@ -47,23 +41,35 @@ type Errors = {
   form?: string;
 };
 
+const TYPE_TABS = (["EXPENSE", "INCOME", "TRANSFER"] as const).map((t) => ({
+  key: t,
+  label: TX_TYPE_LABEL[t],
+}));
+
+const DAY_OPTIONS: { value: DayChoice; label: string }[] = [
+  { value: "0", label: "Hari ini" },
+  { value: "1", label: "Kemarin" },
+  { value: "2", label: "2 hari lalu" },
+  { value: "custom", label: "Tanggal lain" },
+];
+
+const close = () => router.back();
+
 export default function AddScreen() {
   const { active, loading } = useSpaces();
 
   if (loading || !active) {
     return (
-      <Screen>
-        <ScreenHeader title="Catat transaksi" />
+      <FormScreen title="Catat transaksi" onClose={close}>
         <Loading />
-      </Screen>
+      </FormScreen>
     );
   }
   if (!hasRole(active.role, "MEMBER")) {
     return (
-      <Screen>
-        <ScreenHeader title="Catat transaksi" />
+      <FormScreen title="Catat transaksi" onClose={close}>
         <ErrorState message="Peran Anda di space ini hanya bisa melihat. Minta pemilik mengubah peran Anda untuk mencatat transaksi." />
-      </Screen>
+      </FormScreen>
     );
   }
   // key: ganti space = form baru
@@ -97,21 +103,19 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
   if (refs.loading) {
     return (
-      <Screen>
-        <ScreenHeader title="Catat transaksi" />
+      <FormScreen title="Catat transaksi" onClose={close}>
         <Loading />
-      </Screen>
+      </FormScreen>
     );
   }
   if (!refs.data) {
     return (
-      <Screen>
-        <ScreenHeader title="Catat transaksi" />
+      <FormScreen title="Catat transaksi" onClose={close}>
         <ErrorState
           message={refs.error?.message ?? "Gagal memuat data."}
           onRetry={refs.retry}
         />
-      </Screen>
+      </FormScreen>
     );
   }
 
@@ -122,13 +126,12 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
   if (wallets.length === 0) {
     return (
-      <Screen>
-        <ScreenHeader title="Catat transaksi" />
+      <FormScreen title="Catat transaksi" onClose={close}>
         <EmptyState
           title="Buat dompet dulu"
           body="Transaksi dicatat ke sebuah dompet, misalnya Tunai atau rekening bank."
         >
-          <Button
+          <AuthButton
             title="Buat dompet"
             onPress={() => {
               router.back();
@@ -136,7 +139,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
             }}
           />
         </EmptyState>
-      </Screen>
+      </FormScreen>
     );
   }
 
@@ -204,27 +207,39 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   }
 
   const walletOptions = wallets.map((w) => ({ value: w.id, label: w.name }));
+  const isTransfer = type === "TRANSFER";
+
+  const dateSelect = (
+    <SelectField<DayChoice>
+      style={isTransfer ? undefined : styles.half}
+      label="Tanggal"
+      sheetTitle="Pilih tanggal"
+      value={day}
+      options={DAY_OPTIONS}
+      onChange={(d) => {
+        setDay(d);
+        clear("date");
+      }}
+    />
+  );
 
   return (
-    <Screen>
-      <ScreenHeader title="Catat transaksi" subtitle={`Ke ${spaceInfo.name}`} />
-      <FormError message={errors.form} />
-
-      <ChoiceRow<TxType>
-        label="Jenis"
+    <FormScreen
+      title="Catat transaksi"
+      subtitle={`Ke ${spaceInfo.name}`}
+      onClose={close}
+    >
+      <AuthTabs
+        tabs={TYPE_TABS}
         value={type}
         onChange={(t) => {
           setType(t);
           setCategoryId(null);
           setErrors({});
         }}
-        options={(["EXPENSE", "INCOME", "TRANSFER"] as const).map((t) => ({
-          value: t,
-          label: TX_TYPE_LABEL[t],
-        }))}
       />
 
-      <TextField
+      <AmountField
         label="Nominal"
         placeholder="0"
         value={groupThousands(digitsOnly(amountText))}
@@ -239,31 +254,32 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         autoFocus
       />
 
-      <ChoiceRow<string>
-        label={type === "TRANSFER" ? "Dari dompet" : "Dompet"}
-        value={walletId}
-        onChange={(id) => {
-          setWalletSel(id);
-          clear("wallet");
-        }}
-        options={walletOptions}
-      />
-
-      {type === "TRANSFER" ? (
+      {isTransfer ? (
         <>
-          <ChoiceRow<string>
-            label="Ke dompet"
-            value={toWalletId}
-            onChange={(id) => {
-              setToWalletSel(id);
-              clear("toWallet");
-            }}
-            options={walletOptions.filter((o) => o.value !== walletId)}
-          />
-          {errors.toWallet ? (
-            <Text style={styles.error}>{errors.toWallet}</Text>
-          ) : null}
-          <TextField
+          <View style={styles.pair}>
+            <SelectField
+              style={styles.half}
+              label="Dari dompet"
+              value={walletId}
+              options={walletOptions}
+              onChange={(id) => {
+                setWalletSel(id);
+                clear("wallet");
+              }}
+            />
+            <SelectField
+              style={styles.half}
+              label="Ke dompet"
+              value={toWalletId}
+              options={walletOptions.filter((o) => o.value !== walletId)}
+              onChange={(id) => {
+                setToWalletSel(id);
+                clear("toWallet");
+              }}
+              error={errors.toWallet}
+            />
+          </View>
+          <AuthField
             label="Biaya admin (opsional)"
             placeholder="0"
             value={groupThousands(digitsOnly(feeText))}
@@ -272,62 +288,37 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
             inputMode="numeric"
             maxLength={12}
           />
+          {dateSelect}
         </>
       ) : (
-        <View style={{ gap: space.sm }}>
-          <Text style={styles.label}>Kategori</Text>
-          <View style={styles.chips}>
-            {categories.map((c) => {
-              const selected = c.id === categoryId;
-              return (
-                <Pressable
-                  key={c.id}
-                  onPress={() => {
-                    setCategoryId(c.id);
-                    clear("category");
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  style={[styles.catChip, selected && styles.catChipActive]}
-                >
-                  <Glyph
-                    name={CategoryIconName(c.icon)}
-                    size={28}
-                    tint={selected ? "#FFFFFF" : colors.primary}
-                    bg={selected ? "rgba(255,255,255,0.18)" : colors.paper}
-                  />
-                  <Text
-                    style={[styles.catText, selected && { color: "#FFFFFF" }]}
-                    numberOfLines={1}
-                  >
-                    {categoryLabel(c.name)}
-                  </Text>
-                </Pressable>
-              );
-            })}
+        <>
+          <CategoryGrid
+            categories={categories}
+            value={categoryId}
+            error={errors.category}
+            onChange={(id) => {
+              setCategoryId(id);
+              clear("category");
+            }}
+          />
+          <View style={styles.pair}>
+            <SelectField
+              style={styles.half}
+              label="Dompet"
+              value={walletId}
+              options={walletOptions}
+              onChange={(id) => {
+                setWalletSel(id);
+                clear("wallet");
+              }}
+            />
+            {dateSelect}
           </View>
-          {errors.category ? (
-            <Text style={styles.error}>{errors.category}</Text>
-          ) : null}
-        </View>
+        </>
       )}
 
-      <ChoiceRow<DayChoice>
-        label="Tanggal"
-        value={day}
-        onChange={(d) => {
-          setDay(d);
-          clear("date");
-        }}
-        options={[
-          { value: "0", label: "Hari ini" },
-          { value: "1", label: "Kemarin" },
-          { value: "2", label: "2 hari lalu" },
-          { value: "custom", label: "Tanggal lain" },
-        ]}
-      />
       {day === "custom" ? (
-        <TextField
+        <AuthField
           label="Tanggal (TTTT-BB-HH)"
           placeholder="2026-11-20"
           value={customDay}
@@ -341,12 +332,10 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         />
       ) : null}
 
-      <TextField
+      <AuthField
         label="Keterangan (opsional)"
         placeholder={
-          type === "TRANSFER"
-            ? "Contoh: Isi saldo e-wallet"
-            : "Contoh: Makan siang"
+          isTransfer ? "Contoh: Isi saldo e-wallet" : "Contoh: Makan siang"
         }
         value={title}
         onChangeText={setTitle}
@@ -355,58 +344,28 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       />
 
       {isShared ? (
-        <ChoiceRow<Visibility>
-          label="Siapa yang bisa melihat"
-          value={visibility}
-          onChange={setVisibility}
-          options={[
-            {
-              value: "SHARED",
-              label: "Semua anggota",
-              hint: "Terlihat oleh semua anggota space ini",
-            },
-            {
-              value: "PRIVATE",
-              label: "Hanya saya",
-              hint: "Tidak muncul di daftar anggota lain",
-            },
-          ]}
+        <SwitchRow
+          title="Hanya saya"
+          description="Transaksi ini tidak muncul di daftar anggota lain"
+          value={visibility === "PRIVATE"}
+          onValueChange={(on) => setVisibility(on ? "PRIVATE" : "SHARED")}
         />
       ) : null}
 
-      <Button
-        title="Simpan transaksi"
-        onPress={onSubmit}
-        loading={submitting}
-      />
-    </Screen>
+      <View style={styles.submit}>
+        <FormError message={errors.form} />
+        <AuthButton
+          title="Simpan transaksi"
+          onPress={onSubmit}
+          loading={submitting}
+        />
+      </View>
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  catChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 6,
-    paddingLeft: 6,
-    paddingRight: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  catChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  catText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.ink,
-    maxWidth: 170,
-  },
-  error: { fontSize: 13, color: colors.error },
+  pair: { flexDirection: "row", gap: 12 },
+  half: { flex: 1 },
+  submit: { marginTop: 8 },
 });

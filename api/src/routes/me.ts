@@ -44,11 +44,17 @@ const newPin = z
   .refine((p) => !isWeakPin(p), "PIN terlalu mudah ditebak");
 
 /* ------------------------------------------------------------------ */
-/* PROFIL: avatar + username (onboarding langkah 2)                    */
+/* PROFIL: avatar + nama + username                                    */
 /* ------------------------------------------------------------------ */
 const profileSchema = z
   .object({
     avatarKey: z.enum(AVATAR_KEYS).optional(),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nama tidak boleh kosong")
+      .max(100, "Nama maksimal 100 karakter")
+      .optional(),
     username: z
       .string()
       .trim()
@@ -59,7 +65,7 @@ const profileSchema = z
       )
       .optional(),
   })
-  .refine((d) => d.avatarKey || d.username, "Tidak ada perubahan");
+  .refine((d) => d.avatarKey || d.name || d.username, "Tidak ada perubahan");
 
 meRouter.patch("/profile", async (req, res) => {
   const parsed = profileSchema.safeParse(req.body);
@@ -69,15 +75,20 @@ meRouter.patch("/profile", async (req, res) => {
       .json({ error: parsed.error.issues[0]?.message ?? "Data tidak valid" });
 
   const userId = req.userId!;
-  const { avatarKey, username } = parsed.data;
+  const { avatarKey, name, username } = parsed.data;
 
   try {
     await prisma.$transaction(async (tx) => {
-      if (avatarKey) {
+      if (avatarKey || name) {
+        // nama disimpan ke fullName dan displayName supaya /auth/me membaca nilai yang sama
+        const data = {
+          ...(avatarKey && { avatarKey }),
+          ...(name && { fullName: name, displayName: name }),
+        };
         await tx.userProfile.upsert({
           where: { userId },
-          update: { avatarKey },
-          create: { userId, avatarKey },
+          update: data,
+          create: { userId, ...data },
         });
       }
 
@@ -284,6 +295,50 @@ meRouter.post("/pin/reset", async (req, res) => {
       pinLockedUntil: null,
     },
     create: { userId, pinHash },
+  });
+  res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------------ */
+/* Ganti password (wajib password lama)                                 */
+/* ------------------------------------------------------------------ */
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Masukkan password saat ini").max(72),
+  newPassword: z
+    .string()
+    .min(8, "Password minimal 8 karakter")
+    .max(72, "Password maksimal 72 karakter"),
+});
+
+meRouter.post("/password", async (req, res) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success)
+    return res
+      .status(400)
+      .json({ error: parsed.error.issues[0]?.message ?? "Data tidak valid" });
+
+  const userId = req.userId!;
+  const { currentPassword, newPassword } = parsed.data;
+
+  if (currentPassword === newPassword)
+    return res
+      .status(400)
+      .json({ error: "Password baru harus berbeda dari password saat ini" });
+
+  const u = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { passwordHash: true },
+  });
+  if (!u?.passwordHash)
+    return res.status(400).json({ error: "Akun ini belum punya password" });
+
+  // 400 (bukan 401) supaya klien tidak mengira sesi habis
+  if (!(await bcrypt.compare(currentPassword, u.passwordHash)))
+    return res.status(400).json({ error: "Password saat ini salah" });
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash: await bcrypt.hash(newPassword, 12) },
   });
   res.json({ ok: true });
 });

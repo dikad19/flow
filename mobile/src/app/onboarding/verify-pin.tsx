@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { PinPad, savePinLocally } from "../../components/AppLock";
+import { PinKeypad, savePinLocally } from "../../components/AppLock";
+import { OnboardingLayout } from "../../components/OnboardingLayout";
+import { authColors } from "../../components/authTheme";
 import { api } from "../../lib/api";
 import { formErrorMessage } from "../../lib/validation";
 
@@ -28,20 +30,26 @@ export default function VerifyPinScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#fff" }}>
-      <PinPad
-        title="Masukkan PIN kamu"
-        subtitle="Akun ini sudah punya PIN. Masukkan untuk mengaktifkan kunci di HP ini."
-        error={error}
-        onComplete={onComplete}
-      />
+    <OnboardingLayout
+      title="Masukkan PIN Anda"
+      subtitle="Akun ini sudah punya PIN. Masukkan untuk mengaktifkan kunci di HP ini."
+    >
+      <View style={styles.center}>
+        <PinKeypad error={error} onComplete={onComplete} />
+      </View>
       <Pressable
         onPress={() => router.push("/onboarding/reset-pin")}
-        style={{ position: "absolute", bottom: 48, alignSelf: "center" }}
         hitSlop={12}
+        style={styles.forgot}
       >
-        <Text style={{ color: "#2563eb", fontSize: 15, fontWeight: "600" }}>Lupa PIN?</Text>
+        <Text style={styles.forgotText}>Lupa PIN?</Text>
       </Pressable>
-    </View>
+    </OnboardingLayout>
   );
 }
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  forgot: { alignSelf: "center", paddingVertical: 12 },
+  forgotText: { fontSize: 15, fontWeight: "600", color: authColors.primary },
+});
