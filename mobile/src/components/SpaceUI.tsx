@@ -11,9 +11,10 @@ import {
   Text,
   View,
 } from "react-native";
+
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { colors, radius, space } from "../lib/theme";
-import { Role, ROLE_LABEL } from "../lib/spaces";
+import { Role, ROLE_LABEL, SpaceType } from "../lib/spaces";
 import { Button } from "./Button";
 import type { NativeSyntheticEvent, NativeScrollEvent } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -64,6 +65,7 @@ export function Screen({
   onRefresh,
   edges,
   header,
+  stickyHeader,
   onScroll,
   padH,
   footer,
@@ -74,6 +76,7 @@ export function Screen({
   edges?: Edge[];
   /** Konten selebar layar di paling atas (tanpa padding), mis. HeroHeader */
   header?: ReactNode;
+  stickyHeader?: ReactNode;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   /** Padding kiri-kanan kolom konten (default space.lg) */
   padH?: number;
@@ -86,6 +89,19 @@ export function Screen({
 
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
+      {stickyHeader ? (
+        <View style={styles.sticky}>
+          <View
+            style={[
+              styles.column,
+              styles.stickyColumn,
+              padH !== undefined && { paddingHorizontal: padH },
+            ]}
+          >
+            {stickyHeader}
+          </View>
+        </View>
+      ) : null}
       <KeyboardAwareScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
@@ -104,7 +120,6 @@ export function Screen({
       >
         {header}
         {header ? (
-          // Lembar konten: sudut atas melengkung ke atas dan menimpa bagian bawah header
           <View style={styles.sheet}>
             <View style={columnStyle}>{children}</View>
           </View>
@@ -231,23 +246,32 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-/* ---------- Small pieces ---------- */
+const SPACE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  PERSONAL: "person-outline",
+  COUPLE: "heart-outline",
+  FAMILY: "people-outline",
+};
 
 export function SpaceEmoji({
-  emoji,
+  type,
   size = 44,
 }: {
-  emoji?: string | null;
+  type?: string | null;
   size?: number;
 }) {
+  const name = (type && SPACE_ICON[type]) || "wallet-outline";
   return (
     <View
       style={[
         styles.emoji,
-        { width: size, height: size, borderRadius: size / 3 },
+        { width: size, height: size, borderRadius: size <= 32 ? 4 : 6 },
       ]}
     >
-      <Text style={{ fontSize: size * 0.5 }}>{emoji || "💰"}</Text>
+      <Ionicons
+        name={name}
+        size={Math.round(size * 0.5)}
+        color={colors.primary}
+      />
     </View>
   );
 }
@@ -376,9 +400,9 @@ export function ChoiceRow<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
+  safe: { flex: 1, backgroundColor: colors.surface },
   // Padding ada di kolom (bukan di ScrollView) supaya `header` bisa menempel penuh
-  scroll: { paddingBottom: space.xl * 2 },
+  scroll: { paddingBottom: space.xl },
   sheet: {
     width: "100%",
     marginTop: -SHEET_OVERLAP,
@@ -389,8 +413,8 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: "center",
     gap: space.md,
-    paddingVertical: space.lg,
-    paddingHorizontal: 10,
+    paddingVertical: space.md,
+    paddingHorizontal: 15,
   },
   footer: {
     borderTopWidth: 1,
@@ -402,7 +426,7 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: "center",
     paddingVertical: space.md,
-    paddingHorizontal: 10,
+    paddingHorizontal: 15,
   },
   header: { gap: 2, marginBottom: space.sm },
   headerRow: { flexDirection: "row", alignItems: "center" },
@@ -441,7 +465,10 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   errorText: { color: colors.error, fontSize: 15, lineHeight: 22 },
-
+  sticky: {
+    backgroundColor: colors.surface,
+  },
+  stickyColumn: { paddingVertical: 18 },
   empty: {
     borderWidth: 1,
     borderColor: colors.line,
@@ -470,7 +497,7 @@ const styles = StyleSheet.create({
   },
 
   emoji: {
-    backgroundColor: colors.paper,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -480,7 +507,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 10,
+    paddingHorizontal: 15,
     paddingVertical: 2,
   },
   badgeOwner: { backgroundColor: colors.coin, borderColor: colors.coin },
@@ -508,8 +535,8 @@ const styles = StyleSheet.create({
   smallText: { fontSize: 14, fontWeight: "600", color: colors.primary },
 
   danger: {
-    minHeight: 48,
-    borderRadius: radius.button,
+    minHeight: 40,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.errorLine,
     backgroundColor: colors.errorBg,
@@ -517,7 +544,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: space.md,
   },
-  dangerText: { color: colors.error, fontSize: 16, fontWeight: "600" },
+  dangerText: { color: colors.error, fontSize: 14, fontWeight: "500" },
 
   fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

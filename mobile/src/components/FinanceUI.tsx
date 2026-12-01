@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useSpaces } from "../lib/SpaceContext";
@@ -6,7 +7,6 @@ import { formatMoney, monthLabel } from "../lib/format";
 import { TYPE_LABEL } from "../lib/spaces";
 import { colors, space } from "../lib/theme";
 import { categoryLabel, CategoryGlyph, TransferGlyph } from "./CategoryGlyph";
-import { Ionicons } from "@expo/vector-icons";
 import {
   Image,
   Pressable,
@@ -22,14 +22,16 @@ export const POSITIVE = colors.positive;
 
 const LOGO = require("../../assets/logo.png");
 
-// Sama dengan /wallets/new: satu radius untuk semua field, kartu, dan tombol
 const R = 6;
-const STEP_H = 36; // pemilih bulan
-const PILL_H = 36; // pemilih space
+const STEP_H = 40;
+const PILL_H = 30;
 
-/* ---------- Glyph space (pengganti emoji) ---------- */
+type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
+
+/* ---------- Glyph space ---------- */
 function SpaceGlyph({ type, size }: { type?: string; size: number }) {
-  const icon = type === "PERSONAL" ? "person-outline" : "people-outline";
+  const icon: IconName =
+    type === "PERSONAL" ? "account-outline" : "account-group-outline";
   return (
     <View
       style={{
@@ -41,7 +43,7 @@ function SpaceGlyph({ type, size }: { type?: string; size: number }) {
         backgroundColor: colors.paper,
       }}
     >
-      <Ionicons
+      <MaterialCommunityIcons
         name={icon}
         size={Math.round(size * 0.55)}
         color={colors.primary}
@@ -88,9 +90,9 @@ export function TxRow({
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
       {tx.type === "TRANSFER" ? (
-        <TransferGlyph size={40} />
+        <TransferGlyph size={32} />
       ) : (
-        <CategoryGlyph icon={tx.category?.icon} size={40} />
+        <CategoryGlyph icon={tx.category?.icon} size={32} />
       )}
       <View style={styles.rowText}>
         <View style={styles.rowTitleLine}>
@@ -98,8 +100,8 @@ export function TxRow({
             {tx.title}
           </Text>
           {tx.visibility === "PRIVATE" ? (
-            <Ionicons
-              name="lock-closed-outline"
+            <MaterialCommunityIcons
+              name="lock-outline"
               size={13}
               color={colors.placeholder}
               accessibilityLabel="Pribadi"
@@ -112,7 +114,11 @@ export function TxRow({
             <Text style={[styles.rowMeta, styles.metaShrink]} numberOfLines={1}>
               {tx.wallet.name}
             </Text>
-            <Ionicons name="arrow-forward" size={12} color={colors.muted} />
+            <MaterialCommunityIcons
+              name="arrow-right"
+              size={12}
+              color={colors.muted}
+            />
             <Text style={[styles.rowMeta, styles.metaShrink]} numberOfLines={1}>
               {tx.toWallet?.name ?? "?"}
             </Text>
@@ -154,7 +160,6 @@ export function MonthStepper({
   from: Date;
   offset: number;
   onChange: (offset: number) => void;
-  /** Teks putih, untuk dipakai di atas latar gelap (hero) */
   onDark?: boolean;
 }) {
   const iconColor = onDark ? "#FFFFFF" : colors.ink;
@@ -167,7 +172,11 @@ export function MonthStepper({
         accessibilityLabel="Bulan sebelumnya"
         style={({ pressed }) => [styles.stepBtn, pressed && { opacity: 0.6 }]}
       >
-        <Ionicons name="chevron-back" size={16} color={iconColor} />
+        <MaterialCommunityIcons
+          name="chevron-left"
+          size={18}
+          color={iconColor}
+        />
       </Pressable>
       <Text
         style={[styles.stepLabel, onDark && { color: "#FFFFFF" }]}
@@ -187,7 +196,11 @@ export function MonthStepper({
           pressed && !atLatest && { opacity: 0.6 },
         ]}
       >
-        <Ionicons name="chevron-forward" size={16} color={iconColor} />
+        <MaterialCommunityIcons
+          name="chevron-right"
+          size={18}
+          color={iconColor}
+        />
       </Pressable>
     </View>
   );
@@ -209,7 +222,7 @@ function IconButton({
   onPress,
   badge,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   onPress?: () => void;
   badge?: number;
@@ -222,7 +235,11 @@ function IconButton({
       accessibilityLabel={badge ? `${label}, ${badge} baru` : label}
       style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name={icon} size={19} color={colors.primaryLight} />
+      <MaterialCommunityIcons
+        name={icon}
+        size={20}
+        color={colors.primaryLight}
+      />
       {badge ? (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge > 9 ? "9+" : badge}</Text>
@@ -246,7 +263,7 @@ export function HeroTopBar({
       <View style={styles.topActions}>
         <SpaceSwitcher />
         <IconButton
-          icon="notifications-outline"
+          icon="bell-outline"
           label="Notifikasi"
           onPress={onNotifications}
           badge={notificationCount}
@@ -256,10 +273,6 @@ export function HeroTopBar({
   );
 }
 
-/**
- * Pemilih space. `variant="icon"` (default) hanya ikon, dipakai di top bar.
- * `variant="pill"` menampilkan ikon dan nama space aktif, dipakai di header halaman.
- */
 export function SpaceSwitcher({
   variant = "icon",
 }: {
@@ -286,7 +299,11 @@ export function SpaceSwitcher({
           <Text style={styles.pillText} numberOfLines={1}>
             {active.name}
           </Text>
-          <Ionicons name="chevron-down" size={14} color={colors.muted} />
+          <MaterialCommunityIcons
+            name="chevron-down"
+            size={16}
+            color={colors.muted}
+          />
         </Pressable>
       ) : (
         <Pressable
@@ -296,9 +313,9 @@ export function SpaceSwitcher({
           accessibilityLabel={a11yLabel}
           style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
         >
-          <Ionicons
+          <MaterialCommunityIcons
             name="layers-outline"
-            size={19}
+            size={20}
             color={colors.primaryLight}
           />
         </Pressable>
@@ -311,7 +328,7 @@ export function SpaceSwitcher({
         subtitle="Ganti ruang keuangan yang sedang aktif"
       >
         <ScrollView
-          style={{ maxHeight: height * 0.42 }}
+          style={{ maxHeight: height * 0.42, marginTop: 15 }}
           contentContainerStyle={{ gap: space.sm }}
           showsVerticalScrollIndicator={false}
         >
@@ -332,7 +349,7 @@ export function SpaceSwitcher({
                   pressed && { opacity: 0.75 },
                 ]}
               >
-                <SpaceGlyph type={s.type} size={40} />
+                <SpaceGlyph type={s.type} size={30} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.optionName} numberOfLines={1}>
                     {s.name}
@@ -343,8 +360,8 @@ export function SpaceSwitcher({
                       : `${TYPE_LABEL[s.type]} - ${s.memberCount} anggota`}
                   </Text>
                 </View>
-                <Ionicons
-                  name={selected ? "checkmark-circle" : "ellipse-outline"}
+                <MaterialCommunityIcons
+                  name={selected ? "check-circle" : "circle-outline"}
                   size={22}
                   color={selected ? colors.primary : colors.line}
                 />
@@ -362,7 +379,11 @@ export function SpaceSwitcher({
           style={({ pressed }) => [styles.addRow, pressed && { opacity: 0.7 }]}
         >
           <View style={styles.addIcon}>
-            <Ionicons name="add" size={20} color={colors.primary} />
+            <MaterialCommunityIcons
+              name="plus"
+              size={20}
+              color={colors.primary}
+            />
           </View>
           <Text style={styles.addText}>Buat space baru</Text>
         </Pressable>
@@ -371,13 +392,14 @@ export function SpaceSwitcher({
   );
 }
 
+// const styles = StyleSheet.create({ ... })  <- tetap sama seperti sebelumnya
+
 const styles = StyleSheet.create({
-  /* baris transaksi */
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
+    gap: 15,
+    paddingVertical: 10,
   },
   rowText: { flex: 1, gap: 2 },
   rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -416,15 +438,14 @@ const styles = StyleSheet.create({
   },
   stepLabel: { fontSize: 13, fontWeight: "600", color: colors.ink },
 
-  /* top bar (beranda) */
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  topActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  topActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   brand: { flexDirection: "row", alignItems: "center", gap: 6 },
-  logo: { width: 28, height: 28, marginLeft: 5 },
+  logo: { width: 28, height: 28 },
   brandText: {
     fontSize: 14,
     fontWeight: "500",
@@ -432,8 +453,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   iconBtn: {
-    width: 30,
-    height: 30,
+    width: 17,
+    height: 17,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -478,7 +499,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm + 4,
-    padding: space.sm + 2,
+    padding: space.sm,
     borderRadius: R,
     borderWidth: 1,
     borderColor: colors.line,
@@ -488,24 +509,28 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.primarySoft,
   },
-  optionName: { fontSize: 16, fontWeight: "600", color: colors.ink },
+  optionName: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: colors.ink,
+  },
   addRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm + 4,
-    padding: space.sm + 2,
+    padding: space.sm,
     borderRadius: R,
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.line,
   },
   addIcon: {
-    width: 40,
-    height: 40,
+    width: 30,
+    height: 30,
     borderRadius: R - 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.paper,
   },
-  addText: { fontSize: 15, fontWeight: "600", color: colors.primary },
+  addText: { fontSize: 14, fontWeight: "500", color: colors.primary },
 });

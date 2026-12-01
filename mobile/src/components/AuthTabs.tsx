@@ -1,28 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { authColors } from "./authTheme";
+import { colors, space } from "../lib/theme";
+// Sama dengan /wallets/new
+const R = 6;
+const PAD = 3;
+const BORDER = 1.5;
 
 type Props<T extends string> = {
   tabs: { key: T; label: string }[];
   value: T;
   onChange: (key: T) => void;
+  flat?: boolean;
   /** ukuran lebih kecil, untuk 4 tab atau lebih */
   compact?: boolean;
 };
-
-const PAD = 4;
 
 export function AuthTabs<T extends string>({
   tabs,
   value,
   onChange,
   compact,
+  flat,
 }: Props<T>) {
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
   const placed = useRef(false);
 
-  const segment = tabs.length ? (width - PAD * 2) / tabs.length : 0;
+  const segment = tabs.length ? (width - (PAD + BORDER) * 2) / tabs.length : 0;
   const index = Math.max(
     0,
     tabs.findIndex((t) => t.key === value),
@@ -46,7 +51,7 @@ export function AuthTabs<T extends string>({
 
   return (
     <View
-      style={styles.track}
+      style={[styles.track, flat && styles.trackFlat]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessibilityRole="tablist"
     >
@@ -90,37 +95,31 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
     padding: PAD,
-    borderRadius: 14,
-    backgroundColor: authColors.track,
+    borderRadius: R,
+    borderWidth: BORDER,
+    borderColor: authColors.border,
+    backgroundColor: authColors.surface,
   },
   indicator: {
     position: "absolute",
     top: PAD,
     bottom: PAD,
     left: PAD,
-    borderRadius: 10,
-    backgroundColor: authColors.surface,
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    borderRadius: R - 2,
+    backgroundColor: authColors.primary,
+  },
+  trackFlat: {
+    borderColor: "transparent",
+    backgroundColor: colors.paper,
   },
   tab: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
-  label: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: authColors.muted,
-  },
-  tabCompact: { paddingVertical: 9 },
-  labelCompact: { fontSize: 13 },
-  labelActive: {
-    color: authColors.text,
-    fontWeight: "600",
-  },
+  tabCompact: { paddingVertical: 6 },
+  label: { fontSize: 13, fontWeight: "500", color: authColors.muted },
+  labelCompact: { fontSize: 12 },
+  labelActive: { color: "#FFFFFF", fontWeight: "600" },
 });

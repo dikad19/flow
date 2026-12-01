@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { AuthButton } from "../../../components/AuthButton";
-import { AuthField } from "../../../components/AuthField";
 import { AvatarChooser } from "../../../components/AvatarChooser";
 import { FormScreen } from "../../../components/FormScreen";
+import { InputField, SaveButton } from "../../../components/FormKit";
 import { confirmAction, goBack } from "../../../components/SpaceUI";
 import { FormError } from "../../../components/TextField";
 import { AVATAR_KEYS } from "../../../lib/avatars";
@@ -12,7 +10,7 @@ import { api, ApiError } from "../../../lib/api";
 import { formErrorMessage } from "../../../lib/validation";
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
-const AUTO_USERNAME = /^user_[0-9a-f]{10}$/; // username bawaan, boleh diganti bebas
+const AUTO_USERNAME = /^user_[0-9a-f]{10}$/;
 const sanitize = (v: string) =>
   v
     .toLowerCase()
@@ -88,10 +86,22 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <FormScreen title="Edit profil" onClose={goBack}>
+    <FormScreen
+      title="Edit profil"
+      footer={
+        <SaveButton
+          title="Simpan"
+          onPress={onSave}
+          loading={saving}
+          disabled={!dirty}
+        />
+      }
+    >
+      <FormError message={errors.form} />
+
       <AvatarChooser value={avatarKey} onChange={setAvatarKey} name={name} />
 
-      <AuthField
+      <InputField
         label="Nama"
         placeholder="Nama panggilan Anda"
         value={name}
@@ -106,8 +116,9 @@ export default function EditProfileScreen() {
         maxLength={100}
       />
 
-      <AuthField
+      <InputField
         label="Username"
+        prefix="@"
         value={username}
         onChangeText={(v) => {
           setUsername(sanitize(v));
@@ -125,20 +136,6 @@ export default function EditProfileScreen() {
         returnKeyType="done"
         onSubmitEditing={onSave}
       />
-
-      <View style={styles.submit}>
-        <FormError message={errors.form} />
-        <AuthButton
-          title="Simpan"
-          onPress={onSave}
-          loading={saving}
-          disabled={!dirty}
-        />
-      </View>
     </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  submit: { marginTop: 8 },
-});

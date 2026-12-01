@@ -27,8 +27,8 @@ import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
 
 // Sama dengan layar Transaksi dan /wallets/new
-const R = 6;
-const BTN_H = 32;
+const R = 4;
+const BTN_H = 28;
 
 /* ---------- Tombol tambah (sama dengan layar Transaksi) ---------- */
 function AddButton({ onPress }: { onPress: () => void }) {
@@ -116,20 +116,24 @@ export default function WalletsScreen() {
   }
 
   return (
-    <Screen edges={["top"]} refreshing={refreshing} onRefresh={refresh}>
-      {/* Header: judul di kiri, aksi di kanan */}
-      <View style={styles.headerRow}>
-        <Text style={styles.title} accessibilityRole="header">
-          Dompet
-        </Text>
-        <View style={styles.headerActions}>
-          <SpaceSwitcher variant="pill" />
-          {canCreate ? (
-            <AddButton onPress={() => router.push("/wallets/new")} />
-          ) : null}
+    <Screen
+      edges={["top"]}
+      refreshing={refreshing}
+      onRefresh={refresh}
+      stickyHeader={
+        <View style={styles.headerRow}>
+          <Text style={styles.title} accessibilityRole="header">
+            Dompet
+          </Text>
+          <View style={styles.headerActions}>
+            <SpaceSwitcher variant="pill" />
+            {canCreate ? (
+              <AddButton onPress={() => router.push("/wallets/new")} />
+            ) : null}
+          </View>
         </View>
-      </View>
-
+      }
+    >
       {loading ? (
         <Loading />
       ) : error && !data ? (
@@ -311,9 +315,9 @@ const styles = StyleSheet.create({
   },
   balanceLabel: { fontSize: 11, color: colors.muted },
   balance: {
-    fontSize: 22,
+    fontSize: 17,
     lineHeight: 30,
-    fontWeight: "700",
+    fontWeight: "600",
     letterSpacing: -0.3,
     color: colors.ink,
   },
@@ -340,9 +344,9 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   title: {
-    fontSize: 22,
+    fontSize: 16,
     lineHeight: 28,
-    fontWeight: "700",
+    fontWeight: "500",
     letterSpacing: -0.3,
     color: colors.ink,
   },
@@ -366,10 +370,16 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  stat: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 4 },
+  stat: {
+    flex: 1,
+    alignItems: "center",
+    marginBottom: -4,
+    gap: 2,
+    paddingHorizontal: 4,
+  },
   statLabel: { fontSize: 11, color: colors.muted },
   statValue: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  statSub: { fontSize: 11, color: colors.muted },
+  statSub: { fontSize: 11, color: colors.muted, marginBottom: 10 },
   statLine: {
     width: StyleSheet.hairlineWidth,
     alignSelf: "stretch",

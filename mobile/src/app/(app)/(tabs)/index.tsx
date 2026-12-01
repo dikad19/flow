@@ -131,14 +131,6 @@ export default function DashboardScreen() {
     };
   });
 
-  // Jumlah anggota / peran bisa berubah setelah kembali dari layar space
-  useFocusEffect(
-    useCallback(() => {
-      reloadSpaces();
-      invites.reload();
-    }, [reloadSpaces]),
-  );
-
   const canAdd = !!active && hasRole(active.role, "MEMBER");
   const currency = data?.currency ?? "IDR";
   const showAuthor = !!active && active.type !== "PERSONAL";
@@ -183,11 +175,33 @@ export default function DashboardScreen() {
       color: CHART.palette[5],
     });
 
+  // Selalu menunjuk ke fungsi reload terbaru, supaya useFocusEffect tidak basi
+  const refetchAll = useRef<() => void>(() => {});
+  refetchAll.current = () => {
+    refresh();
+    monthly.reload();
+    daily.reload();
+    bills.reload();
+    progress.reload();
+    quests.reload();
+  };
+
+  const firstFocus = useRef(true);
+
+  useFocusEffect(
+    useCallback(() => {
+      reloadSpaces();
+      invites.reload();
+      if (firstFocus.current) firstFocus.current = false;
+      else refetchAll.current();
+    }, [reloadSpaces]),
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <Screen
         edges={[]}
-        padH={10}
+        padH={15}
         onRefresh={() => {
           monthly.reload();
           daily.reload();
@@ -300,7 +314,6 @@ export default function DashboardScreen() {
                     actionLabel="Kelola"
                     onAction={() => router.navigate("/wallets")}
                   />
-                  {/* menembus padding layar supaya kartu terlihat bisa digeser */}
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -447,9 +460,9 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
 
   walletScroll: { marginHorizontal: -10 },
-  walletRow: { gap: 8, paddingHorizontal: 10 },
+  walletRow: { gap: 8, paddingHorizontal: 15 },
   walletCard: {
-    width: 152,
+    width: 155,
     padding: 12,
     gap: 10,
     borderRadius: R,
@@ -463,7 +476,7 @@ const styles = StyleSheet.create({
   walletBalance: { fontSize: 15, fontWeight: "700", color: colors.ink },
 
   addCard: {
-    width: 120,
+    width: 155,
     padding: 12,
     gap: 8,
     alignItems: "center",

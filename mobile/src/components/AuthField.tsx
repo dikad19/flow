@@ -9,6 +9,9 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { authColors } from "./authTheme";
+import { Platform } from "react-native";
+// Sama dengan /wallets/new
+const R = 6;
 
 type Props = TextInputProps & {
   label: string;
@@ -37,18 +40,11 @@ export const AuthField = forwardRef<TextInput, Props>(function AuthField(
       >
         <TextInput
           ref={ref}
+          accessibilityLabel={label}
           {...rest}
           secureTextEntry={secure ? hidden : false}
           placeholderTextColor={authColors.placeholder}
-          style={styles.input}
-          onFocus={(e) => {
-            setFocused(true);
-            onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setFocused(false);
-            onBlur?.(e);
-          }}
+          style={[styles.input, Platform.OS === "web" && styles.inputWeb]}
         />
         {secure && (
           <Pressable
@@ -61,7 +57,7 @@ export const AuthField = forwardRef<TextInput, Props>(function AuthField(
           >
             <Ionicons
               name={hidden ? "eye-off-outline" : "eye-outline"}
-              size={20}
+              size={18}
               color={authColors.placeholder}
             />
           </Pressable>
@@ -77,28 +73,36 @@ export const AuthField = forwardRef<TextInput, Props>(function AuthField(
 });
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 16 },
+  wrap: { marginBottom: 14 },
   label: {
     fontSize: 14,
-    fontWeight: "500",
+    fontWeight: "600",
     color: authColors.text,
-    marginBottom: 8,
+    marginBottom: 6,
   },
+
   box: {
     flexDirection: "row",
     alignItems: "center",
-    height: 52,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: R,
+    borderWidth: 1.5,
     borderColor: authColors.border,
     backgroundColor: authColors.surface,
   },
+  inputWeb: {
+    // hilangkan outline bawaan browser saat fokus
+    outlineStyle: "none",
+    outlineWidth: 0,
+  } as any,
   boxFocused: { borderColor: authColors.primary },
   boxError: { borderColor: authColors.error },
   input: {
     flex: 1,
-    fontSize: 15,
+    minWidth: 0,
+    fontSize: 14,
     color: authColors.text,
     paddingVertical: 0,
   },

@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
-import { AuthButton } from "../../../components/AuthButton";
-import { AuthField } from "../../../components/AuthField";
+import { TextInput } from "react-native";
 import { FormScreen } from "../../../components/FormScreen";
+import { InputField, SaveButton } from "../../../components/FormKit";
 import { goBack, showMessage } from "../../../components/SpaceUI";
 import { FormError } from "../../../components/TextField";
 import { api } from "../../../lib/api";
@@ -57,8 +56,15 @@ export default function ChangePasswordScreen() {
   }
 
   return (
-    <FormScreen title="Ubah password" onClose={goBack}>
-      <AuthField
+    <FormScreen
+      title="Ubah password"
+      footer={
+        <SaveButton title="Simpan password" onPress={onSave} loading={saving} />
+      }
+    >
+      <FormError message={errors.form} />
+
+      <InputField
         label="Password saat ini"
         value={current}
         onChangeText={(v) => {
@@ -75,7 +81,7 @@ export default function ChangePasswordScreen() {
         onSubmitEditing={() => nextRef.current?.focus()}
       />
 
-      <AuthField
+      <InputField
         ref={nextRef}
         label="Password baru"
         hint="Minimal 8 karakter"
@@ -94,7 +100,7 @@ export default function ChangePasswordScreen() {
         onSubmitEditing={() => confirmRef.current?.focus()}
       />
 
-      <AuthField
+      <InputField
         ref={confirmRef}
         label="Ulangi password baru"
         value={confirm}
@@ -111,15 +117,6 @@ export default function ChangePasswordScreen() {
         returnKeyType="go"
         onSubmitEditing={onSave}
       />
-
-      <View style={styles.submit}>
-        <FormError message={errors.form} />
-        <AuthButton title="Simpan password" onPress={onSave} loading={saving} />
-      </View>
     </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  submit: { marginTop: 8 },
-});

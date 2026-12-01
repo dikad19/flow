@@ -28,9 +28,8 @@ import { hasRole } from "../../../lib/spaces";
 import { colors, space } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 
-// Sama dengan /wallets/new: satu ukuran untuk semua field, kartu, dan tombol
 const R = 6;
-const BTN_H = 32; // tombol kompak (tambah, filter)
+const BTN_H = 32;
 const RETRY_H = 36;
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -43,7 +42,6 @@ const FILTERS: { key: Filter; label: string; icon: IconName }[] = [
   { key: "TRANSFER", label: "Transfer", icon: "swap-horizontal-outline" },
 ];
 
-/* ---------- Filter (segmented control berikon) ---------- */
 function FilterBar({
   value,
   onChange,
@@ -90,7 +88,6 @@ function FilterBar({
   );
 }
 
-/* ---------- Tombol ikon (tambah transaksi) ---------- */
 function AddButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
@@ -105,7 +102,6 @@ function AddButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/* ---------- Tombol sekunder (coba lagi) ---------- */
 function RetryButton({
   title,
   onPress,
@@ -141,14 +137,12 @@ export default function TransactionsScreen() {
     [spaceId, offset, filter],
   );
 
-  // Ringkasan bulan: tidak ikut filter, hanya ganti saat space/bulan berubah
   const summary = useLoad(
     () =>
       spaceId ? financeApi.dashboard(spaceId, from, to) : Promise.resolve(null),
     [spaceId, offset],
   );
 
-  // Halaman berikutnya disimpan terpisah dan di-reset setiap halaman pertama berubah
   const [more, setMore] = useState<Tx[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -183,7 +177,6 @@ export default function TransactionsScreen() {
     }
   }
 
-  // Muat otomatis saat hampir sampai bawah
   function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
     if (!cursor || moreError) return;
     const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
@@ -205,7 +198,6 @@ export default function TransactionsScreen() {
     return [...map.entries()].map(([key, txs]) => ({
       key,
       txs,
-      // transfer tidak mengubah total kekayaan, jadi tidak dihitung
       net: txs.reduce(
         (sum, t) =>
           sum +
@@ -235,23 +227,21 @@ export default function TransactionsScreen() {
         summary.refresh();
       }}
       onScroll={onScroll}
-    >
-      {/* Header: judul di kiri, aksi di kanan */}
-      <View style={styles.headerRow}>
-        <Text style={styles.title} accessibilityRole="header">
-          Transaksi
-        </Text>
-        <View style={styles.headerActions}>
-          <SpaceSwitcher variant="pill" />
-          {canAdd ? <AddButton onPress={() => router.push("/add")} /> : null}
+      stickyHeader={
+        <View style={styles.headerRow}>
+          <Text style={styles.title} accessibilityRole="header">
+            Transaksi
+          </Text>
+          <View style={styles.headerActions}>
+            <SpaceSwitcher variant="pill" />
+            {canAdd ? <AddButton onPress={() => router.push("/add")} /> : null}
+          </View>
         </View>
-      </View>
-
-      {/* Konteks: bulan dan ringkasannya */}
+      }
+    >
       <MonthStepper from={from} offset={offset} onChange={setOffset} />
       <MonthSummary data={summary.data} loading={summary.loading} />
 
-      {/* Daftar */}
       <View style={styles.list}>
         <FilterBar value={filter} onChange={setFilter} />
 
@@ -295,7 +285,6 @@ export default function TransactionsScreen() {
         ) : (
           <>
             {groups.map((g, i) => {
-              // hari terakhir bisa belum lengkap kalau masih ada halaman berikutnya
               const partial = i === groups.length - 1 && !!cursor;
               const showTotal = g.hasFlow && !partial;
               const sign = g.net > 0 ? "+" : g.net < 0 ? "-" : "";
@@ -303,11 +292,6 @@ export default function TransactionsScreen() {
                 <View key={g.key} style={styles.group}>
                   <View style={styles.groupHeader}>
                     <View style={styles.dayWrap}>
-                      <Ionicons
-                        name="calendar-outline"
-                        size={15}
-                        color={colors.muted}
-                      />
                       <Text style={styles.day} numberOfLines={1}>
                         {dayLabel(g.key)}
                       </Text>
@@ -324,10 +308,9 @@ export default function TransactionsScreen() {
                       </Text>
                     ) : null}
                   </View>
-                  <View style={styles.card}>
-                    {g.txs.map((tx, j) => (
-                      <View key={tx.id}>
-                        {j > 0 ? <Divider /> : null}
+                  <View style={styles.txList}>
+                    {g.txs.map((tx) => (
+                      <View key={tx.id} style={styles.txCard}>
                         <TxRow
                           tx={tx}
                           currency={currency}
@@ -354,11 +337,6 @@ export default function TransactionsScreen() {
               <RetryButton title="Gagal memuat. Coba lagi" onPress={loadMore} />
             ) : reachedEnd ? (
               <View style={styles.footer}>
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={18}
-                  color={colors.muted}
-                />
                 <Text style={styles.endText}>Semua transaksi sudah tampil</Text>
               </View>
             ) : null}
@@ -370,7 +348,6 @@ export default function TransactionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  /* header */
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -383,37 +360,42 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   title: {
-    fontSize: 22,
+    fontSize: 16,
     lineHeight: 28,
-    fontWeight: "700",
+    fontWeight: "500",
     letterSpacing: -0.3,
     color: colors.ink,
   },
   addBtn: {
-    width: BTN_H,
-    height: BTN_H,
-    borderRadius: R,
+    width: 28,
+    height: 28,
+    borderRadius: 4,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-
-  /* daftar */
   list: { gap: space.md },
-
-  /* filter */
   filterBar: {
     flexDirection: "row",
     gap: 2,
-    padding: 2,
+    padding: 4,
     borderRadius: R,
     borderWidth: 1,
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
+  txList: { gap: 6 },
+  txCard: {
+    paddingHorizontal: space.md,
+    borderRadius: R,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+  },
   filterItem: {
     flex: 1,
-    minHeight: BTN_H - 4,
+    minHeight: BTN_H - 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -424,8 +406,6 @@ const styles = StyleSheet.create({
   filterItemActive: { backgroundColor: colors.primary },
   filterLabel: { fontSize: 12, fontWeight: "500", color: colors.muted },
   filterLabelActive: { color: "#FFFFFF", fontWeight: "600" },
-
-  /* grup harian */
   group: { gap: space.sm },
   groupHeader: {
     flexDirection: "row",
@@ -450,8 +430,6 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-
-  /* footer daftar */
   footer: {
     flexDirection: "row",
     alignItems: "center",

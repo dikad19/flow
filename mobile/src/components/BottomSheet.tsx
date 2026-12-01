@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: space.lg,
-    gap: space.md,
+    gap: space.sm,
   },
   dragArea: {
     alignItems: "center",
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.line,
   },
   header: { flexDirection: "row", alignItems: "center", gap: space.md },
-  title: { fontSize: 16, fontWeight: "500", color: colors.ink },
+  title: { fontSize: 15, fontWeight: "500", color: colors.ink },
   subtitle: { fontSize: 13, color: colors.muted, marginTop: 2 },
   closeBtn: {
     width: 32,

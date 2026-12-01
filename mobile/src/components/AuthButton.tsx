@@ -1,6 +1,9 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 import { authColors } from "./authTheme";
 
+// Sama dengan /wallets/new
+const R = 6;
+
 type Props = {
   title: string;
   onPress: () => void;
@@ -33,7 +36,10 @@ export function AuthButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={ghost ? authColors.primary : "#FFFFFF"} />
+        <ActivityIndicator
+          size="small"
+          color={ghost ? authColors.primary : "#FFFFFF"}
+        />
       ) : (
         <Text style={[styles.text, ghost && styles.ghostText]}>{title}</Text>
       )}
@@ -43,27 +49,21 @@ export function AuthButton({
 
 const styles = StyleSheet.create({
   base: {
-    height: 52,
-    borderRadius: 14,
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: R,
     alignItems: "center",
     justifyContent: "center",
   },
-  primary: {
-    backgroundColor: authColors.primary,
-    shadowColor: authColors.primary,
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
+  primary: { backgroundColor: authColors.primary },
   primaryPressed: { backgroundColor: authColors.primaryPressed },
   ghost: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: authColors.border,
     backgroundColor: authColors.surface,
   },
   ghostPressed: { backgroundColor: authColors.track },
   inactive: { opacity: 0.7 },
-  text: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
+  text: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
   ghostText: { color: authColors.text },
 });

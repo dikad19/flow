@@ -1,6 +1,9 @@
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { authColors } from "./authTheme";
 
+// Sama dengan /wallets/new
+const R = 6;
+
 type Props = {
   title: string;
   description?: string;
@@ -32,13 +35,13 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 14,
-    borderRadius: 14,
+    padding: 12,
+    borderRadius: R,
     borderWidth: 1,
     borderColor: authColors.border,
     backgroundColor: authColors.surface,
   },
   texts: { flex: 1 },
-  title: { fontSize: 15, fontWeight: "600", color: authColors.text },
+  title: { fontSize: 14, fontWeight: "600", color: authColors.text },
   desc: { marginTop: 2, fontSize: 12, lineHeight: 16, color: authColors.muted },
 });

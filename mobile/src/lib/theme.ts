@@ -1,9 +1,8 @@
 /**
- * Satu-satunya tempat warna brand. Ganti BRAND (dan primaryPressed) untuk mengubah seluruh app.
- * Palet lama (merah marun): BRAND "#8E2043", primaryPressed "#6F1833", ink "#2A1218",
- * muted "#7A5C64", placeholder "#A8909A", paper "#fffbfb", line "#EBD7DC".
+ * Flow — Midnight Navy Theme
+ * Satu-satunya tempat warna brand.
  */
-const BRAND = "#2563EB";
+const BRAND = "#263B63";
 
 /** "#RRGGBB" + alpha 0-1 -> "rgba(r, g, b, a)" */
 export const withAlpha = (hex: string, alpha: number) => {
@@ -12,18 +11,27 @@ export const withAlpha = (hex: string, alpha: number) => {
 };
 
 export const colors = {
+  // Brand
   primary: BRAND,
   primaryLight: withAlpha(BRAND, 0.6),
-  primaryPressed: "#1D4ED8",
+  primaryPressed: "#1B2C4B",
   primarySoft: withAlpha(BRAND, 0.08),
+
+  // Accent
   coin: "#F5B335",
-  ink: "#0F172A",
+
+  // Typography
+  ink: "#202B3E",
   muted: "#64748B",
   placeholder: "#94A3B8",
-  paper: "#F8FAFC",
+
+  // Background & Surface
+  paper: "#F5F7FB",
   surface: "#FFFFFF",
   line: "#E2E8F0",
-  track: "#F1F5F9",
+  track: "#EDF1F7",
+
+  // Semantic
   positive: "#067647",
   error: "#DC2626",
   errorBg: "#FEF2F2",

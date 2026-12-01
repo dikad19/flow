@@ -1,18 +1,29 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Button } from "../../../../components/Button";
-import { ErrorState, Loading, Screen, ScreenHeader } from "../../../../components/SpaceUI";
-import { FormError, TextField } from "../../../../components/TextField";
+import { View } from "react-native";
+import { InputField, SaveButton } from "../../../../components/FormKit";
+import {
+  Card,
+  ErrorState,
+  Loading,
+  Screen,
+  ScreenHeader,
+  SectionTitle,
+} from "../../../../components/SpaceUI";
+import { FormError } from "../../../../components/TextField";
 import { hasRole, spacesApi } from "../../../../lib/spaces";
+import { space } from "../../../../lib/theme";
 import { useLoad } from "../../../../lib/useLoad";
 import { formErrorMessage } from "../../../../lib/validation";
+
+// Sama dengan /wallets/new
+const R = 6;
 
 export default function EditSpaceScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { data, error, loading, retry } = useLoad(() => spacesApi.get(spaceId));
 
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("");
   const [description, setDescription] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [nameError, setNameError] = useState<string | undefined>();
@@ -23,7 +34,6 @@ export default function EditSpaceScreen() {
   useEffect(() => {
     if (data && !loaded) {
       setName(data.name);
-      setEmoji(data.emoji ?? "");
       setDescription(data.description ?? "");
       setLoaded(true);
     }
@@ -41,7 +51,10 @@ export default function EditSpaceScreen() {
     return (
       <Screen>
         <ScreenHeader title="Ubah info space" />
-        <ErrorState message={error?.message ?? "Gagal memuat space."} onRetry={retry} />
+        <ErrorState
+          message={error?.message ?? "Gagal memuat space."}
+          onRetry={retry}
+        />
       </Screen>
     );
   }
@@ -63,9 +76,9 @@ export default function EditSpaceScreen() {
 
     setSubmitting(true);
     try {
+      // emoji tidak dikirim, jadi nilai yang sudah ada tidak berubah
       await spacesApi.update(spaceId, {
         name: trimmed,
-        emoji: emoji.trim() || null,
         description: description.trim() || null,
       });
       router.back();
@@ -77,28 +90,43 @@ export default function EditSpaceScreen() {
   }
 
   return (
-    <Screen>
-      <ScreenHeader title="Ubah info space" />
+    <Screen
+      footer={
+        <SaveButton
+          title="Simpan perubahan"
+          onPress={onSubmit}
+          loading={submitting}
+        />
+      }
+    >
+      <ScreenHeader title="Ubah info space" subtitle={`Di ${data.name}`} />
       <FormError message={formError} />
-      <TextField
-        label="Nama"
-        value={name}
-        onChangeText={(v) => {
-          setName(v);
-          setNameError(undefined);
-        }}
-        error={nameError}
-        maxLength={60}
-      />
-      <TextField label="Emoji" placeholder="🏠" value={emoji} onChangeText={setEmoji} maxLength={40} />
-      <TextField
-        label="Deskripsi"
-        value={description}
-        onChangeText={setDescription}
-        maxLength={200}
-        multiline
-      />
-      <Button title="Simpan perubahan" onPress={onSubmit} loading={submitting} />
+
+      <View style={{ gap: space.sm }}>
+        <SectionTitle>Info</SectionTitle>
+        <Card style={{ gap: space.md, borderRadius: R }}>
+          <InputField
+            label="Nama"
+            placeholder="Nama space"
+            value={name}
+            onChangeText={(v) => {
+              setName(v);
+              setNameError(undefined);
+            }}
+            error={nameError}
+            maxLength={60}
+            returnKeyType="next"
+          />
+          <InputField
+            label="Deskripsi (opsional)"
+            placeholder="Untuk apa space ini dipakai"
+            value={description}
+            onChangeText={setDescription}
+            maxLength={200}
+            multiline
+          />
+        </Card>
+      </View>
     </Screen>
   );
 }

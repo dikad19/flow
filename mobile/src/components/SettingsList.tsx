@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../lib/theme";
 
-/** Kelompok baris pengaturan dalam satu kartu, dengan pemisah otomatis antar baris. */
+// Sama dengan layar lain
+const R = 6;
+
 export function SettingsSection({
   title,
   children,
@@ -17,10 +19,7 @@ export function SettingsSection({
       {title ? <Text style={s.sectionTitle}>{title}</Text> : null}
       <View style={s.card}>
         {rows.map((child, i) => (
-          <View key={i}>
-            {i > 0 ? <View style={s.divider} /> : null}
-            {child}
-          </View>
+          <View key={i}>{child}</View>
         ))}
       </View>
     </View>
@@ -59,7 +58,7 @@ export function SettingsRow({
           <View style={[s.iconBox, danger && s.iconBoxDanger]}>
             <Ionicons
               name={icon}
-              size={18}
+              size={16}
               color={danger ? colors.error : colors.primary}
             />
           </View>
@@ -86,7 +85,7 @@ export function SettingsRow({
       ) : null}
       {right}
       {onPress && !right ? (
-        <Ionicons name="chevron-forward" size={18} color={colors.placeholder} />
+        <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
       ) : null}
     </>
   );
@@ -97,7 +96,12 @@ export function SettingsRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [s.row, pressed && s.pressed]}
+      // di SettingsRow, pada Pressable / View row
+      style={({ pressed }) => [
+        s.row,
+        danger && s.rowDanger,
+        pressed && s.pressed,
+      ]}
     >
       {content}
     </Pressable>
@@ -105,53 +109,53 @@ export function SettingsRow({
 }
 
 const s = StyleSheet.create({
-  section: { gap: 8 },
-  sectionTitle: {
-    marginLeft: 4,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.muted,
-  },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  section: { gap: 6 },
 
+  card: {
+    gap: 4,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 60,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    minHeight: 56,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+    backgroundColor: colors.paper,
+    borderRadius: R,
   },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+
+  sectionTitle: {
+    marginLeft: 6,
+    fontSize: 11,
+    fontWeight: "500",
+    color: colors.muted,
+  },
+  rowDanger: { backgroundColor: colors.errorBg },
   pressed: { backgroundColor: colors.track },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 32,
+    height: 32,
+    borderRadius: R - 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.primarySoft,
   },
-  iconBoxDanger: { backgroundColor: colors.errorBg },
+  iconBoxDanger: { backgroundColor: "transparent" },
   texts: { flex: 1 },
-  title: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  title: { fontSize: 14, fontWeight: "500", color: colors.ink },
   titleDanger: { color: colors.error },
-  subtitle: { marginTop: 2, fontSize: 12.5, color: colors.muted },
-  value: { maxWidth: 120, fontSize: 14, color: colors.muted },
+  subtitle: { marginTop: 2, fontSize: 12, color: colors.muted },
+  value: { maxWidth: 120, fontSize: 13, color: colors.muted },
   badge: {
-    minWidth: 22,
-    height: 22,
+    minWidth: 20,
+    height: 20,
     paddingHorizontal: 6,
-    borderRadius: 11,
+    borderRadius: R - 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.primary,
   },
-  badgeText: { fontSize: 12, fontWeight: "700", color: "#FFFFFF" },
+  badgeText: { fontSize: 11, fontWeight: "600", color: "#FFFFFF" },
 });

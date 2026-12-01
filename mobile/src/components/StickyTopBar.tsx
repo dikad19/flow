@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, space } from "../lib/theme";
 
-export const TOPBAR_H = 42; // tinggi baris avatar / ikon
+export const TOPBAR_H = 35; // tinggi baris avatar / ikon
 export const TOPBAR_GAP = 20; // jarak ke MonthPicker (dulu marginBottom)
 
 export function StickyTopBar({
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
-    paddingHorizontal: 6,
+    paddingHorizontal: 15,
     paddingVertical: space.md,
   },
 });

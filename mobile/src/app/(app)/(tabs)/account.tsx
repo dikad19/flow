@@ -20,16 +20,16 @@ import { AVATAR_KEYS } from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { invitationsApi, ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
-import { colors, withAlpha } from "../../../lib/theme";
+import { colors, withAlpha, space } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { setLanguage } from "../../../i18n";
-
+const R = 6;
 type Lang = "en" | "id";
 const LANGS: { key: Lang; label: string }[] = [
   { key: "en", label: "EN" },
   { key: "id", label: "ID" },
 ];
-
+import { HeroHeader } from "../../../components/HeroCard";
 /** Status biometrik: tersedia di perangkat atau tidak, dan sudah diaktifkan atau belum. */
 function useBiometricSetting() {
   const [info, setInfo] = useState<BiometricInfo>();
@@ -65,6 +65,15 @@ function useBiometricSetting() {
   };
 
   return { info, enabled, toggle };
+}
+
+function ProfileStat({ value, label }: { value: number; label: string }) {
+  return (
+    <View style={styles.pStat}>
+      <Text style={styles.pStatValue}>{value}</Text>
+      <Text style={styles.pStatLabel}>{label}</Text>
+    </View>
+  );
 }
 
 function SpaceSkeleton() {
@@ -114,51 +123,92 @@ export default function AccountScreen() {
 
   return (
     <Screen
-      edges={["top"]}
-      padH={20}
+      edges={[]}
+      padH={15}
       refreshing={invites.refreshing}
       onRefresh={() => {
         reload();
         return invites.refresh();
       }}
-    >
-      <Text style={styles.screenTitle} accessibilityRole="header">
-        {t("account.title", { defaultValue: "Akun" })}
-      </Text>
+      header={
+        <HeroHeader>
+          <Text style={styles.screenTitle} accessibilityRole="header">
+            {t("account.title", { defaultValue: "Akun" })}
+          </Text>
 
-      {/* Kartu profil: ketuk untuk edit */}
-      <Pressable
-        onPress={() => router.push("/profile/edit")}
-        accessibilityRole="button"
-        accessibilityLabel={t("account.editProfile", {
-          defaultValue: "Edit profil",
-        })}
-        style={({ pressed }) => [styles.profile, pressed && { opacity: 0.85 }]}
-      >
-        <View>
-          <Avatar
-            avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
-            name={displayName}
-            size={72}
-          />
-          <View style={styles.editBadge}>
-            <Ionicons name="pencil" size={12} color="#FFFFFF" />
+          {/* Avatar, nama, handle */}
+          <View style={styles.hero}>
+            <Pressable
+              onPress={() => router.push("/profile/edit")}
+              accessibilityRole="button"
+              accessibilityLabel={t("account.editProfile", {
+                defaultValue: "Edit profil",
+              })}
+              style={({ pressed }) => pressed && { opacity: 0.85 }}
+            >
+              <Avatar
+                circle
+                avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
+                name={displayName}
+                size={88}
+              />
+              <View style={styles.editBadge}>
+                <Ionicons name="pencil" size={12} color="#FFFFFF" />
+              </View>
+            </Pressable>
+            <Text style={styles.name} numberOfLines={1}>
+              {displayName}
+            </Text>
+            <Text style={styles.handle} numberOfLines={1}>
+              @{user?.username} · {user?.email}
+            </Text>
           </View>
-        </View>
-        <View style={styles.profileText}>
-          <Text style={styles.name} numberOfLines={1}>
-            {displayName}
-          </Text>
-          <Text style={styles.username} numberOfLines={1}>
-            @{user?.username}
-          </Text>
-          <Text style={styles.email} numberOfLines={1}>
-            {user?.email}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.placeholder} />
-      </Pressable>
 
+          {/* Statistik: kartu sama seperti di HeroSummary */}
+          <View style={styles.statsCard}>
+            <ProfileStat value={spaces.length} label="Space" />
+            <View style={styles.statLine} />
+            <ProfileStat value={active?.memberCount ?? 0} label="Anggota" />
+            <View style={styles.statLine} />
+            <ProfileStat value={pending} label="Undangan" />
+          </View>
+
+          {/* Banner gelap: space aktif */}
+          {active ? (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/spaces/[spaceId]",
+                  params: { spaceId: active.id },
+                })
+              }
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.dark,
+                pressed && { opacity: 0.9 },
+              ]}
+            >
+              <View style={styles.darkIcon}>
+                <Ionicons name="wallet-outline" size={18} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.darkTitle} numberOfLines={1}>
+                  {active.name}
+                </Text>
+                <Text style={styles.darkSub} numberOfLines={1}>
+                  Space aktif - {ROLE_LABEL[active.role]}
+                </Text>
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={16}
+                color="rgba(255,255,255,0.6)"
+              />
+            </Pressable>
+          ) : null}
+        </HeroHeader>
+      }
+    >
       {pending > 0 ? (
         <Pressable
           onPress={() => router.push("/invitations")}
@@ -212,11 +262,11 @@ export default function AccountScreen() {
             return (
               <SettingsRow
                 key={s.id}
-                leading={<SpaceEmoji emoji={s.emoji} size={40} />}
+                leading={<SpaceEmoji type={s.type} size={32} />}
                 title={s.name}
                 subtitle={`${t(`spaces.types.${s.type}`, {
                   defaultValue: TYPE_LABEL[s.type],
-                })} · ${t("account.members", { count: s.memberCount })} · ${
+                })} - ${t("account.members", { count: s.memberCount })} - ${
                   ROLE_LABEL[s.role]
                 }`}
                 onPress={() =>
@@ -333,101 +383,127 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
   screenTitle: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    fontSize: 16,
+    lineHeight: 28,
+    fontWeight: "500",
+    letterSpacing: -0.3,
     color: colors.ink,
   },
-
-  profile: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
+  hero: { alignItems: "center", gap: 4, paddingTop: 8 },
   editBadge: {
     position: "absolute",
-    right: -2,
-    bottom: -2,
+    right: 0,
+    bottom: 0,
     width: 26,
     height: 26,
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primary,
+    backgroundColor: colors.ink,
     borderWidth: 2,
-    borderColor: colors.surface,
+    borderColor: colors.paper, // menyatu dengan latar header
   },
-  profileText: { flex: 1, gap: 2 },
+  statsCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 14,
+    marginTop: space.sm,
+    borderRadius: R,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+
   name: {
+    marginTop: 8,
     fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "800",
+    fontWeight: "600",
     letterSpacing: -0.3,
     color: colors.ink,
   },
-  username: { fontSize: 14, color: colors.muted },
-  email: { fontSize: 13, color: colors.placeholder },
+  handle: { fontSize: 13, color: colors.muted, maxWidth: "100%" },
 
-  banner: {
+  statLine: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: "stretch",
+    backgroundColor: colors.line,
+  },
+  useChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: R - 2,
+    backgroundColor: colors.paper, // tanpa borderWidth
+  },
+  pStat: { flex: 1, alignItems: "center", gap: 2 },
+  pStatValue: { fontSize: 18, fontWeight: "700", color: colors.ink },
+  pStatLabel: { fontSize: 12, color: colors.muted },
+
+  dark: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     padding: 14,
-    borderRadius: 16,
+    borderRadius: R,
+    backgroundColor: colors.ink,
+  },
+  darkIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: R - 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  darkTitle: { fontSize: 14, fontWeight: "600", color: "#FFFFFF" },
+  darkSub: { marginTop: 1, fontSize: 12, color: "rgba(255,255,255,0.65)" },
+
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: R,
     borderWidth: 1,
     borderColor: withAlpha(colors.primary, 0.2),
     backgroundColor: colors.primarySoft,
   },
   bannerIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 32,
+    height: 32,
+    borderRadius: R - 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
   bannerText: { flex: 1 },
-  bannerTitle: { fontSize: 15, fontWeight: "700", color: colors.ink },
-  bannerHint: { marginTop: 2, fontSize: 12.5, color: colors.muted },
+  bannerTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  bannerHint: { marginTop: 2, fontSize: 12, color: colors.muted },
 
   activeChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: R - 2,
     backgroundColor: colors.primarySoft,
   },
-  activeChipText: { fontSize: 12, fontWeight: "700", color: colors.primary },
-  useChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  useChipText: { fontSize: 12, fontWeight: "700", color: colors.ink },
+  activeChipText: { fontSize: 11, fontWeight: "600", color: colors.primary },
 
-  langTabs: { width: 116 },
+  useChipText: { fontSize: 11, fontWeight: "600", color: colors.ink },
+
+  langTabs: { width: 104 },
 
   skelRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   skelAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
+    width: 32,
+    height: 32,
+    borderRadius: R - 2,
     backgroundColor: colors.track,
   },
   skelTexts: { flex: 1, gap: 8 },
-  skelBar: { height: 12, borderRadius: 6, backgroundColor: colors.track },
+  skelBar: { height: 12, borderRadius: 4, backgroundColor: colors.track },
 });

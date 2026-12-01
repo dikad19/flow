@@ -127,7 +127,7 @@ function PlusItem({ onPress }: { onPress: () => void }) {
       >
         <MaterialCommunityIcons
           name="plus-circle"
-          size={44}
+          size={38}
           color={colors.primary}
         />
       </Pressable>

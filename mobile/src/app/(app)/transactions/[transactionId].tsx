@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { categoryLabel } from "../../../components/CategoryGlyph";
 import { POSITIVE } from "../../../components/FinanceUI";
 import {
-  Card,
   confirmAction,
   DangerButton,
   ErrorState,
@@ -18,9 +18,18 @@ import { financeApi, TX_TYPE_LABEL } from "../../../lib/finance";
 import { formatDateTime, formatMoney } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors, space } from "../../../lib/theme";
+import { colors, space, withAlpha } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+// Sama dengan layar lain
+const R = 6;
+const TYPE_ICON: Record<string, IconName> = {
+  INCOME: "arrow-down",
+  EXPENSE: "arrow-up",
+  TRANSFER: "swap-horizontal",
+};
 
 export default function TransactionDetailScreen() {
   const { transactionId } = useLocalSearchParams<{ transactionId: string }>();
@@ -29,9 +38,17 @@ export default function TransactionDetailScreen() {
   const spaceId = active?.id ?? null;
   const [deleting, setDeleting] = useState(false);
 
-  const { data: tx, error, loading, retry } = useLoad(
-    () => (spaceId ? financeApi.transaction(spaceId, transactionId) : Promise.resolve(null)),
-    [spaceId, transactionId]
+  const {
+    data: tx,
+    error,
+    loading,
+    retry,
+  } = useLoad(
+    () =>
+      spaceId
+        ? financeApi.transaction(spaceId, transactionId)
+        : Promise.resolve(null),
+    [spaceId, transactionId],
   );
 
   if (loading) {
@@ -58,21 +75,30 @@ export default function TransactionDetailScreen() {
     );
   }
 
+  const txId = tx.id;
   const canDelete =
-    !!active && hasRole(active.role, "MEMBER") && (tx.createdBy.id === user?.id || hasRole(active.role, "ADMIN"));
+    !!active &&
+    hasRole(active.role, "MEMBER") &&
+    (tx.createdBy.id === user?.id || hasRole(active.role, "ADMIN"));
   const sign = tx.type === "EXPENSE" ? "-" : tx.type === "INCOME" ? "+" : "";
-  const color = tx.type === "INCOME" ? POSITIVE : tx.type === "EXPENSE" ? colors.ink : colors.muted;
+  const color =
+    tx.type === "INCOME"
+      ? POSITIVE
+      : tx.type === "EXPENSE"
+        ? colors.ink
+        : colors.muted;
+  const isPrivate = tx.visibility === "PRIVATE";
 
   async function onDelete() {
     const ok = await confirmAction(
       "Hapus transaksi?",
       "Saldo dompet akan dihitung ulang tanpa transaksi ini.",
-      "Hapus"
+      "Hapus",
     );
     if (!ok || !spaceId) return;
     setDeleting(true);
     try {
-      await financeApi.deleteTransaction(spaceId, tx!.id);
+      await financeApi.deleteTransaction(spaceId, txId);
       router.back();
     } catch (e) {
       showMessage("Gagal menghapus", formErrorMessage(e));
@@ -80,42 +106,169 @@ export default function TransactionDetailScreen() {
     }
   }
 
-  const rows: [string, string][] = [
-    ["Jenis", TX_TYPE_LABEL[tx.type]],
-    tx.type === "TRANSFER"
-      ? ["Dompet", `${tx.wallet.name} → ${tx.toWallet?.name ?? "?"}`]
-      : ["Dompet", tx.wallet.name],
-  ];
+  const rows: [string, string][] = [];
   if (tx.category) rows.push(["Kategori", categoryLabel(tx.category.name)]);
   rows.push(["Tanggal", formatDateTime(tx.date)]);
   if (tx.fee > 0) rows.push(["Biaya admin", formatMoney(tx.fee)]);
-  if (tx.note) rows.push(["Catatan", tx.note]);
   rows.push(["Dicatat oleh", tx.createdBy.name ?? `@${tx.createdBy.username}`]);
-  rows.push(["Terlihat oleh", tx.visibility === "PRIVATE" ? "Hanya Anda" : "Semua anggota"]);
 
   return (
-    <Screen>
+    <Screen
+      padH={15}
+      footer={
+        canDelete ? (
+          <DangerButton
+            title="Hapus transaksi"
+            onPress={onDelete}
+            loading={deleting}
+          />
+        ) : undefined
+      }
+    >
       <ScreenHeader title={tx.title} />
-      <Text style={[styles.amount, { color }]} accessibilityLabel="Nominal">
-        {sign}
-        {formatMoney(tx.amount)}
-      </Text>
-      <Card style={{ gap: space.md }}>
+
+      {/* Ringkasan: tanpa kartu */}
+      <View style={styles.hero}>
+        <View
+          style={[styles.iconWrap, { backgroundColor: withAlpha(color, 0.1) }]}
+        >
+          <Ionicons
+            name={TYPE_ICON[tx.type] ?? "swap-horizontal"}
+            size={20}
+            color={color}
+          />
+        </View>
+        <Text style={styles.typeLabel}>{TX_TYPE_LABEL[tx.type]}</Text>
+        <Text style={[styles.amount, { color }]} accessibilityLabel="Nominal">
+          {sign}
+          {formatMoney(tx.amount)}
+        </Text>
+
+        <View style={styles.walletPill}>
+          {tx.type === "TRANSFER" ? (
+            <>
+              <Text style={styles.walletName} numberOfLines={1}>
+                {tx.wallet.name}
+              </Text>
+              <Ionicons name="arrow-forward" size={12} color={colors.muted} />
+              <Text style={styles.walletName} numberOfLines={1}>
+                {tx.toWallet?.name ?? "?"}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.walletName} numberOfLines={1}>
+                {tx.wallet.name}
+              </Text>
+            </>
+          )}
+        </View>
+      </View>
+
+      {/* Detail: satu baris satu latar lembut */}
+      <View style={styles.list}>
         {rows.map(([label, value]) => (
           <View key={label} style={styles.row}>
             <Text style={styles.label}>{label}</Text>
-            <Text style={styles.value}>{value}</Text>
+            <Text style={styles.value} numberOfLines={2}>
+              {value}
+            </Text>
           </View>
         ))}
-      </Card>
-      {canDelete ? <DangerButton title="Hapus transaksi" onPress={onDelete} loading={deleting} /> : null}
+
+        <View style={styles.row}>
+          <Text style={styles.label}>Terlihat oleh</Text>
+          <View style={styles.visibility}>
+            <Text style={styles.value}>
+              {isPrivate ? "Hanya Anda" : "Semua anggota"}
+            </Text>
+          </View>
+        </View>
+
+        {tx.note ? (
+          <View style={styles.noteBlock}>
+            <Text style={styles.label}>Catatan</Text>
+            <Text style={styles.note}>{tx.note}</Text>
+          </View>
+        ) : null}
+      </View>
     </Screen>
   );
 }
 
+const DIVIDER = "rgba(0,0,0,0.08)";
+
 const styles = StyleSheet.create({
-  amount: { fontSize: 34, lineHeight: 42, fontWeight: "700", letterSpacing: -0.5 },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
-  label: { fontSize: 14, color: colors.muted },
-  value: { fontSize: 15, color: colors.ink, fontWeight: "500", flexShrink: 1, textAlign: "right" },
+  hero: {
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: space.md,
+  },
+  iconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: R,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
+  },
+  typeLabel: { fontSize: 12, color: colors.muted, fontWeight: "500" },
+  amount: {
+    fontSize: 24,
+    lineHeight: 38,
+    fontWeight: "700",
+    letterSpacing: -0.5,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+  },
+  walletPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 8,
+    maxWidth: "100%",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: R - 2,
+    backgroundColor: colors.paper,
+  },
+  walletName: { fontSize: 12, color: colors.muted, flexShrink: 1 },
+
+  list: { gap: 6 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: R,
+    backgroundColor: colors.paper,
+  },
+  label: { fontSize: 13, color: colors.muted },
+  value: {
+    fontSize: 13,
+    color: colors.ink,
+    fontWeight: "500",
+    flexShrink: 1,
+    textAlign: "right",
+  },
+  visibility: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 1,
+  },
+
+  noteBlock: {
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: R,
+    backgroundColor: colors.paper,
+  },
+  note: { fontSize: 13, lineHeight: 20, color: colors.ink },
+
+  danger: { marginTop: space.md },
 });

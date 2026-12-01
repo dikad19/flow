@@ -1,6 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, space } from "../lib/theme";
+import { colors } from "../lib/theme";
 import {
   AreaChart,
   BarTrendChart,
@@ -11,18 +12,38 @@ import {
   TrendPoint,
 } from "./Charts";
 
+// Sama dengan /wallets/new
+const R = 6;
+const TAB_H = 32;
+
 type Tab = "cashflow" | "daily" | "category";
 
-const TABS: { key: Tab; label: string; subtitle: string }[] = [
-  { key: "cashflow", label: "Arus kas", subtitle: "Pemasukan dan pengeluaran 6 bulan terakhir" },
-  { key: "daily", label: "Harian", subtitle: "Pengeluaran per hari" },
-  { key: "category", label: "Kategori", subtitle: "Ke mana uang Anda pergi" },
+const TABS: {
+  key: Tab;
+  label: string;
+  subtitle: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  {
+    key: "cashflow",
+    label: "Arus kas",
+    subtitle: "Pemasukan dan pengeluaran 6 bulan terakhir",
+    icon: "stats-chart-outline",
+  },
+  {
+    key: "daily",
+    label: "Harian",
+    subtitle: "Pengeluaran per hari",
+    icon: "pulse-outline",
+  },
+  {
+    key: "category",
+    label: "Kategori",
+    subtitle: "Ke mana uang Anda pergi",
+    icon: "pie-chart-outline",
+  },
 ];
 
-/**
- * Satu kartu, tiga sudut pandang. Dashboard tetap ringkas dan pengguna
- * memilih sendiri chart yang ingin dilihat.
- */
 export function InsightCard({
   monthTitle,
   currency,
@@ -40,10 +61,7 @@ export function InsightCard({
   const current = TABS.find((t) => t.key === tab)!;
 
   return (
-    <ChartCard
-      title={`Insight · ${monthTitle}`}
-      subtitle={current.subtitle}
-    >
+    <ChartCard title={`Insight · ${monthTitle}`} subtitle={current.subtitle}>
       <View style={styles.segment} accessibilityRole="tablist">
         {TABS.map((t) => {
           const active = t.key === tab;
@@ -53,20 +71,44 @@ export function InsightCard({
               onPress={() => setTab(t.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              style={[styles.segmentItem, active && styles.segmentActive]}
+              style={({ pressed }) => [
+                styles.item,
+                active && styles.itemActive,
+                pressed && !active && { opacity: 0.7 },
+              ]}
             >
-              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{t.label}</Text>
+              <Ionicons
+                name={t.icon}
+                size={14}
+                color={active ? "#FFFFFF" : colors.muted}
+              />
+              <Text
+                style={[styles.text, active && styles.textActive]}
+                numberOfLines={1}
+              >
+                {t.label}
+              </Text>
             </Pressable>
           );
         })}
       </View>
 
-      {tab === "cashflow" ? <BarTrendChart points={trend} currency={currency} /> : null}
+      {tab === "cashflow" ? (
+        <BarTrendChart points={trend} currency={currency} />
+      ) : null}
       {tab === "daily" ? (
-        <AreaChart points={days} currency={currency} caption="Total pengeluaran bulan ini" />
+        <AreaChart
+          points={days}
+          currency={currency}
+          caption="Total pengeluaran bulan ini"
+        />
       ) : null}
       {tab === "category" ? (
-        <DonutChart items={categories} currency={currency} centerLabel="Pengeluaran" />
+        <DonutChart
+          items={categories}
+          currency={currency}
+          centerLabel="Pengeluaran"
+        />
       ) : null}
     </ChartCard>
   );
@@ -75,24 +117,24 @@ export function InsightCard({
 const styles = StyleSheet.create({
   segment: {
     flexDirection: "row",
-    backgroundColor: colors.paper,
-    borderRadius: 999,
+    gap: 2,
     padding: 4,
-    gap: 4,
-  },
-  segmentItem: {
-    flex: 1,
-    minHeight: 38,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.sm,
-  },
-  segmentActive: {
-    backgroundColor: colors.surface,
+    borderRadius: R,
     borderWidth: 1,
     borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
-  segmentText: { fontSize: 14, fontWeight: "600", color: colors.muted },
-  segmentTextActive: { color: colors.ink },
+  item: {
+    flex: 1,
+    minHeight: TAB_H,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: 4,
+    borderRadius: R - 2,
+  },
+  itemActive: { backgroundColor: colors.primary },
+  text: { fontSize: 12, fontWeight: "500", color: colors.muted },
+  textActive: { color: "#FFFFFF", fontWeight: "600" },
 });

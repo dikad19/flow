@@ -104,14 +104,14 @@ export function Glyph({
         {
           width: size,
           height: size,
-          borderRadius: size / 3,
+          borderRadius: 6,
           backgroundColor: bg,
         },
       ]}
     >
       <MaterialCommunityIcons
         name={name as IconName}
-        size={size * 0.5}
+        size={size * 0.7}
         color={tint}
       />
     </View>

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Pressable,
@@ -13,7 +12,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, useLocalSearchParams } from "expo-router";
-import { AuthBackground } from "../components/AuthBackground";
+import { AuthButton } from "../components/AuthButton";
 import { AuthField } from "../components/AuthField";
 import { AuthTabs } from "../components/AuthTabs";
 import { GoogleButton } from "../components/GoogleButton";
@@ -128,19 +127,20 @@ export default function AuthScreen() {
 
   return (
     <View style={styles.root}>
-      <AuthBackground />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 },
+          { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 },
         ]}
       >
         <View style={styles.header}>
           <Image source={LOGO} style={styles.logo} resizeMode="contain" />
-          <Text style={styles.title}>Mulai sekarang</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Mulai sekarang
+          </Text>
           <Text style={styles.subtitle}>
             Buat akun atau masuk untuk melihat keuangan Anda dan keluarga di
             satu tempat.
@@ -220,7 +220,7 @@ export default function AuthScreen() {
               >
                 <View style={[styles.checkbox, remember && styles.checkboxOn]}>
                   {remember && (
-                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                    <Ionicons name="checkmark" size={12} color="#FFFFFF" />
                   )}
                 </View>
                 <Text style={styles.rememberText}>Ingat saya</Text>
@@ -232,24 +232,13 @@ export default function AuthScreen() {
             </View>
           )}
 
-          <Pressable
-            onPress={onSubmit}
-            disabled={submitting}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.submit,
-              pressed && styles.submitPressed,
-              submitting && styles.submitDisabled,
-            ]}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.submitText}>
-                {isSignup ? "Buat akun" : "Masuk"}
-              </Text>
-            )}
-          </Pressable>
+          <View style={styles.submit}>
+            <AuthButton
+              title={isSignup ? "Buat akun" : "Masuk"}
+              onPress={onSubmit}
+              loading={submitting}
+            />
+          </View>
         </View>
 
         <View style={styles.divider}>
@@ -266,40 +255,40 @@ export default function AuthScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: authColors.surface },
-  content: { paddingHorizontal: 24 },
+  content: { paddingHorizontal: 16 },
 
-  header: { alignItems: "center", marginBottom: 28 },
-  logo: { width: 44, height: 44, marginBottom: 20 },
+  header: { alignItems: "center", marginBottom: 20 },
+  logo: { width: 40, height: 40, marginBottom: 14 },
   title: {
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    fontSize: 23,
+    lineHeight: 30,
+    fontWeight: "500",
+    letterSpacing: -0.4,
     color: authColors.text,
     textAlign: "center",
   },
   subtitle: {
-    marginTop: 10,
-    maxWidth: 280,
-    fontSize: 14,
-    lineHeight: 20,
+    marginTop: 6,
+    maxWidth: 300,
+    fontSize: 13,
+    lineHeight: 19,
     color: authColors.muted,
     textAlign: "center",
   },
 
-  form: { marginTop: 24 },
+  form: { marginTop: 16 },
 
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 2,
-    marginBottom: 20,
+    marginBottom: 14,
   },
   remember: { flexDirection: "row", alignItems: "center", gap: 8 },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 5,
+    width: 18,
+    height: 18,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: authColors.placeholder,
     alignItems: "center",
@@ -309,36 +298,21 @@ const styles = StyleSheet.create({
     backgroundColor: authColors.primary,
     borderColor: authColors.primary,
   },
-  rememberText: { fontSize: 14, color: authColors.muted },
-  forgot: { fontSize: 14, fontWeight: "600", color: authColors.primary },
+  rememberText: { fontSize: 13, color: authColors.muted },
+  forgot: { fontSize: 13, fontWeight: "600", color: authColors.primary },
 
-  submit: {
-    height: 52,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: authColors.primary,
-    marginTop: 4,
-    shadowColor: authColors.primary,
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  submitPressed: { backgroundColor: authColors.primaryPressed },
-  submitDisabled: { opacity: 0.7 },
-  submitText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
+  submit: { marginTop: 20 },
 
   divider: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginVertical: 24,
+    marginVertical: 16,
   },
   line: {
     flex: 1,
     height: StyleSheet.hairlineWidth,
     backgroundColor: authColors.border,
   },
-  dividerText: { fontSize: 13, color: authColors.muted },
+  dividerText: { fontSize: 12, color: authColors.muted },
 });

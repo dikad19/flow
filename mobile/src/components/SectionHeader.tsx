@@ -32,10 +32,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 4,
   },
   title: {
-    fontSize: 17,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "500",
     letterSpacing: -0.2,
     color: colors.ink,
   },
-  action: { fontSize: 13, fontWeight: "600", color: colors.primary },
+  action: { fontSize: 12, fontWeight: "500", color: colors.primary },
 });

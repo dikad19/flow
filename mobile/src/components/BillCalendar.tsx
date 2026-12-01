@@ -1327,7 +1327,7 @@ const s = StyleSheet.create({
     paddingTop: 14,
     gap: 10,
   },
-  detailDate: { fontSize: 14, fontWeight: "500", color: colors.ink },
+  detailDate: { fontSize: 13, fontWeight: "500", color: colors.ink },
   empty: { fontSize: 13, color: colors.muted },
 
   flowBox: {

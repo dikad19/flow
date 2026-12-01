@@ -8,13 +8,16 @@ import {
 } from "react-native";
 import { authColors } from "./authTheme";
 
+// Sama dengan /wallets/new
+const R = 6;
+
 type Props = Omit<TextInputProps, "style"> & {
   label: string;
   error?: string;
   prefix?: string;
 };
 
-/** Input nominal besar. Format ribuan diatur oleh pemanggil lewat `value`. */
+/** Input nominal. Format ribuan diatur oleh pemanggil lewat `value`. */
 export function AmountField({
   label,
   error,
@@ -34,6 +37,7 @@ export function AmountField({
           {...rest}
           placeholderTextColor={authColors.placeholder}
           style={s.input}
+          accessibilityLabel={label}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -50,31 +54,28 @@ export function AmountField({
 }
 
 const s = StyleSheet.create({
-  wrap: { gap: 8 },
-  label: { fontSize: 14, fontWeight: "500", color: authColors.text },
+  wrap: { gap: 6 },
+  label: { fontSize: 14, fontWeight: "600", color: authColors.text },
   box: {
     flexDirection: "row",
     alignItems: "center",
-    height: 72,
-    paddingHorizontal: 16,
-    borderRadius: 14,
-    borderWidth: 1,
+    gap: 8,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: R,
+    borderWidth: 1.5,
     borderColor: authColors.border,
     backgroundColor: authColors.surface,
   },
   boxFocused: { borderColor: authColors.primary },
   boxError: { borderColor: authColors.error },
-  prefix: {
-    marginRight: 10,
-    fontSize: 18,
-    fontWeight: "600",
-    color: authColors.muted,
-  },
+  prefix: { fontSize: 16, fontWeight: "500", color: authColors.muted },
   input: {
     flex: 1,
-    fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -0.5,
+    minWidth: 0,
+    fontSize: 20,
+    fontWeight: "700",
+    letterSpacing: -0.3,
     color: authColors.text,
     paddingVertical: 0,
   },

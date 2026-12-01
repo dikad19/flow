@@ -9,15 +9,15 @@ export const STATE_STYLE: Record<
   { color: string; bg: string; label: string }
 > = {
   ON_TRACK: { color: "#16a34a", bg: "#dcfce7", label: "Sedang hemat" },
-  OVER: { color: "#dc2626", bg: "#fee2e2", label: "Melebihi" },
+  OVER: { color: "#bd2c2c", bg: "#fee2e2", label: "Melebihi" },
   NEEDS_LOG: { color: "#d97706", bg: "#fef3c7", label: "Perlu dicatat" },
   NO_BASELINE: {
     color: "#6b7280",
     bg: "#f3f4f6",
     label: "Belum ada pembanding",
   },
-  IN_PROGRESS: { color: "#2563eb", bg: "#eff6ff", label: "Berjalan" },
-  DONE: { color: "#16a34a", bg: "#dcfce7", label: "Tercapai" },
+  IN_PROGRESS: { color: "#2563EB", bg: "#eff6ff", label: "Berjalan" },
+  DONE: { color: "#0f7233", bg: "#dcfce7", label: "Tercapai" },
   MISSED: { color: "#6b7280", bg: "#f3f4f6", label: "Terlewat" },
 };
 
@@ -105,7 +105,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
         </View>
         <View
           style={{
-            paddingHorizontal: 10,
+            paddingHorizontal: 15,
             paddingVertical: 4,
             borderRadius: 999,
             backgroundColor: "#eff6ff",
@@ -173,7 +173,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
       <View
         style={{
           alignSelf: "flex-start",
-          paddingHorizontal: 10,
+          paddingHorizontal: 15,
           paddingVertical: 4,
           borderRadius: 999,
           backgroundColor: st.bg,
