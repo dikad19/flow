@@ -1,17 +1,16 @@
-import { useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LevelCard } from "../../components/LevelCard";
 import { QuestCard, formatRp } from "../../components/QuestCard";
+import {
+  ErrorState,
+  Loading,
+  Screen,
+  ScreenHeader,
+  SectionTitle,
+} from "../../components/SpaceUI";
 import { BADGE_IMAGES, levelColor } from "../../lib/levelAssets";
+import { colors, space } from "../../lib/theme";
 import {
   useExpHistory,
   useProgress,
@@ -19,7 +18,9 @@ import {
   type BadgeInfo,
   type ExpEvent,
 } from "../../lib/progress";
-
+import { useState } from "react";
+// Sama dengan layar lain
+const R = 6;
 const BULAN = [
   "Januari",
   "Februari",
@@ -58,78 +59,50 @@ function eventDetail(e: ExpEvent) {
     return `${e.count} transaksi tercatat`;
   return `${formatRp(e.currentSpend)} lebih hemat dari ${formatRp(e.previousSpend)}`;
 }
-
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <Text
-      style={{
-        fontSize: 18,
-        fontWeight: "800",
-        color: "#111827",
-        marginTop: 8,
-      }}
-    >
-      {children}
-    </Text>
-  );
-}
-
 function BadgeCell({ badge }: { badge: BadgeInfo }) {
   const color = levelColor(badge.level);
   const image = BADGE_IMAGES[badge.level];
 
   return (
-    <View style={{ width: "31%", alignItems: "center", gap: 6 }}>
+    <View style={styles.badgeCell}>
       <View
-        style={{
-          width: 72,
-          height: 72,
-          borderRadius: 36,
-          backgroundColor: badge.earned ? color + "22" : "#f3f4f6",
-          borderWidth: 2,
-          borderColor: badge.earned ? color : "#e5e7eb",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
+        style={[
+          styles.badgeBox,
+          badge.earned && { borderColor: color, backgroundColor: color + "14" },
+        ]}
       >
         {image ? (
           <Image
             source={image}
-            style={{ width: 52, height: 52, opacity: badge.earned ? 1 : 0.25 }}
+            style={{
+              width: 44,
+              height: 44,
+              marginBottom: 8,
+              opacity: badge.earned ? 1 : 0.25,
+            }}
             resizeMode="contain"
           />
         ) : (
-          <Text style={{ fontSize: 32, opacity: badge.earned ? 1 : 0.25 }}>
+          <Text style={{ fontSize: 28, opacity: badge.earned ? 1 : 0.25 }}>
             {badge.emoji}
           </Text>
         )}
         {!badge.earned && (
-          <View
-            style={{
-              position: "absolute",
-              right: -2,
-              bottom: -2,
-              backgroundColor: "#9ca3af",
-              borderRadius: 10,
-              padding: 3,
-            }}
-          >
-            <Ionicons name="lock-closed" size={12} color="#fff" />
+          <View style={styles.lock}>
+            <Ionicons name="lock-closed" size={10} color="#FFFFFF" />
           </View>
         )}
       </View>
       <Text
-        style={{
-          fontSize: 12,
-          fontWeight: "700",
-          color: badge.earned ? "#111827" : "#9ca3af",
-          textAlign: "center",
-        }}
+        style={[
+          styles.badgeName,
+          !badge.earned && { color: colors.placeholder },
+        ]}
         numberOfLines={2}
       >
         {badge.name}
       </Text>
-      <Text style={{ fontSize: 11, color: "#9ca3af" }}>
+      <Text style={styles.badgeMeta}>
         {badge.earned
           ? `Level ${badge.level}`
           : `${badge.minExp.toLocaleString("id-ID")} EXP`}
@@ -152,103 +125,130 @@ export default function ProgressScreen() {
 
   if (progress.loading && !progress.data) {
     return (
-      <SafeAreaView
-        style={{
-          flex: 1,
-          backgroundColor: "#f9fafb",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <ActivityIndicator size="large" />
-      </SafeAreaView>
+      <Screen padH={15}>
+        <ScreenHeader title="Pencapaian" />
+        <Loading />
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#f9fafb" }}>
-      <ScrollView
-        contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        <Text style={{ fontSize: 28, fontWeight: "800", color: "#111827" }}>
-          Pencapaian
-        </Text>
+    <Screen padH={15} refreshing={refreshing} onRefresh={onRefresh}>
+      <ScreenHeader title="Pencapaian" />
 
-        {progress.error && !progress.data && (
-          <Text style={{ color: "#dc2626" }}>
-            {progress.error}. Tarik ke bawah untuk coba lagi.
-          </Text>
-        )}
+      {progress.error && !progress.data ? (
+        <ErrorState
+          message={`${progress.error}. Tarik ke bawah untuk coba lagi.`}
+        />
+      ) : null}
 
-        {progress.data && <LevelCard progress={progress.data} />}
+      {progress.data ? <LevelCard progress={progress.data} /> : null}
 
-        {quests.data && (
-          <>
-            <SectionTitle>Quest</SectionTitle>
-            {quests.data.map((q) => (
-              <QuestCard key={q.id} quest={q} />
+      {quests.data ? (
+        <View style={styles.section}>
+          <SectionTitle>Quest</SectionTitle>
+          {quests.data.map((q) => (
+            <QuestCard key={q.id} quest={q} />
+          ))}
+        </View>
+      ) : null}
+
+      {progress.data ? (
+        <View style={styles.section}>
+          <SectionTitle>Koleksi badge</SectionTitle>
+          <View style={styles.badgeGrid}>
+            {progress.data.badges.map((b) => (
+              <BadgeCell key={b.level} badge={b} />
             ))}
-          </>
-        )}
+          </View>
+        </View>
+      ) : null}
 
-        {progress.data && (
-          <>
-            <SectionTitle>Koleksi badge</SectionTitle>
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                rowGap: 18,
-                justifyContent: "space-between",
-              }}
-            >
-              {progress.data.badges.map((b) => (
-                <BadgeCell key={b.level} badge={b} />
-              ))}
-            </View>
-          </>
-        )}
-
+      <View style={styles.section}>
         <SectionTitle>Riwayat EXP</SectionTitle>
-        {history.data && history.data.length === 0 && (
-          <Text style={{ color: "#6b7280", fontSize: 13, lineHeight: 19 }}>
+        {history.data && history.data.length === 0 ? (
+          <Text style={styles.empty}>
             Belum ada EXP. Catat transaksi dan hemat dari kemarin, EXP muncul
             setelah tengah malam.
           </Text>
-        )}
-        {history.data?.map((e) => (
-          <View
-            key={e.id}
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: 14,
-              borderRadius: 14,
-              backgroundColor: "#fff",
-              borderWidth: 1,
-              borderColor: "#e5e7eb",
-            }}
-          >
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text
-                style={{ fontSize: 14, fontWeight: "600", color: "#111827" }}
-              >
-                {periodLabel(e)}
-              </Text>
-              <Text style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}>
-                {eventDetail(e)}
-              </Text>
+        ) : null}
+        <View style={styles.list}>
+          {history.data?.map((e) => (
+            <View key={e.id} style={styles.histRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.histTitle} numberOfLines={1}>
+                  {periodLabel(e)}
+                </Text>
+                <Text style={styles.histMeta} numberOfLines={2}>
+                  {eventDetail(e)}
+                </Text>
+              </View>
+              <View style={styles.expChip}>
+                <Text style={styles.expText}>+{e.exp} EXP</Text>
+              </View>
             </View>
-            <Text style={{ fontSize: 15, fontWeight: "800", color: "#16a34a" }}>
-              +{e.exp} EXP
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
-    </SafeAreaView>
+          ))}
+        </View>
+      </View>
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  section: { gap: 8 },
+  list: { gap: 6 },
+  empty: { fontSize: 13, lineHeight: 19, color: colors.muted },
+
+  badgeGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+  badgeCell: { width: "33.333%", alignItems: "center", gap: 4 },
+  badgeBox: {
+    width: 64,
+    height: 64,
+    borderRadius: R,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lock: {
+    position: "absolute",
+    right: -4,
+    bottom: -4,
+    width: 18,
+    height: 18,
+    borderRadius: R - 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.muted,
+    borderWidth: 2,
+    borderColor: colors.surface,
+  },
+  badgeName: {
+    marginTop: 2,
+    fontSize: 12,
+    fontWeight: "600",
+    textAlign: "center",
+    color: colors.ink,
+  },
+  badgeMeta: { fontSize: 11, color: colors.muted },
+
+  histRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: R,
+    backgroundColor: colors.paper,
+  },
+  histTitle: { fontSize: 13, fontWeight: "600", color: colors.ink },
+  histMeta: { fontSize: 12, color: colors.muted },
+  expChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: R - 2,
+    backgroundColor: colors.primarySoft,
+  },
+  expText: { fontSize: 11, fontWeight: "600", color: colors.primary },
+});

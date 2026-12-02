@@ -10,12 +10,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Button } from "../../../../components/Button";
 import {
-  Card,
   confirmAction,
   ErrorState,
   Loading,
-  RoleBadge,
   Screen,
   ScreenHeader,
   SectionTitle,
@@ -29,6 +28,7 @@ import {
   outranks,
   ROLE_HINT,
   ROLE_LABEL,
+  Role,
   spacesApi,
   SpaceDetail,
   TYPE_LABEL,
@@ -37,9 +37,8 @@ import { colors, space, withAlpha } from "../../../../lib/theme";
 import { useLoad } from "../../../../lib/useLoad";
 import { formErrorMessage } from "../../../../lib/validation";
 
-// Sama dengan /wallets/new
+// Sama dengan layar lain
 const R = 6;
-const BTN_H = 40;
 const SMALL_H = 32;
 const webNoOutline = Platform.select({
   web: { outlineStyle: "none" } as object,
@@ -54,37 +53,19 @@ const TYPE_ICON: Record<string, IconName> = {
   CUSTOM: "people-outline",
 };
 
-/* ---------- Tombol ---------- */
-function ActionButton({
-  title,
-  onPress,
-  variant = "primary",
-}: {
-  title: string;
-  onPress: () => void;
-  variant?: "primary" | "secondary";
-}) {
-  const primary = variant === "primary";
+/* ---------- Chip peran ---------- */
+function RoleChip({ role }: { role: Role }) {
+  const owner = role === "OWNER";
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.actionBtn,
-        primary ? styles.actionPrimary : styles.actionSecondary,
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      <Text
-        style={[styles.actionText, !primary && { color: colors.ink }]}
-        numberOfLines={1}
-      >
-        {title}
+    <View style={[styles.roleChip, owner && styles.roleChipOwner]}>
+      <Text style={[styles.roleChipText, owner && { color: "#FFFFFF" }]}>
+        {ROLE_LABEL[role]}
       </Text>
-    </Pressable>
+    </View>
   );
 }
 
+/* ---------- Tombol kecil ---------- */
 function SmallBtn({
   title,
   icon,
@@ -131,40 +112,7 @@ function SmallBtn({
   );
 }
 
-function DangerAction({
-  title,
-  icon,
-  onPress,
-  loading,
-}: {
-  title: string;
-  icon: IconName;
-  onPress: () => void;
-  loading?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={loading}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.dangerBtn,
-        (pressed || loading) && { opacity: 0.6 },
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator size="small" color={colors.error} />
-      ) : (
-        <>
-          <Ionicons name={icon} size={16} color={colors.error} />
-          <Text style={styles.dangerText}>{title}</Text>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
-/* ---------- Glyph space & anggota (pengganti emoji) ---------- */
+/* ---------- Glyph space & anggota ---------- */
 function SpaceGlyph({ type, size }: { type: string; size: number }) {
   return (
     <View
@@ -174,7 +122,7 @@ function SpaceGlyph({ type, size }: { type: string; size: number }) {
         borderRadius: R,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: colors.paper,
+        backgroundColor: colors.primarySoft,
       }}
     >
       <Ionicons
@@ -253,7 +201,7 @@ export default function SpaceDetailScreen() {
 
   if (loading) {
     return (
-      <Screen>
+      <Screen padH={15}>
         <ScreenHeader title="Space" />
         <Loading />
       </Screen>
@@ -262,7 +210,7 @@ export default function SpaceDetailScreen() {
 
   if (!data) {
     return (
-      <Screen>
+      <Screen padH={15}>
         <ScreenHeader title="Space" />
         <ErrorState
           message={
@@ -318,79 +266,79 @@ export default function SpaceDetailScreen() {
   }
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen
+      padH={15}
+      refreshing={refreshing}
+      onRefresh={refresh}
+      footer={
+        !isPersonal ? (
+          <Button
+            variant="danger"
+            title={isOwner ? "Arsipkan space" : "Keluar dari space"}
+            onPress={isOwner ? onArchive : onLeave}
+            loading={busy === (isOwner ? "archive" : "leave")}
+          />
+        ) : undefined
+      }
+    >
       <ScreenHeader title={s.name} subtitle={s.description ?? undefined} />
 
-      {/* Info singkat */}
-      <Card style={[styles.metaCard, { borderRadius: R }]}>
+      {/* Info singkat: blok lembut tanpa border */}
+      <View style={styles.meta}>
         <SpaceGlyph type={s.type} size={44} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.metaText}>
+          <Text style={styles.metaTitle}>
             {TYPE_LABEL[s.type]} · {s.currency}
           </Text>
           <View style={{ alignSelf: "flex-start" }}>
-            <RoleBadge role={s.myRole} />
+            <RoleChip role={s.myRole} />
           </View>
         </View>
-      </Card>
+      </View>
 
       {isAdmin ? (
         <View style={styles.actions}>
           {!isPersonal ? (
-            <ActionButton
-              title="Undang anggota"
+            <View style={{ flex: 1 }}>
+              <Button
+                title="Undang anggota"
+                onPress={() =>
+                  router.push({
+                    pathname: "/spaces/[spaceId]/invite",
+                    params: { spaceId: s.id },
+                  })
+                }
+              />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <Button
+              title="Ubah info"
+              variant="secondary"
               onPress={() =>
                 router.push({
-                  pathname: "/spaces/[spaceId]/invite",
+                  pathname: "/spaces/[spaceId]/edit",
                   params: { spaceId: s.id },
                 })
               }
             />
-          ) : null}
-          <ActionButton
-            title="Ubah info"
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: "/spaces/[spaceId]/edit",
-                params: { spaceId: s.id },
-              })
-            }
-          />
+          </View>
         </View>
       ) : null}
 
       <View style={styles.section}>
         <SectionTitle>Anggota ({s.members.length})</SectionTitle>
-        {s.members.map((m) => (
-          <MemberCard key={m.id} space={s} member={m} onChanged={reload} />
-        ))}
+        <View style={styles.list}>
+          {s.members.map((m) => (
+            <MemberCard key={m.id} space={s} member={m} onChanged={reload} />
+          ))}
+        </View>
       </View>
 
-      {!isPersonal ? (
-        <View style={styles.danger}>
-          {isOwner ? (
-            <DangerAction
-              title="Arsipkan space"
-              icon="archive-outline"
-              onPress={onArchive}
-              loading={busy === "archive"}
-            />
-          ) : (
-            <DangerAction
-              title="Keluar dari space"
-              icon="log-out-outline"
-              onPress={onLeave}
-              loading={busy === "leave"}
-            />
-          )}
-          {isOwner ? (
-            <Text style={styles.note}>
-              Pemilik tidak bisa keluar. Arsipkan space jika sudah tidak
-              dipakai.
-            </Text>
-          ) : null}
-        </View>
+      {isOwner && !isPersonal ? (
+        <Text style={styles.note}>
+          Pemilik tidak bisa keluar. Arsipkan space jika sudah tidak dipakai.
+        </Text>
       ) : null}
     </Screen>
   );
@@ -466,7 +414,7 @@ function MemberCard({
   }
 
   return (
-    <Card style={{ gap: space.sm + 4, borderRadius: R }}>
+    <View style={styles.member}>
       <View style={styles.memberTop}>
         <Initial name={displayName} />
         <View style={{ flex: 1, gap: 1 }}>
@@ -476,7 +424,7 @@ function MemberCard({
           </Text>
           <Text style={styles.metaText}>@{m.username}</Text>
         </View>
-        <RoleBadge role={m.role} />
+        <RoleChip role={m.role} />
       </View>
 
       {mode === null && (canNickname || canChangeRole || canRemove) ? (
@@ -524,7 +472,7 @@ function MemberCard({
       {mode === "role" ? (
         <View style={styles.edit}>
           <Text style={styles.fieldLabel}>Peran</Text>
-          <View style={{ gap: space.sm }} accessibilityRole="radiogroup">
+          <View style={{ gap: 6 }} accessibilityRole="radiogroup">
             {(["ADMIN", "MEMBER", "VIEWER"] as const).map((r) => {
               const selected = role === r;
               return (
@@ -552,7 +500,7 @@ function MemberCard({
                   </View>
                   <Ionicons
                     name={selected ? "checkmark-circle" : "ellipse-outline"}
-                    size={22}
+                    size={20}
                     color={selected ? colors.primary : colors.line}
                   />
                 </Pressable>
@@ -569,7 +517,7 @@ function MemberCard({
           />
         </View>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -597,45 +545,51 @@ function EditButtons({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space.sm },
+  section: { gap: 8 },
+  list: { gap: 6 },
 
   /* info */
-  metaCard: { flexDirection: "row", alignItems: "center", gap: space.md },
-  metaText: { fontSize: 13, color: colors.muted },
-
-  /* tombol aksi */
-  actions: { flexDirection: "row", gap: space.sm },
-  actionBtn: {
-    flex: 1,
-    minHeight: BTN_H,
+  meta: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: space.md,
+    gap: space.md,
+    padding: 14,
     borderRadius: R,
-  },
-  actionPrimary: { backgroundColor: colors.primary },
-  actionSecondary: {
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  actionText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
-
-  /* anggota */
-  memberTop: { flexDirection: "row", alignItems: "center", gap: space.sm + 4 },
-  memberName: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  initial: {
-    width: 36,
-    height: 36,
-    borderRadius: R,
-    alignItems: "center",
-    justifyContent: "center",
     backgroundColor: colors.paper,
   },
-  initialText: { fontSize: 15, fontWeight: "700", color: colors.primary },
-  memberActions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  metaTitle: { fontSize: 14, fontWeight: "500", color: colors.ink },
+  metaText: { fontSize: 12, color: colors.muted },
+
+  roleChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: R - 2,
+    backgroundColor: colors.primarySoft,
+  },
+  roleChipOwner: { backgroundColor: colors.primary },
+  roleChipText: { fontSize: 11, fontWeight: "600", color: colors.primary },
+
+  actions: { flexDirection: "row", gap: space.sm },
+
+  /* anggota */
+  member: {
+    gap: 10,
+    padding: 12,
+    borderRadius: R,
+    backgroundColor: colors.paper,
+  },
+  memberTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+  memberName: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  initial: {
+    width: 32,
+    height: 32,
+    borderRadius: R - 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primarySoft,
+  },
+  initialText: { fontSize: 14, fontWeight: "600", color: colors.primary },
+  memberActions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   smallBtn: {
     minHeight: SMALL_H,
     flexDirection: "row",
@@ -644,27 +598,14 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  smallPrimary: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  smallDanger: {
-    borderColor: withAlpha(colors.error, 0.35),
-    backgroundColor: withAlpha(colors.error, 0.05),
-  },
+  smallPrimary: { backgroundColor: colors.primary },
+  smallDanger: { backgroundColor: withAlpha(colors.error, 0.08) },
   smallText: { fontSize: 12, fontWeight: "500" },
 
   /* edit anggota */
-  edit: {
-    gap: space.sm + 2,
-    paddingTop: space.sm + 2,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
+  edit: { gap: 10 },
   fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
   fieldBox: {
     flexDirection: "row",
@@ -690,30 +631,19 @@ const styles = StyleSheet.create({
   roleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.sm + 2,
-    padding: space.sm + 2,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  roleRowActive: { borderColor: colors.primary, backgroundColor: colors.paper },
-  roleLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
-
-  /* zona bahaya */
-  danger: { marginTop: space.sm, gap: space.sm },
-  dangerBtn: {
-    minHeight: BTN_H,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: space.md,
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: R,
     borderWidth: 1.5,
-    borderColor: withAlpha(colors.error, 0.4),
-    backgroundColor: withAlpha(colors.error, 0.05),
+    borderColor: "transparent",
+    backgroundColor: colors.surface,
   },
-  dangerText: { fontSize: 14, fontWeight: "500", color: colors.error },
+  roleRowActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  roleLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
+
   note: { fontSize: 12, lineHeight: 17, color: colors.muted },
 });

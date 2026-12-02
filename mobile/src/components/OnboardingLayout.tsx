@@ -4,15 +4,12 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
-import { AuthBackground } from "./AuthBackground";
+import { colors } from "../lib/theme";
 import { AuthButton } from "./AuthButton";
-import { authColors } from "./authTheme";
 import { FormError } from "./TextField";
 
 export type OnboardingStep = "profile" | "pin";
 
-// Langkah 1 (Akun) selalu sudah selesai karena user baru saja daftar.
-// Langkah PIN hanya ada kalau perangkat mendukung kunci aplikasi.
 const STEPS: OnboardingStep[] = LOCK_SUPPORTED
   ? ["profile", "pin"]
   : ["profile"];
@@ -26,17 +23,12 @@ type Action = {
 };
 
 type Props = {
-  /** langkah onboarding saat ini; kosongkan untuk layar tanpa indikator langkah */
   current?: OnboardingStep;
   title: string;
   subtitle?: string;
-  /** error di atas tombol (hanya tampil kalau ada footer) */
   error?: string;
-  /** tombol utama di bawah; kosongkan untuk layar yang submit otomatis (PIN) */
   footer?: Action;
-  /** tombol kedua (ghost) di bawah tombol utama */
   secondary?: Action;
-  /** tampilkan tombol kembali kalau ada */
   onBack?: () => void;
   children: ReactNode;
 };
@@ -53,18 +45,17 @@ export function OnboardingLayout({
 }: Props) {
   const insets = useSafeAreaInsets();
   const hasSteps = !!current;
-  const index = current ? 1 + Math.max(0, STEPS.indexOf(current)) : 0; // 0 = Akun
+  const index = current ? 1 + Math.max(0, STEPS.indexOf(current)) : 0;
 
   return (
     <View style={styles.root}>
-      <AuthBackground />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 },
+          { paddingTop: insets.top, paddingBottom: insets.bottom + 20 },
         ]}
       >
         {(hasSteps || onBack) && (
@@ -77,19 +68,10 @@ export function OnboardingLayout({
                 accessibilityRole="button"
                 accessibilityLabel="Kembali"
               >
-                <Ionicons
-                  name="chevron-back"
-                  size={20}
-                  color={authColors.text}
-                />
+                <Ionicons name="chevron-back" size={20} color={colors.ink} />
               </Pressable>
             ) : (
               <View style={styles.back} />
-            )}
-            {hasSteps && (
-              <Text style={styles.stepText}>
-                Langkah {index + 1} dari {TOTAL}
-              </Text>
             )}
           </View>
         )}
@@ -99,7 +81,7 @@ export function OnboardingLayout({
         <View
           style={[
             styles.header,
-            { marginTop: hasSteps ? 28 : onBack ? 12 : 40 },
+            { marginTop: hasSteps ? 24 : onBack ? 12 : 32 },
           ]}
         >
           <Text style={styles.title}>{title}</Text>
@@ -139,7 +121,6 @@ export function OnboardingLayout({
 function StepBar({ index, total }: { index: number; total: number }) {
   const fill = useRef(new Animated.Value(0)).current;
 
-  // segmen langkah aktif terisi pelan saat layar muncul
   useEffect(() => {
     Animated.timing(fill, {
       toValue: 1,
@@ -172,14 +153,14 @@ function StepBar({ index, total }: { index: number; total: number }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: authColors.surface },
-  content: { flexGrow: 1, paddingHorizontal: 24 },
+  root: { flex: 1, backgroundColor: colors.surface },
+  content: { flexGrow: 1, paddingHorizontal: 15 },
 
   topRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 16,
+    marginBottom: 12,
   },
   back: {
     width: 40,
@@ -187,7 +168,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepText: { fontSize: 13, color: authColors.muted },
+  stepText: { fontSize: 12, color: colors.muted },
 
   bar: { flexDirection: "row", gap: 6 },
   segment: {
@@ -195,27 +176,27 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     overflow: "hidden",
-    backgroundColor: authColors.border,
+    backgroundColor: colors.line,
   },
   segmentFull: {
     width: "100%",
     height: "100%",
-    backgroundColor: authColors.primary,
+    backgroundColor: colors.primary,
   },
 
-  header: { marginBottom: 24 },
+  header: { marginBottom: 20 },
   title: {
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    color: authColors.text,
+    fontSize: 18,
+    lineHeight: 28,
+    fontWeight: "500",
+    letterSpacing: -0.3,
+    color: colors.ink,
   },
   subtitle: {
-    marginTop: 10,
-    fontSize: 14,
-    lineHeight: 20,
-    color: authColors.muted,
+    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.muted,
   },
 
   spacer: { flex: 1, minHeight: 24 },

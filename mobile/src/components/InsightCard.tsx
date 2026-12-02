@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../lib/theme";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import {
   AreaChart,
   BarTrendChart,
@@ -57,6 +57,8 @@ export function InsightCard({
   days: DayPoint[];
   categories: DonutItem[];
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<Tab>("category");
   const current = TABS.find((t) => t.key === tab)!;
 
@@ -80,7 +82,7 @@ export function InsightCard({
               <Ionicons
                 name={t.icon}
                 size={14}
-                color={active ? "#FFFFFF" : colors.muted}
+                color={active ? c.onPrimary : c.muted}
               />
               <Text
                 style={[styles.text, active && styles.textActive]}
@@ -114,27 +116,29 @@ export function InsightCard({
   );
 }
 
-const styles = StyleSheet.create({
-  segment: {
-    flexDirection: "row",
-    gap: 2,
-    padding: 4,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  item: {
-    flex: 1,
-    minHeight: TAB_H,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingHorizontal: 4,
-    borderRadius: R - 2,
-  },
-  itemActive: { backgroundColor: colors.primary },
-  text: { fontSize: 12, fontWeight: "500", color: colors.muted },
-  textActive: { color: "#FFFFFF", fontWeight: "600" },
-});
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    segment: {
+      flexDirection: "row",
+      gap: 2,
+      padding: 4,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    item: {
+      flex: 1,
+      minHeight: TAB_H,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      paddingHorizontal: 4,
+      borderRadius: R - 2,
+    },
+    itemActive: { backgroundColor: c.primary },
+    text: { fontSize: 12, fontWeight: "500", color: c.muted },
+    textActive: { color: c.onPrimary, fontWeight: "600" },
+  });

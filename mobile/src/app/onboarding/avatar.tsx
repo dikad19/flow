@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { LOCK_SUPPORTED } from "../../components/AppLock";
 import { AuthField } from "../../components/AuthField";
-import { Avatar } from "../../components/Avatar";
+import { AvatarChooser } from "../../components/AvatarChooser";
 import { OnboardingLayout } from "../../components/OnboardingLayout";
-import { authColors } from "../../components/authTheme";
 import { AVATAR_KEYS } from "../../lib/avatars";
 import { useAuth } from "../../lib/auth";
 import { api, ApiError } from "../../lib/api";
@@ -31,23 +29,6 @@ export default function AvatarScreen() {
   const [usernameError, setUsernameError] = useState<string>();
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
-
-  // "pop" kecil pada preview setiap ganti avatar
-  const pop = useRef(new Animated.Value(1)).current;
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    pop.setValue(0.9);
-    Animated.spring(pop, {
-      toValue: 1,
-      friction: 5,
-      tension: 120,
-      useNativeDriver: true,
-    }).start();
-  }, [avatarKey, pop]);
 
   async function onNext() {
     if (saving) return;
@@ -83,21 +64,12 @@ export default function AvatarScreen() {
       error={error}
       footer={{ label: "Lanjut", onPress: onNext, loading: saving }}
     >
-      <View style={styles.preview}>
-        <Animated.View style={{ transform: [{ scale: pop }] }}>
-          <Avatar avatarKey={avatarKey} name={username} size={160} />
-        </Animated.View>
-      </View>
-
-      <View style={styles.grid} accessibilityRole="radiogroup">
-        {AVATAR_KEYS.map((key) => (
-          <AvatarOption
-            key={key}
-            avatarKey={key}
-            selected={key === avatarKey}
-            onPress={() => setAvatarKey(key)}
-          />
-        ))}
+      <View style={{ marginBottom: 28 }}>
+        <AvatarChooser
+          value={avatarKey}
+          onChange={setAvatarKey}
+          name={username}
+        />
       </View>
 
       <AuthField
@@ -119,62 +91,3 @@ export default function AvatarScreen() {
     </OnboardingLayout>
   );
 }
-
-function AvatarOption({
-  avatarKey,
-  selected,
-  onPress,
-}: {
-  avatarKey: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={4}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-    >
-      <View style={[styles.option, selected && styles.optionSelected]}>
-        <Avatar avatarKey={avatarKey} size={56} />
-        {selected && (
-          <View style={styles.check}>
-            <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-          </View>
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  preview: { alignItems: "center", marginBottom: 24 },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 12,
-    marginBottom: 28,
-  },
-  option: {
-    padding: 3,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: "transparent",
-  },
-  optionSelected: { borderColor: authColors.primary },
-  check: {
-    position: "absolute",
-    right: -2,
-    bottom: -2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: authColors.primary,
-    borderWidth: 2,
-    borderColor: authColors.surface,
-  },
-});

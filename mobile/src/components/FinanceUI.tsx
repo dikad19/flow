@@ -5,7 +5,13 @@ import { useSpaces } from "../lib/SpaceContext";
 import { Tx } from "../lib/finance";
 import { formatMoney, monthLabel } from "../lib/format";
 import { TYPE_LABEL } from "../lib/spaces";
-import { colors, space } from "../lib/theme";
+import {
+  colors,
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../lib/theme";
 import { categoryLabel, CategoryGlyph, TransferGlyph } from "./CategoryGlyph";
 import {
   Image,
@@ -17,7 +23,9 @@ import {
   View,
 } from "react-native";
 import { BottomSheet } from "./BottomSheet";
+import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
 
+/** @deprecated Statis (selalu light). Di komponen pakai `useColors().positive`. */
 export const POSITIVE = colors.positive;
 
 const LOGO = require("../../assets/logo.png");
@@ -30,6 +38,7 @@ type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 /* ---------- Glyph space ---------- */
 function SpaceGlyph({ type, size }: { type?: string; size: number }) {
+  const c = useColors();
   const icon: IconName =
     type === "PERSONAL" ? "account-outline" : "account-group-outline";
   return (
@@ -40,13 +49,13 @@ function SpaceGlyph({ type, size }: { type?: string; size: number }) {
         borderRadius: R - 2,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: colors.paper,
+        backgroundColor: c.paper,
       }}
     >
       <MaterialCommunityIcons
         name={icon}
         size={Math.round(size * 0.55)}
-        color={colors.primary}
+        color={c.primary}
       />
     </View>
   );
@@ -64,13 +73,12 @@ export function TxRow({
   showAuthor?: boolean;
   onPress?: () => void;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+
   const sign = tx.type === "EXPENSE" ? "-" : tx.type === "INCOME" ? "+" : "";
   const color =
-    tx.type === "INCOME"
-      ? POSITIVE
-      : tx.type === "EXPENSE"
-        ? colors.ink
-        : colors.muted;
+    tx.type === "INCOME" ? c.positive : tx.type === "EXPENSE" ? c.ink : c.muted;
 
   const author = showAuthor
     ? (tx.createdBy.name ?? `@${tx.createdBy.username}`)
@@ -103,7 +111,7 @@ export function TxRow({
             <MaterialCommunityIcons
               name="lock-outline"
               size={13}
-              color={colors.placeholder}
+              color={c.placeholder}
               accessibilityLabel="Pribadi"
             />
           ) : null}
@@ -117,7 +125,7 @@ export function TxRow({
             <MaterialCommunityIcons
               name="arrow-right"
               size={12}
-              color={colors.muted}
+              color={c.muted}
             />
             <Text style={[styles.rowMeta, styles.metaShrink]} numberOfLines={1}>
               {tx.toWallet?.name ?? "?"}
@@ -147,6 +155,7 @@ export function TxRow({
 }
 
 export function Divider() {
+  const styles = useThemedStyles(createStyles);
   return <View style={styles.divider} />;
 }
 
@@ -162,7 +171,10 @@ export function MonthStepper({
   onChange: (offset: number) => void;
   onDark?: boolean;
 }) {
-  const iconColor = onDark ? "#FFFFFF" : colors.ink;
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+
+  const iconColor = onDark ? "#FFFFFF" : c.ink;
   const atLatest = offset >= 0;
   return (
     <View style={[styles.stepper, onDark && styles.stepperDark]}>
@@ -208,6 +220,7 @@ export function MonthStepper({
 
 /* ---------- Logo + nama aplikasi ---------- */
 function BrandMark() {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.brand} accessible accessibilityLabel="Flow">
       <Image source={LOGO} style={styles.logo} resizeMode="contain" />
@@ -227,6 +240,8 @@ function IconButton({
   onPress?: () => void;
   badge?: number;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -235,11 +250,7 @@ function IconButton({
       accessibilityLabel={badge ? `${label}, ${badge} baru` : label}
       style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
     >
-      <MaterialCommunityIcons
-        name={icon}
-        size={20}
-        color={colors.primaryLight}
-      />
+      <MaterialCommunityIcons name={icon} size={20} color={c.primaryLight} />
       {badge ? (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge > 9 ? "9+" : badge}</Text>
@@ -249,18 +260,62 @@ function IconButton({
   );
 }
 
+/* ---------- Badge level aktif ---------- */
+function LevelPill({
+  level,
+  name,
+  onPress,
+}: {
+  level: number;
+  name?: string;
+  onPress?: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const image = BADGE_IMAGES[level];
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={`Level ${level}${name ? `, ${name}` : ""}. Buka pencapaian`}
+      style={({ pressed }) => [styles.levelPill, pressed && { opacity: 0.7 }]}
+    >
+      {image ? (
+        <Image source={image} style={styles.levelImg} resizeMode="contain" />
+      ) : (
+        <MaterialCommunityIcons
+          name="shield-star-outline"
+          size={16}
+          color={levelColor(level)}
+        />
+      )}
+      <Text style={styles.levelText}>Lv {level}</Text>
+    </Pressable>
+  );
+}
+
 export function HeroTopBar({
   notificationCount = 0,
   onNotifications,
+  level,
+  levelName,
+  onLevelPress,
 }: {
   notificationCount?: number;
   onNotifications?: () => void;
+  level?: number;
+  levelName?: string;
+  onLevelPress?: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.topBar}>
       <BrandMark />
 
       <View style={styles.topActions}>
+        {level ? (
+          <LevelPill level={level} name={levelName} onPress={onLevelPress} />
+        ) : null}
         <SpaceSwitcher />
         <IconButton
           icon="bell-outline"
@@ -278,6 +333,8 @@ export function SpaceSwitcher({
 }: {
   variant?: "icon" | "pill";
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const { spaces, active, setActiveId } = useSpaces();
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
@@ -302,7 +359,7 @@ export function SpaceSwitcher({
           <MaterialCommunityIcons
             name="chevron-down"
             size={16}
-            color={colors.muted}
+            color={c.muted}
           />
         </Pressable>
       ) : (
@@ -316,7 +373,7 @@ export function SpaceSwitcher({
           <MaterialCommunityIcons
             name="layers-outline"
             size={20}
-            color={colors.primaryLight}
+            color={c.primaryLight}
           />
         </Pressable>
       )}
@@ -363,7 +420,7 @@ export function SpaceSwitcher({
                 <MaterialCommunityIcons
                   name={selected ? "check-circle" : "circle-outline"}
                   size={22}
-                  color={selected ? colors.primary : colors.line}
+                  color={selected ? c.primary : c.line}
                 />
               </Pressable>
             );
@@ -379,11 +436,7 @@ export function SpaceSwitcher({
           style={({ pressed }) => [styles.addRow, pressed && { opacity: 0.7 }]}
         >
           <View style={styles.addIcon}>
-            <MaterialCommunityIcons
-              name="plus"
-              size={20}
-              color={colors.primary}
-            />
+            <MaterialCommunityIcons name="plus" size={20} color={c.primary} />
           </View>
           <Text style={styles.addText}>Buat space baru</Text>
         </Pressable>
@@ -392,145 +445,158 @@ export function SpaceSwitcher({
   );
 }
 
-// const styles = StyleSheet.create({ ... })  <- tetap sama seperti sebelumnya
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 15,
+      paddingVertical: 10,
+    },
+    rowText: { flex: 1, gap: 2 },
+    rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+    rowTitle: {
+      flexShrink: 1,
+      fontSize: 14,
+      fontWeight: "600",
+      color: c.ink,
+    },
+    rowMeta: { fontSize: 12, color: c.muted },
+    metaLine: { flexDirection: "row", alignItems: "center", gap: 4 },
+    metaShrink: { flexShrink: 1 },
+    rowAmount: { fontSize: 14, fontWeight: "600" },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 15,
-    paddingVertical: 10,
-  },
-  rowText: { flex: 1, gap: 2 },
-  rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-  rowTitle: {
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  rowMeta: { fontSize: 12, color: colors.muted },
-  metaLine: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaShrink: { flexShrink: 1 },
-  rowAmount: { fontSize: 14, fontWeight: "600" },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+    /* pemilih bulan */
+    stepper: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      height: STEP_H,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    stepperDark: {
+      backgroundColor: "rgba(255,255,255,0.14)",
+      borderColor: "rgba(255,255,255,0.24)",
+    },
+    stepBtn: {
+      width: STEP_H + 4,
+      height: STEP_H,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stepLabel: { fontSize: 13, fontWeight: "600", color: c.ink },
 
-  /* pemilih bulan */
-  stepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    height: STEP_H,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  stepperDark: {
-    backgroundColor: "rgba(255,255,255,0.14)",
-    borderColor: "rgba(255,255,255,0.24)",
-  },
-  stepBtn: {
-    width: STEP_H + 4,
-    height: STEP_H,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepLabel: { fontSize: 13, fontWeight: "600", color: colors.ink },
+    topBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    topActions: { flexDirection: "row", alignItems: "center", gap: 12 },
+    brand: { flexDirection: "row", alignItems: "center", gap: 6 },
+    logo: { width: 28, height: 28 },
+    brandText: {
+      fontSize: 14,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    iconBtn: {
+      width: 17,
+      height: 17,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badge: {
+      position: "absolute",
+      top: -3,
+      right: -3,
+      minWidth: 16,
+      height: 16,
+      borderRadius: 8,
+      paddingHorizontal: 3,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.paper,
+      borderWidth: 1.5,
+      borderColor: c.paper, // menyatu dengan latar header
+    },
+    badgeText: { fontSize: 9, fontWeight: "800", color: c.ink },
+    levelPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      height: 28,
+      paddingLeft: 4,
+      paddingRight: 8,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.paper,
+    },
+    levelImg: { width: 22, height: 22, marginBottom: 4 },
+    levelText: { fontSize: 12, fontWeight: "600", color: c.ink },
 
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  topActions: { flexDirection: "row", alignItems: "center", gap: 12 },
-  brand: { flexDirection: "row", alignItems: "center", gap: 6 },
-  logo: { width: 28, height: 28 },
-  brandText: {
-    fontSize: 14,
-    fontWeight: "500",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  iconBtn: {
-    width: 17,
-    height: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badge: {
-    position: "absolute",
-    top: -3,
-    right: -3,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 3,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.paper,
-    borderWidth: 1.5,
-    borderColor: colors.paper, // menyatu dengan latar header
-  },
-  badgeText: { fontSize: 9, fontWeight: "800", color: colors.ink },
+    /* pemilih space */
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: 170,
+      height: PILL_H,
+      paddingLeft: 5,
+      paddingRight: 10,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    pillText: {
+      flexShrink: 1,
+      fontSize: 14,
+      fontWeight: "600",
+      color: c.primary,
+    },
 
-  /* pemilih space */
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    maxWidth: 170,
-    height: PILL_H,
-    paddingLeft: 5,
-    paddingRight: 10,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  pillText: {
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm + 4,
-    padding: space.sm,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  optionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  optionName: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.ink,
-  },
-  addRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm + 4,
-    padding: space.sm,
-    borderRadius: R,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.line,
-  },
-  addIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.paper,
-  },
-  addText: { fontSize: 14, fontWeight: "500", color: colors.primary },
-});
+    option: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 4,
+      padding: space.sm,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    optionActive: {
+      borderColor: c.primary,
+      backgroundColor: c.primarySoft,
+    },
+    optionName: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: c.ink,
+    },
+    addRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 4,
+      padding: space.sm,
+      borderRadius: R,
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: c.line,
+    },
+    addIcon: {
+      width: 30,
+      height: 30,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.paper,
+    },
+    addText: { fontSize: 14, fontWeight: "500", color: c.primary },
+  });

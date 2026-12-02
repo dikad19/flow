@@ -6,19 +6,28 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-
+import { useLayout } from "../lib/layout";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
-import { colors, radius, space } from "../lib/theme";
-import { Role, ROLE_LABEL, SpaceType } from "../lib/spaces";
+import {
+  radius,
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../lib/theme";
+import { Role, ROLE_LABEL } from "../lib/spaces";
 import { Button } from "./Button";
 import type { NativeSyntheticEvent, NativeScrollEvent } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+
+/** Teks di atas warna coin (kuning) selalu gelap, di light maupun dark. */
+const ON_COIN = "#202B3E";
+
 export function confirmAction(
   title: string,
   message: string,
@@ -82,26 +91,24 @@ export function Screen({
   padH?: number;
   footer?: ReactNode;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { contentMax, padH: defaultPadH } = useLayout();
   const columnStyle = [
     styles.column,
-    padH !== undefined && { paddingHorizontal: padH },
+    { maxWidth: contentMax, paddingHorizontal: padH ?? defaultPadH },
   ];
 
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       {stickyHeader ? (
         <View style={styles.sticky}>
-          <View
-            style={[
-              styles.column,
-              styles.stickyColumn,
-              padH !== undefined && { paddingHorizontal: padH },
-            ]}
-          >
+          <View style={[styles.column, styles.stickyColumn, columnStyle]}>
             {stickyHeader}
           </View>
         </View>
       ) : null}
+
       <KeyboardAwareScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
@@ -113,7 +120,9 @@ export function Screen({
             <RefreshControl
               refreshing={!!refreshing}
               onRefresh={onRefresh}
-              tintColor={colors.primary}
+              tintColor={c.primary}
+              colors={[c.primary]}
+              progressBackgroundColor={c.surface}
             />
           ) : undefined
         }
@@ -129,7 +138,14 @@ export function Screen({
       </KeyboardAwareScrollView>
       {footer ? (
         <View style={styles.footer}>
-          <View style={styles.footerInner}>{footer}</View>
+          <View
+            style={[
+              styles.footerInner,
+              { maxWidth: contentMax, paddingHorizontal: padH ?? defaultPadH },
+            ]}
+          >
+            {footer}
+          </View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -145,6 +161,8 @@ export function ScreenHeader({
   subtitle?: string;
   back?: boolean;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.header}>
       <View style={styles.headerRow}>
@@ -157,7 +175,7 @@ export function ScreenHeader({
               accessibilityLabel="Kembali"
               style={styles.back}
             >
-              <Ionicons name="chevron-back" size={22} color={colors.ink} />
+              <Ionicons name="chevron-back" size={22} color={c.ink} />
             </Pressable>
           ) : null}
         </View>
@@ -173,9 +191,11 @@ export function ScreenHeader({
 }
 
 export function Loading() {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.primary} />
+      <ActivityIndicator color={c.primary} />
     </View>
   );
 }
@@ -187,6 +207,7 @@ export function ErrorState({
   message: string;
   onRetry?: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.errorBox}>
       <Text style={styles.errorText}>{message}</Text>
@@ -206,6 +227,7 @@ export function EmptyState({
   body?: string;
   children?: ReactNode;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyTitle}>{title}</Text>
@@ -224,6 +246,7 @@ export function Card({
   onPress?: () => void;
   style?: object;
 }) {
+  const styles = useThemedStyles(createStyles);
   if (onPress) {
     return (
       <Pressable
@@ -243,6 +266,7 @@ export function Card({
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
+  const styles = useThemedStyles(createStyles);
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
@@ -259,6 +283,8 @@ export function SpaceEmoji({
   type?: string | null;
   size?: number;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const name = (type && SPACE_ICON[type]) || "wallet-outline";
   return (
     <View
@@ -267,16 +293,13 @@ export function SpaceEmoji({
         { width: size, height: size, borderRadius: size <= 32 ? 4 : 6 },
       ]}
     >
-      <Ionicons
-        name={name}
-        size={Math.round(size * 0.5)}
-        color={colors.primary}
-      />
+      <Ionicons name={name} size={Math.round(size * 0.5)} color={c.primary} />
     </View>
   );
 }
 
 export function RoleBadge({ role }: { role: Role }) {
+  const styles = useThemedStyles(createStyles);
   const owner = role === "OWNER";
   return (
     <View style={[styles.badge, owner && styles.badgeOwner]}>
@@ -300,6 +323,8 @@ export function SmallButton({
   disabled?: boolean;
   loading?: boolean;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const off = disabled || loading;
   return (
     <Pressable
@@ -316,14 +341,14 @@ export function SmallButton({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={tone === "primary" ? "#fff" : colors.primary}
+          color={tone === "primary" ? c.onPrimary : c.primary}
         />
       ) : (
         <Text
           style={[
             styles.smallText,
-            tone === "primary" && { color: "#fff" },
-            tone === "danger" && { color: colors.error },
+            tone === "primary" && { color: c.onPrimary },
+            tone === "danger" && { color: c.error },
           ]}
         >
           {title}
@@ -342,6 +367,8 @@ export function DangerButton({
   onPress: () => void;
   loading?: boolean;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -353,7 +380,7 @@ export function DangerButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={colors.error} />
+        <ActivityIndicator color={c.error} />
       ) : (
         <Text style={styles.dangerText}>{title}</Text>
       )}
@@ -372,6 +399,7 @@ export function ChoiceRow<T extends string>({
   options: { value: T; label: string; hint?: string }[];
   onChange: (v: T) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   const current = options.find((o) => o.value === value);
   return (
     <View style={{ gap: space.sm }}>
@@ -399,167 +427,165 @@ export function ChoiceRow<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.surface },
-  // Padding ada di kolom (bukan di ScrollView) supaya `header` bisa menempel penuh
-  scroll: { paddingBottom: space.xl },
-  sheet: {
-    width: "100%",
-    marginTop: -SHEET_OVERLAP,
-    backgroundColor: colors.surface,
-  },
-  column: {
-    width: "100%",
-    maxWidth: 560,
-    alignSelf: "center",
-    gap: space.md,
-    paddingVertical: space.md,
-    paddingHorizontal: 15,
-  },
-  footer: {
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    backgroundColor: colors.paper,
-  },
-  footerInner: {
-    width: "100%",
-    maxWidth: 560,
-    alignSelf: "center",
-    paddingVertical: space.md,
-    paddingHorizontal: 15,
-  },
-  header: { gap: 2, marginBottom: space.sm },
-  headerRow: { flexDirection: "row", alignItems: "center" },
-  headerSide: { width: 36 },
-  back: {
-    width: 25,
-    height: 25,
-    marginLeft: -4, // ikon sejajar dengan tepi konten
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: "500",
-    marginTop: -2,
-    color: colors.ink,
-  },
-  subtitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: -4,
-    color: colors.muted,
-    textAlign: "center",
-  },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: c.surface },
+    // Padding ada di kolom (bukan di ScrollView) supaya `header` bisa menempel penuh
+    scroll: { paddingBottom: space.xl },
+    sheet: {
+      width: "100%",
+      marginTop: -SHEET_OVERLAP,
+      backgroundColor: c.surface,
+    },
+    column: {
+      width: "100%",
+      alignSelf: "center",
+      gap: space.md,
+      paddingVertical: space.md,
+    },
+    footerInner: {
+      width: "100%",
+      alignSelf: "center",
+      paddingVertical: space.md,
+    },
+    footer: {
+      borderTopWidth: 1,
+      borderTopColor: c.line,
+      backgroundColor: c.paper,
+    },
 
-  center: { paddingVertical: space.xl * 2, alignItems: "center" },
-  errorBox: {
-    backgroundColor: colors.errorBg,
-    borderColor: colors.errorLine,
-    borderWidth: 1,
-    borderRadius: radius.field,
-    padding: space.md,
-    gap: space.md,
-  },
-  errorText: { color: colors.error, fontSize: 15, lineHeight: 22 },
-  sticky: {
-    backgroundColor: colors.surface,
-  },
-  stickyColumn: { paddingVertical: 18 },
-  empty: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderStyle: "dashed",
-    borderRadius: radius.field,
-    padding: space.lg,
-    gap: space.sm,
-    alignItems: "flex-start",
-  },
-  emptyTitle: { fontSize: 17, fontWeight: "600", color: colors.ink },
-  emptyBody: { fontSize: 15, lineHeight: 22, color: colors.muted },
+    header: { gap: 2, marginBottom: space.sm },
+    headerRow: { flexDirection: "row", alignItems: "center" },
+    headerSide: { width: 36 },
+    back: {
+      width: 25,
+      height: 25,
+      marginLeft: -4, // ikon sejajar dengan tepi konten
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    title: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: 16,
+      lineHeight: 24,
+      fontWeight: "500",
+      marginTop: -2,
+      color: c.ink,
+    },
+    subtitle: {
+      fontSize: 13,
+      lineHeight: 18,
+      marginTop: -4,
+      color: c.muted,
+      textAlign: "center",
+    },
 
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: radius.field,
-    padding: space.md,
-    gap: space.sm,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.ink,
-    marginTop: space.sm,
-  },
+    center: { paddingVertical: space.xl * 2, alignItems: "center" },
+    errorBox: {
+      backgroundColor: c.errorBg,
+      borderColor: c.errorLine,
+      borderWidth: 1,
+      borderRadius: radius.field,
+      padding: space.md,
+      gap: space.md,
+    },
+    errorText: { color: c.error, fontSize: 15, lineHeight: 22 },
+    sticky: {
+      backgroundColor: c.surface,
+    },
+    stickyColumn: { paddingVertical: 18 },
+    empty: {
+      borderWidth: 1,
+      borderColor: c.line,
+      borderStyle: "dashed",
+      borderRadius: radius.field,
+      padding: space.lg,
+      gap: space.sm,
+      alignItems: "flex-start",
+    },
+    emptyTitle: { fontSize: 17, fontWeight: "600", color: c.ink },
+    emptyBody: { fontSize: 15, lineHeight: 22, color: c.muted },
 
-  emoji: {
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badge: {
-    alignSelf: "flex-start",
-    backgroundColor: colors.paper,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 15,
-    paddingVertical: 2,
-  },
-  badgeOwner: { backgroundColor: colors.coin, borderColor: colors.coin },
-  badgeText: { fontSize: 13, color: colors.muted, fontWeight: "600" },
-  badgeTextOwner: { color: colors.ink },
+    card: {
+      backgroundColor: c.surface,
+      borderColor: c.line,
+      borderWidth: 1,
+      borderRadius: radius.field,
+      padding: space.md,
+      gap: space.sm,
+    },
+    sectionTitle: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: c.ink,
+      marginTop: space.sm,
+    },
 
-  small: {
-    minHeight: 40,
-    paddingHorizontal: space.md,
-    borderRadius: radius.button,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  smallPrimary: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  smallDanger: {
-    borderColor: colors.errorLine,
-    backgroundColor: colors.errorBg,
-  },
-  smallText: { fontSize: 14, fontWeight: "600", color: colors.primary },
+    emoji: {
+      backgroundColor: c.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badge: {
+      alignSelf: "flex-start",
+      backgroundColor: c.paper,
+      borderColor: c.line,
+      borderWidth: 1,
+      borderRadius: 999,
+      paddingHorizontal: 15,
+      paddingVertical: 2,
+    },
+    badgeOwner: { backgroundColor: c.coin, borderColor: c.coin },
+    badgeText: { fontSize: 13, color: c.muted, fontWeight: "600" },
+    badgeTextOwner: { color: ON_COIN },
 
-  danger: {
-    minHeight: 40,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.errorLine,
-    backgroundColor: colors.errorBg,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-  },
-  dangerText: { color: colors.error, fontSize: 14, fontWeight: "500" },
+    small: {
+      minHeight: 40,
+      paddingHorizontal: space.md,
+      borderRadius: radius.button,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    smallPrimary: {
+      backgroundColor: c.primary,
+      borderColor: c.primary,
+    },
+    smallDanger: {
+      borderColor: c.errorLine,
+      backgroundColor: c.errorBg,
+    },
+    smallText: { fontSize: 14, fontWeight: "600", color: c.primary },
 
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  chip: {
-    minHeight: 40,
-    paddingHorizontal: space.md,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.ink, fontWeight: "500" },
-  chipTextActive: { color: "#fff" },
-  hint: { fontSize: 13, lineHeight: 18, color: colors.muted },
-});
+    danger: {
+      minHeight: 40,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: c.errorLine,
+      backgroundColor: c.errorBg,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: space.md,
+    },
+    dangerText: { color: c.error, fontSize: 14, fontWeight: "500" },
+
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+    chip: {
+      minHeight: 40,
+      paddingHorizontal: space.md,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    chipActive: { backgroundColor: c.primary, borderColor: c.primary },
+    chipText: { fontSize: 15, color: c.ink, fontWeight: "500" },
+    chipTextActive: { color: c.onPrimary },
+    hint: { fontSize: 13, lineHeight: 18, color: c.muted },
+  });

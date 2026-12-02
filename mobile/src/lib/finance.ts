@@ -37,6 +37,11 @@ export type Wallet = {
   includeInTotal: boolean;
   initialBalance: number;
   balance: number;
+  // Opsional: tampil di detail dompet kalau API mengirimnya
+  creditLimit?: number | null;
+  billingDay?: number | null;
+  dueDay?: number | null;
+  accountLast4?: string | null;
 };
 
 export type Category = {
@@ -145,6 +150,8 @@ export const financeApi = {
       from: Date;
       to: Date;
       type?: TxType;
+      /** hanya transaksi yang menyentuh dompet ini (asal atau tujuan transfer) */
+      walletId?: string;
       cursor?: string | null;
       limit?: number;
     },
@@ -154,6 +161,7 @@ export const financeApi = {
         from: p.from.toISOString(),
         to: p.to.toISOString(),
         type: p.type,
+        walletId: p.walletId,
         cursor: p.cursor,
         limit: p.limit ?? 30,
       })}`,

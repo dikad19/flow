@@ -29,7 +29,6 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
-    paddingHorizontal: 4,
   },
   title: {
     fontSize: 14,

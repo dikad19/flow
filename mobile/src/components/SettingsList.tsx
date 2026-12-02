@@ -1,7 +1,7 @@
 import { Children, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../lib/theme";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 
 // Sama dengan layar lain
 const R = 6;
@@ -13,6 +13,7 @@ export function SettingsSection({
   title?: string;
   children: ReactNode;
 }) {
+  const s = useThemedStyles(createStyles);
   const rows = Children.toArray(children);
   return (
     <View style={s.section}>
@@ -51,6 +52,9 @@ export function SettingsRow({
   right,
   danger,
 }: RowProps) {
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
+
   const content = (
     <>
       {leading ??
@@ -59,7 +63,7 @@ export function SettingsRow({
             <Ionicons
               name={icon}
               size={16}
-              color={danger ? colors.error : colors.primary}
+              color={danger ? c.error : c.primary}
             />
           </View>
         ) : null)}
@@ -85,7 +89,7 @@ export function SettingsRow({
       ) : null}
       {right}
       {onPress && !right ? (
-        <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
+        <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
       ) : null}
     </>
   );
@@ -96,7 +100,6 @@ export function SettingsRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      // di SettingsRow, pada Pressable / View row
       style={({ pressed }) => [
         s.row,
         danger && s.rowDanger,
@@ -108,54 +111,60 @@ export function SettingsRow({
   );
 }
 
-const s = StyleSheet.create({
-  section: { gap: 6 },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: 6 },
 
-  card: {
-    gap: 4,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 56,
-    paddingHorizontal: 8,
-    paddingVertical: 10,
-    backgroundColor: colors.paper,
-    borderRadius: R,
-  },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+    card: {
+      gap: 4,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+      backgroundColor: c.paper,
+      borderRadius: R,
+    },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
 
-  sectionTitle: {
-    marginLeft: 6,
-    fontSize: 11,
-    fontWeight: "500",
-    color: colors.muted,
-  },
-  rowDanger: { backgroundColor: colors.errorBg },
-  pressed: { backgroundColor: colors.track },
-  iconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primarySoft,
-  },
-  iconBoxDanger: { backgroundColor: "transparent" },
-  texts: { flex: 1 },
-  title: { fontSize: 14, fontWeight: "500", color: colors.ink },
-  titleDanger: { color: colors.error },
-  subtitle: { marginTop: 2, fontSize: 12, color: colors.muted },
-  value: { maxWidth: 120, fontSize: 13, color: colors.muted },
-  badge: {
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 6,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primary,
-  },
-  badgeText: { fontSize: 11, fontWeight: "600", color: "#FFFFFF" },
-});
+    sectionTitle: {
+      marginLeft: 6,
+      fontSize: 11,
+      fontWeight: "500",
+      color: c.muted,
+    },
+    rowDanger: { backgroundColor: c.errorBg },
+    pressed: { backgroundColor: c.track },
+    iconBox: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    iconBoxDanger: { backgroundColor: "transparent" },
+    texts: { flex: 1 },
+    title: {
+      fontSize: 12,
+      textTransform: "capitalize",
+      fontWeight: "500",
+      color: c.ink,
+    },
+    titleDanger: { color: c.error },
+    subtitle: { marginTop: 2, fontSize: 12, color: c.muted },
+    value: { maxWidth: 120, fontSize: 13, color: c.muted },
+    badge: {
+      minWidth: 20,
+      height: 20,
+      paddingHorizontal: 6,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+    },
+    badgeText: { fontSize: 11, fontWeight: "600", color: c.onPrimary },
+  });

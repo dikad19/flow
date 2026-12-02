@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Image,
   Pressable,
   StyleSheet,
@@ -16,11 +15,17 @@ import { AuthButton } from "../components/AuthButton";
 import { AuthField } from "../components/AuthField";
 import { AuthTabs } from "../components/AuthTabs";
 import { GoogleButton } from "../components/GoogleButton";
-import { authColors } from "../components/authTheme";
 import { FormError } from "../components/TextField";
 import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { formErrorMessage, isEmail } from "../lib/validation";
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isSuccessResponse,
+  statusCodes,
+} from "@react-native-google-signin/google-signin";
 
 type Mode = "login" | "signup";
 type Errors = {
@@ -39,7 +44,9 @@ const TABS: { key: Mode; label: string }[] = [
 const LOGO = require("../../assets/logo.png");
 
 export default function AuthScreen() {
-  const { login, register } = useAuth();
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { login, register, loginWithGoogle } = useAuth();
   const insets = useSafeAreaInsets();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
 
@@ -120,9 +127,24 @@ export default function AuthScreen() {
     }
   }
 
-  function onGoogle() {
-    // TODO: sambungkan ke Google Sign-In (expo-auth-session) + endpoint /auth/google di api
-    Alert.alert("Segera hadir", "Masuk dengan Google belum diaktifkan.");
+  async function onGoogle() {
+    if (submitting) return;
+    setSubmitting(true);
+    setErrors({});
+    try {
+      await GoogleSignin.hasPlayServices();
+      const res = await GoogleSignin.signIn();
+      if (!isSuccessResponse(res)) return; // user membatalkan
+      const idToken = res.data.idToken;
+      if (!idToken) throw new Error("Token Google tidak tersedia");
+      await loginWithGoogle(idToken);
+    } catch (e) {
+      if (isErrorWithCode(e) && e.code === statusCodes.SIGN_IN_CANCELLED)
+        return;
+      setErrors({ form: formErrorMessage(e) });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -220,7 +242,7 @@ export default function AuthScreen() {
               >
                 <View style={[styles.checkbox, remember && styles.checkboxOn]}>
                   {remember && (
-                    <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                    <Ionicons name="checkmark" size={12} color={c.onPrimary} />
                   )}
                 </View>
                 <Text style={styles.rememberText}>Ingat saya</Text>
@@ -253,66 +275,68 @@ export default function AuthScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: authColors.surface },
-  content: { paddingHorizontal: 16 },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.surface },
+    content: { paddingHorizontal: 16 },
 
-  header: { alignItems: "center", marginBottom: 20 },
-  logo: { width: 40, height: 40, marginBottom: 14 },
-  title: {
-    fontSize: 23,
-    lineHeight: 30,
-    fontWeight: "500",
-    letterSpacing: -0.4,
-    color: authColors.text,
-    textAlign: "center",
-  },
-  subtitle: {
-    marginTop: 6,
-    maxWidth: 300,
-    fontSize: 13,
-    lineHeight: 19,
-    color: authColors.muted,
-    textAlign: "center",
-  },
+    header: { alignItems: "center", marginBottom: 20 },
+    logo: { width: 40, height: 40, marginBottom: 14 },
+    title: {
+      fontSize: 23,
+      lineHeight: 30,
+      fontWeight: "500",
+      letterSpacing: -0.4,
+      color: c.ink,
+      textAlign: "center",
+    },
+    subtitle: {
+      marginTop: 6,
+      maxWidth: 300,
+      fontSize: 13,
+      lineHeight: 19,
+      color: c.muted,
+      textAlign: "center",
+    },
 
-  form: { marginTop: 16 },
+    form: { marginTop: 16 },
 
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 14,
-  },
-  remember: { flexDirection: "row", alignItems: "center", gap: 8 },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: authColors.placeholder,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkboxOn: {
-    backgroundColor: authColors.primary,
-    borderColor: authColors.primary,
-  },
-  rememberText: { fontSize: 13, color: authColors.muted },
-  forgot: { fontSize: 13, fontWeight: "600", color: authColors.primary },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 14,
+    },
+    remember: { flexDirection: "row", alignItems: "center", gap: 8 },
+    checkbox: {
+      width: 18,
+      height: 18,
+      borderRadius: 4,
+      borderWidth: 1.5,
+      borderColor: c.placeholder,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    checkboxOn: {
+      backgroundColor: c.primary,
+      borderColor: c.primary,
+    },
+    rememberText: { fontSize: 13, color: c.muted },
+    forgot: { fontSize: 13, fontWeight: "600", color: c.primary },
 
-  submit: { marginTop: 20 },
+    submit: { marginTop: 20 },
 
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginVertical: 16,
-  },
-  line: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: authColors.border,
-  },
-  dividerText: { fontSize: 12, color: authColors.muted },
-});
+    divider: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginVertical: 16,
+    },
+    line: {
+      flex: 1,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: c.line,
+    },
+    dividerText: { fontSize: 12, color: c.muted },
+  });

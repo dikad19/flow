@@ -7,7 +7,14 @@ export const transactionsRouter = Router({ mergeParams: true });
 
 const TYPES = ["INCOME", "EXPENSE", "TRANSFER"] as const;
 type TxType = (typeof TYPES)[number];
-const MOODS = ["HAPPY", "NEUTRAL", "STRESSED", "BORED", "SAD", "CELEBRATING"] as const;
+const MOODS = [
+  "HAPPY",
+  "NEUTRAL",
+  "STRESSED",
+  "BORED",
+  "SAD",
+  "CELEBRATING",
+] as const;
 
 const money = z.number().finite().positive().max(1e13);
 const fee = z.number().finite().min(0).max(1e13);
@@ -25,7 +32,11 @@ export const txInclude = {
   toWallet: { select: { id: true, name: true } },
   category: { select: { id: true, name: true, icon: true, type: true } },
   createdBy: {
-    select: { id: true, username: true, profile: { select: { displayName: true } } },
+    select: {
+      id: true,
+      username: true,
+      profile: { select: { displayName: true } },
+    },
   },
 } as const;
 
@@ -49,8 +60,17 @@ type TxRow = {
   createdAt: Date;
   wallet: { id: string; name: string };
   toWallet: { id: string; name: string } | null;
-  category: { id: string; name: string; icon: string | null; type: string } | null;
-  createdBy: { id: string; username: string; profile: { displayName: string | null } | null };
+  category: {
+    id: string;
+    name: string;
+    icon: string | null;
+    type: string;
+  } | null;
+  createdBy: {
+    id: string;
+    username: string;
+    profile: { displayName: string | null } | null;
+  };
 };
 
 export function serializeTx(t: TxRow) {
@@ -78,8 +98,6 @@ export function serializeTx(t: TxRow) {
   };
 }
 
-/* ---------- Validasi ---------- */
-
 const createSchema = z
   .object({
     type: z.enum(TYPES),
@@ -99,7 +117,11 @@ const createSchema = z
   .superRefine((v, ctx) => {
     if (v.type === "TRANSFER") {
       if (!v.toWalletId) {
-        ctx.addIssue({ code: "custom", path: ["toWalletId"], message: "Pilih dompet tujuan" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["toWalletId"],
+          message: "Pilih dompet tujuan",
+        });
       } else if (v.toWalletId === v.walletId) {
         ctx.addIssue({
           code: "custom",
@@ -131,7 +153,9 @@ const updateSchema = z
     isImpulse: z.boolean().optional(),
     mood: z.enum(MOODS).nullable().optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, { message: "Tidak ada data yang diubah" });
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "Tidak ada data yang diubah",
+  });
 
 const listSchema = z.object({
   from: z.coerce.date().optional(), // inklusif
@@ -147,7 +171,7 @@ const listSchema = z.object({
 async function checkRefs(
   spaceId: string,
   type: TxType,
-  refs: { walletId?: string; toWalletId?: string; categoryId?: string | null }
+  refs: { walletId?: string; toWalletId?: string; categoryId?: string | null },
 ): Promise<{ error?: string; categoryName?: string }> {
   const ids = [refs.walletId, refs.toWalletId].filter((x): x is string => !!x);
   if (ids.length > 0) {
@@ -156,19 +180,22 @@ async function checkRefs(
       select: { id: true },
     });
     const ok = new Set(found.map((w) => w.id));
-    if (refs.walletId && !ok.has(refs.walletId)) return { error: "Dompet tidak ditemukan" };
+    if (refs.walletId && !ok.has(refs.walletId))
+      return { error: "Dompet tidak ditemukan" };
     if (refs.toWalletId && !ok.has(refs.toWalletId)) {
       return { error: "Dompet tujuan tidak ditemukan" };
     }
   }
 
   if (refs.categoryId) {
-    if (type === "TRANSFER") return { error: "Transfer tidak memakai kategori" };
+    if (type === "TRANSFER")
+      return { error: "Transfer tidak memakai kategori" };
     const category = await prisma.category.findFirst({
       where: { id: refs.categoryId, spaceId, isArchived: false, type },
       select: { name: true },
     });
-    if (!category) return { error: "Kategori tidak cocok dengan jenis transaksi ini" };
+    if (!category)
+      return { error: "Kategori tidak cocok dengan jenis transaksi ini" };
     return { categoryName: category.name };
   }
   return {};
@@ -179,7 +206,9 @@ async function checkRefs(
 transactionsRouter.get("/", requireMember(), async (req, res) => {
   const parsed = listSchema.safeParse(req.query);
   if (!parsed.success) {
-    return res.status(400).json({ error: "Parameter tidak valid", details: parsed.error.issues });
+    return res
+      .status(400)
+      .json({ error: "Parameter tidak valid", details: parsed.error.issues });
   }
   const q = parsed.data;
   const me = req.membership!;
@@ -193,7 +222,11 @@ transactionsRouter.get("/", requireMember(), async (req, res) => {
       ...(q.categoryId ? { categoryId: q.categoryId } : {}),
       ...(q.from || q.to ? { date: { gte: q.from, lt: q.to } } : {}),
       ...(q.walletId
-        ? { AND: [{ OR: [{ walletId: q.walletId }, { toWalletId: q.walletId }] }] }
+        ? {
+            AND: [
+              { OR: [{ walletId: q.walletId }, { toWalletId: q.walletId }] },
+            ],
+          }
         : {}),
     },
     include: txInclude,
@@ -213,7 +246,9 @@ transactionsRouter.get("/", requireMember(), async (req, res) => {
 transactionsRouter.post("/", requireMember("MEMBER"), async (req, res) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "Data tidak valid", details: parsed.error.issues });
+    return res
+      .status(400)
+      .json({ error: "Data tidak valid", details: parsed.error.issues });
   }
   const me = req.membership!;
   const v = parsed.data;
@@ -255,69 +290,110 @@ async function findVisible(spaceId: string, userId: string, id: string) {
 
 transactionsRouter.get("/:transactionId", requireMember(), async (req, res) => {
   const me = req.membership!;
-  const tx = await findVisible(me.spaceId, me.userId, String(req.params.transactionId));
+  const tx = await findVisible(
+    me.spaceId,
+    me.userId,
+    String(req.params.transactionId),
+  );
   if (!tx) return res.status(404).json({ error: "Transaksi tidak ditemukan" });
   res.json(serializeTx(tx));
 });
 
-transactionsRouter.patch("/:transactionId", requireMember("MEMBER"), async (req, res) => {
-  const parsed = updateSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: "Data tidak valid", details: parsed.error.issues });
-  }
-  const me = req.membership!;
-  const existing = await findVisible(me.spaceId, me.userId, String(req.params.transactionId));
-  if (!existing) return res.status(404).json({ error: "Transaksi tidak ditemukan" });
-  if (existing.createdBy.id !== me.userId && !hasRole(me.role as Role, "ADMIN")) {
-    return res.status(403).json({ error: "Anda hanya bisa mengubah transaksi buatan sendiri" });
-  }
+transactionsRouter.patch(
+  "/:transactionId",
+  requireMember("MEMBER"),
+  async (req, res) => {
+    const parsed = updateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res
+        .status(400)
+        .json({ error: "Data tidak valid", details: parsed.error.issues });
+    }
+    const me = req.membership!;
+    const existing = await findVisible(
+      me.spaceId,
+      me.userId,
+      String(req.params.transactionId),
+    );
+    if (!existing)
+      return res.status(404).json({ error: "Transaksi tidak ditemukan" });
+    if (
+      existing.createdBy.id !== me.userId &&
+      !hasRole(me.role as Role, "ADMIN")
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Anda hanya bisa mengubah transaksi buatan sendiri" });
+    }
 
-  const v = parsed.data;
-  const type = existing.type as TxType;
+    const v = parsed.data;
+    const type = existing.type as TxType;
 
-  if (type !== "TRANSFER" && v.toWalletId) {
-    return res.status(400).json({ error: "Dompet tujuan hanya untuk transfer" });
-  }
-  const effectiveFrom = v.walletId ?? existing.wallet.id;
-  const effectiveTo = v.toWalletId ?? existing.toWallet?.id;
-  if (type === "TRANSFER" && effectiveTo === effectiveFrom) {
-    return res.status(400).json({ error: "Dompet tujuan harus berbeda dari dompet asal" });
-  }
+    if (type !== "TRANSFER" && v.toWalletId) {
+      return res
+        .status(400)
+        .json({ error: "Dompet tujuan hanya untuk transfer" });
+    }
+    const effectiveFrom = v.walletId ?? existing.wallet.id;
+    const effectiveTo = v.toWalletId ?? existing.toWallet?.id;
+    if (type === "TRANSFER" && effectiveTo === effectiveFrom) {
+      return res
+        .status(400)
+        .json({ error: "Dompet tujuan harus berbeda dari dompet asal" });
+    }
 
-  const refs = await checkRefs(me.spaceId, type, v);
-  if (refs.error) return res.status(400).json({ error: refs.error });
+    const refs = await checkRefs(me.spaceId, type, v);
+    if (refs.error) return res.status(400).json({ error: refs.error });
 
-  const updated = await prisma.transaction.update({
-    where: { id: existing.id },
-    data: {
-      amount: v.amount,
-      walletId: v.walletId,
-      toWalletId: v.toWalletId,
-      categoryId: v.categoryId,
-      fee: type === "TRANSFER" ? v.fee : undefined,
-      title: v.title,
-      note: v.note === undefined ? undefined : v.note || null,
-      merchant: v.merchant === undefined ? undefined : v.merchant || null,
-      date: v.date,
-      visibility: v.visibility,
-      isImpulse: v.isImpulse,
-      mood: v.mood,
-    },
-    include: txInclude,
-  });
+    const updated = await prisma.transaction.update({
+      where: { id: existing.id },
+      data: {
+        amount: v.amount,
+        walletId: v.walletId,
+        toWalletId: v.toWalletId,
+        categoryId: v.categoryId,
+        fee: type === "TRANSFER" ? v.fee : undefined,
+        title: v.title,
+        note: v.note === undefined ? undefined : v.note || null,
+        merchant: v.merchant === undefined ? undefined : v.merchant || null,
+        date: v.date,
+        visibility: v.visibility,
+        isImpulse: v.isImpulse,
+        mood: v.mood,
+      },
+      include: txInclude,
+    });
 
-  res.json(serializeTx(updated));
-});
+    res.json(serializeTx(updated));
+  },
+);
 
 // Dihapus secara "soft" supaya bisa dilacak dan tidak merusak data lain
-transactionsRouter.delete("/:transactionId", requireMember("MEMBER"), async (req, res) => {
-  const me = req.membership!;
-  const existing = await findVisible(me.spaceId, me.userId, String(req.params.transactionId));
-  if (!existing) return res.status(404).json({ error: "Transaksi tidak ditemukan" });
-  if (existing.createdBy.id !== me.userId && !hasRole(me.role as Role, "ADMIN")) {
-    return res.status(403).json({ error: "Anda hanya bisa menghapus transaksi buatan sendiri" });
-  }
+transactionsRouter.delete(
+  "/:transactionId",
+  requireMember("MEMBER"),
+  async (req, res) => {
+    const me = req.membership!;
+    const existing = await findVisible(
+      me.spaceId,
+      me.userId,
+      String(req.params.transactionId),
+    );
+    if (!existing)
+      return res.status(404).json({ error: "Transaksi tidak ditemukan" });
+    if (
+      existing.createdBy.id !== me.userId &&
+      !hasRole(me.role as Role, "ADMIN")
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Anda hanya bisa menghapus transaksi buatan sendiri" });
+    }
 
-  await prisma.transaction.update({ where: { id: existing.id }, data: { deletedAt: new Date() } });
-  res.status(204).end();
-});
+    await prisma.transaction.update({
+      where: { id: existing.id },
+      data: { deletedAt: new Date() },
+    });
+    res.status(204).end();
+  },
+);

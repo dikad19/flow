@@ -20,16 +20,30 @@ import { AVATAR_KEYS } from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { invitationsApi, ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
-import { colors, withAlpha, space } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../lib/theme";
+import { useThemeMode, type ThemeMode } from "../../../lib/themeMode";
 import { useLoad } from "../../../lib/useLoad";
 import { setLanguage } from "../../../i18n";
+import { HeroHeader } from "../../../components/HeroCard";
+
 const R = 6;
 type Lang = "en" | "id";
 const LANGS: { key: Lang; label: string }[] = [
   { key: "en", label: "EN" },
   { key: "id", label: "ID" },
 ];
-import { HeroHeader } from "../../../components/HeroCard";
+const THEME_MODES: { key: ThemeMode; label: string }[] = [
+  { key: "system", label: "Sistem" },
+  { key: "light", label: "Terang" },
+  { key: "dark", label: "Gelap" },
+];
+
 /** Status biometrik: tersedia di perangkat atau tidak, dan sudah diaktifkan atau belum. */
 function useBiometricSetting() {
   const [info, setInfo] = useState<BiometricInfo>();
@@ -68,6 +82,7 @@ function useBiometricSetting() {
 }
 
 function ProfileStat({ value, label }: { value: number; label: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.pStat}>
       <Text style={styles.pStatValue}>{value}</Text>
@@ -77,6 +92,7 @@ function ProfileStat({ value, label }: { value: number; label: string }) {
 }
 
 function SpaceSkeleton() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pulse>
       {[0, 1].map((i) => (
@@ -94,6 +110,9 @@ function SpaceSkeleton() {
 
 export default function AccountScreen() {
   const { t, i18n } = useTranslation();
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const theme = useThemeMode();
   const { user, logout } = useAuth();
   const { spaces, active, setActiveId, loading, error, reload } = useSpaces();
   // Failing to load invitations must not block the space list
@@ -153,14 +172,14 @@ export default function AccountScreen() {
                 size={88}
               />
               <View style={styles.editBadge}>
-                <Ionicons name="pencil" size={12} color="#FFFFFF" />
+                <Ionicons name="pencil" size={12} color={colors.onPrimary} />
               </View>
             </Pressable>
             <Text style={styles.name} numberOfLines={1}>
               {displayName}
             </Text>
             <Text style={styles.handle} numberOfLines={1}>
-              @{user?.username} · {user?.email}
+              @{user?.username}
             </Text>
           </View>
 
@@ -173,7 +192,7 @@ export default function AccountScreen() {
             <ProfileStat value={pending} label="Undangan" />
           </View>
 
-          {/* Banner gelap: space aktif */}
+          {/* Banner: space aktif */}
           {active ? (
             <Pressable
               onPress={() =>
@@ -189,7 +208,11 @@ export default function AccountScreen() {
               ]}
             >
               <View style={styles.darkIcon}>
-                <Ionicons name="wallet-outline" size={18} color="#FFFFFF" />
+                <Ionicons
+                  name="wallet-outline"
+                  size={18}
+                  color={colors.onPrimary}
+                />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.darkTitle} numberOfLines={1}>
@@ -202,7 +225,7 @@ export default function AccountScreen() {
               <Ionicons
                 name="chevron-forward"
                 size={16}
-                color="rgba(255,255,255,0.6)"
+                color={withAlpha(colors.onPrimary, 0.7)}
               />
             </Pressable>
           ) : null}
@@ -367,6 +390,20 @@ export default function AccountScreen() {
             </View>
           }
         />
+        <SettingsRow
+          icon="contrast-outline"
+          title={t("account.appearance", { defaultValue: "Tampilan" })}
+          right={
+            <View style={styles.themeTabs}>
+              <AuthTabs
+                compact
+                tabs={THEME_MODES}
+                value={theme.mode}
+                onChange={(m) => theme.setMode(m as ThemeMode)}
+              />
+            </View>
+          }
+        />
       </SettingsSection>
 
       <SettingsSection>
@@ -381,129 +418,131 @@ export default function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screenTitle: {
-    fontSize: 16,
-    lineHeight: 28,
-    fontWeight: "500",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  hero: { alignItems: "center", gap: 4, paddingTop: 8 },
-  editBadge: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.ink,
-    borderWidth: 2,
-    borderColor: colors.paper, // menyatu dengan latar header
-  },
-  statsCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 14,
-    marginTop: space.sm,
-    borderRadius: R,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    screenTitle: {
+      fontSize: 16,
+      lineHeight: 28,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    hero: { alignItems: "center", gap: 4, paddingTop: 8 },
+    editBadge: {
+      position: "absolute",
+      right: 0,
+      bottom: 0,
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+      borderWidth: 2,
+      borderColor: c.paper, // menyatu dengan latar header
+    },
+    statsCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 14,
+      marginTop: space.sm,
+      borderRadius: R,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.line,
+    },
 
-  name: {
-    marginTop: 8,
-    fontSize: 20,
-    fontWeight: "600",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  handle: { fontSize: 13, color: colors.muted, maxWidth: "100%" },
+    name: {
+      marginTop: 8,
+      fontSize: 20,
+      fontWeight: "600",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    handle: { fontSize: 13, color: c.muted, maxWidth: "100%" },
 
-  statLine: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: "stretch",
-    backgroundColor: colors.line,
-  },
-  useChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: R - 2,
-    backgroundColor: colors.paper, // tanpa borderWidth
-  },
-  pStat: { flex: 1, alignItems: "center", gap: 2 },
-  pStatValue: { fontSize: 18, fontWeight: "700", color: colors.ink },
-  pStatLabel: { fontSize: 12, color: colors.muted },
+    statLine: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      backgroundColor: c.line,
+    },
+    useChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: R - 2,
+      backgroundColor: c.track,
+    },
+    pStat: { flex: 1, alignItems: "center", gap: 2 },
+    pStatValue: { fontSize: 18, fontWeight: "700", color: c.ink },
+    pStatLabel: { fontSize: 12, color: c.muted },
 
-  dark: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: R,
-    backgroundColor: colors.ink,
-  },
-  darkIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  darkTitle: { fontSize: 14, fontWeight: "600", color: "#FFFFFF" },
-  darkSub: { marginTop: 1, fontSize: 12, color: "rgba(255,255,255,0.65)" },
+    dark: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 10,
+      borderRadius: R,
+      backgroundColor: c.primary,
+    },
+    darkIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: withAlpha(c.onPrimary, 0.14),
+    },
+    darkTitle: { fontSize: 14, fontWeight: "600", color: c.onPrimary },
+    darkSub: { marginTop: 1, fontSize: 12, color: withAlpha(c.onPrimary, 0.7) },
 
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: withAlpha(colors.primary, 0.2),
-    backgroundColor: colors.primarySoft,
-  },
-  bannerIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-  },
-  bannerText: { flex: 1 },
-  bannerTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  bannerHint: { marginTop: 2, fontSize: 12, color: colors.muted },
+    banner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: withAlpha(c.primary, 0.2),
+      backgroundColor: c.primarySoft,
+    },
+    bannerIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.surface,
+    },
+    bannerText: { flex: 1 },
+    bannerTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
+    bannerHint: { marginTop: 2, fontSize: 12, color: c.muted },
 
-  activeChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: R - 2,
-    backgroundColor: colors.primarySoft,
-  },
-  activeChipText: { fontSize: 11, fontWeight: "600", color: colors.primary },
+    activeChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+      backgroundColor: c.primarySoft,
+    },
+    activeChipText: { fontSize: 11, fontWeight: "600", color: c.primary },
 
-  useChipText: { fontSize: 11, fontWeight: "600", color: colors.ink },
+    useChipText: { fontSize: 11, fontWeight: "600", color: c.ink },
 
-  langTabs: { width: 104 },
+    langTabs: { width: 104 },
+    themeTabs: { width: 190 },
 
-  skelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  skelAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: R - 2,
-    backgroundColor: colors.track,
-  },
-  skelTexts: { flex: 1, gap: 8 },
-  skelBar: { height: 12, borderRadius: 4, backgroundColor: colors.track },
-});
+    skelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    skelAvatar: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      backgroundColor: c.track,
+    },
+    skelTexts: { flex: 1, gap: 8 },
+    skelBar: { height: 12, borderRadius: 4, backgroundColor: c.track },
+  });

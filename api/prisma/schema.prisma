@@ -208,6 +208,7 @@ model User {
   progress  UserProgress?
   expEvents ExpEvent[]
   badges    UserBadge[]
+  googleId      String?    @unique
 
   username            String    @unique
   usernameChangeCount Int       @default(0)

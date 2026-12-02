@@ -52,7 +52,7 @@ import { formErrorMessage } from "../../lib/validation";
 
 // Sama dengan /wallets/new: satu ukuran untuk semua field, kartu, dan tombol
 const R = 6;
-const FIELD_H = 40;
+const FIELD_H = 32;
 const webNoOutline = Platform.select({
   web: { outlineStyle: "none" } as object,
 });
@@ -721,7 +721,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
       <View style={styles.section}>
         <SectionTitle>Detail</SectionTitle>
-        <Card style={{ gap: space.md, borderRadius: R }}>
+        <Card style={{ gap: space.sm, borderRadius: R }}>
           {isTransfer ? (
             <>
               <View style={styles.pair}>
@@ -825,7 +825,7 @@ const styles = StyleSheet.create({
   segment: {
     flexDirection: "row",
     gap: 2,
-    padding: 3,
+    padding: 4,
     borderRadius: R,
     borderWidth: 1.5,
     borderColor: colors.line,
@@ -833,7 +833,7 @@ const styles = StyleSheet.create({
   },
   segItem: {
     flex: 1,
-    minHeight: FIELD_H - 6,
+    minHeight: FIELD_H,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -842,11 +842,11 @@ const styles = StyleSheet.create({
     borderRadius: R - 2,
   },
   segItemActive: { backgroundColor: colors.primary },
-  segText: { fontSize: 13, fontWeight: "500", color: colors.muted },
+  segText: { fontSize: 12, fontWeight: "500", color: colors.muted },
   segTextActive: { color: "#FFFFFF", fontWeight: "600" },
 
   /* field */
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  fieldLabel: { fontSize: 12, fontWeight: "500", color: colors.ink },
   fieldBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   fieldInput: {
     flex: 1,
     minWidth: 0,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.ink,
     paddingVertical: 0,
     ...webNoOutline,
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm + 2,
-    padding: space.sm + 4,
+    padding: space.sm,
     borderRadius: R,
     borderWidth: 1,
     borderColor: colors.line,
@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.paper,
   },
-  optionLabel: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.ink },
+  optionLabel: { flex: 1, fontSize: 13, fontWeight: "500", color: colors.ink },
 
   /* kategori */
   catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

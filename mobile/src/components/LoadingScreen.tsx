@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
-import { authColors } from "./authTheme";
+import { useThemedStyles, type Colors } from "../lib/theme";
 
 const LOGO = require("../../assets/logo.png");
 
@@ -12,6 +12,7 @@ export function LoadingScreen({
   label?: string; // tidak ditampilkan lagi, dipertahankan agar pemanggil tidak error
   onFinish?: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const fade = useRef(new Animated.Value(0)).current;
 
   // fade-in halus sekali saat layar muncul
@@ -46,23 +47,25 @@ export function LoadingScreen({
   );
 }
 
-const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: authColors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  logo: { width: 30, height: 30 },
-  brandText: {
-    fontSize: 18,
-    fontWeight: "500",
-    letterSpacing: -0.5,
-    color: authColors.text,
-  },
-});
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: c.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    brand: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    logo: { width: 30, height: 30 },
+    brandText: {
+      fontSize: 18,
+      fontWeight: "500",
+      letterSpacing: -0.5,
+      color: c.ink,
+    },
+  });

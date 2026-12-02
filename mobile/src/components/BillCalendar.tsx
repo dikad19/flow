@@ -32,7 +32,13 @@ import {
   occurrencesInMonth,
 } from "../lib/bills";
 import { digitsOnly, formatMoney, groupThousands } from "../lib/format";
-import { colors, space, withAlpha } from "../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
 import { BottomSheet } from "./BottomSheet";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -41,17 +47,15 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 const R = 6;
 const FIELD_H = 40;
 
-const INCOME = colors.positive;
-const EXPENSE = colors.error;
 const GAP = 6;
 const WEEKDAYS = ["S", "S", "R", "K", "J", "S", "M"]; // Senin - Minggu
-const WEEKEND = "#E5484D";
 
 const FREQUENCIES: { key: BillFrequency; label: string }[] = [
   { key: "MONTHLY", label: "Bulanan" },
   { key: "YEARLY", label: "Tahunan" },
 ];
 
+/** Warna brand (Spotify, Netflix, dst.) sengaja tetap, sama di light dan dark. */
 function billStyle(title: string): { icon: IconName; color: string } {
   const t = title.toLowerCase();
 
@@ -81,7 +85,8 @@ function billStyle(title: string): { icon: IconName; color: string } {
   if (/\bkost?\b|sewa|\brent\b|rumah/.test(t))
     return { icon: "home", color: "#B54708" };
   if (/cicil|loan|kredit|pinjam/.test(t))
-    return { icon: "credit-card", color: "#344054" };
+    // Dulu #344054: nyaris tak terlihat di atas surface gelap
+    return { icon: "credit-card", color: "#667085" };
 
   return { icon: "receipt-text", color: "#F79009" };
 }
@@ -118,6 +123,7 @@ function FlowStat({
   label: string;
   value: string;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.flowStat}>
       <View style={[s.flowIcon, { backgroundColor: withAlpha(tint, 0.12) }]}>
@@ -152,6 +158,9 @@ export function BillCalendar({
   canEdit: boolean;
   onChanged: () => void;
 }) {
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
+
   const year = month.getFullYear();
   const m = month.getMonth();
   const today = new Date();
@@ -326,7 +335,11 @@ export function BillCalendar({
         const allPaid =
           dayBills.length > 0 && dayBills.every((b) => isPaid(b, d));
         const anyLate = d < todayStart && dayBills.some((b) => !isPaid(b, d));
-        const ringColor = allPaid ? INCOME : anyLate ? EXPENSE : "transparent";
+        const ringColor = allPaid
+          ? c.positive
+          : anyLate
+            ? c.error
+            : "transparent";
 
         return (
           <Pressable
@@ -343,11 +356,9 @@ export function BillCalendar({
               <Text
                 style={[
                   s.dateText,
-                  isWeekend && { color: WEEKEND },
-                  isToday && !isSel && { color: colors.primary },
-                  isSel && {
-                    color: isWeekend ? WEEKEND : colors.primary,
-                  },
+                  isWeekend && { color: c.error },
+                  isToday && !isSel && { color: c.primary },
+                  isSel && { color: isWeekend ? c.error : c.primary },
                 ]}
               >
                 {d.getDate()}
@@ -374,7 +385,7 @@ export function BillCalendar({
                     <MaterialCommunityIcons
                       name="check"
                       size={9}
-                      color="#fff"
+                      color={c.onPrimary}
                     />
                   </View>
                 ) : null}
@@ -384,7 +395,7 @@ export function BillCalendar({
                 style={[
                   s.icon,
                   s.iconEmpty,
-                  isSel && { borderColor: colors.primary + "66" },
+                  isSel && { borderColor: withAlpha(c.primary, 0.4) },
                 ]}
               />
             )}
@@ -414,14 +425,17 @@ export function BillCalendar({
           </Text>
           <View style={s.subRow}>
             <Text style={[s.billSub, { flexShrink: 1 }]} numberOfLines={1}>
-              {dateLabel ? `${dateLabel} · ` : ""}
+              {dateLabel ? `${dateLabel} - ` : ""}
               {b.frequency === "MONTHLY" ? "Setiap bulan" : "Setiap tahun"}
             </Text>
             {paid ? (
               <Text
                 style={[
                   s.statusTag,
-                  { color: INCOME, backgroundColor: withAlpha(INCOME, 0.12) },
+                  {
+                    color: c.positive,
+                    backgroundColor: withAlpha(c.positive, 0.12),
+                  },
                 ]}
               >
                 Lunas
@@ -430,7 +444,10 @@ export function BillCalendar({
               <Text
                 style={[
                   s.statusTag,
-                  { color: EXPENSE, backgroundColor: withAlpha(EXPENSE, 0.1) },
+                  {
+                    color: c.error,
+                    backgroundColor: withAlpha(c.error, 0.1),
+                  },
                 ]}
               >
                 Terlambat
@@ -450,7 +467,7 @@ export function BillCalendar({
             <MaterialCommunityIcons
               name="dots-vertical"
               size={20}
-              color={colors.muted}
+              color={c.muted}
             />
           </Pressable>
         ) : null}
@@ -481,7 +498,7 @@ export function BillCalendar({
             accessibilityRole="button"
             accessibilityLabel="Tambah tagihan"
           >
-            <MaterialCommunityIcons name="plus" size={14} color="#fff" />
+            <MaterialCommunityIcons name="plus" size={14} color={c.onPrimary} />
           </Pressable>
         ) : null}
       </View>
@@ -500,9 +517,9 @@ export function BillCalendar({
                     style={[
                       s.weekday,
                       { width: cellW },
-                      weekend && { color: WEEKEND },
+                      weekend && { color: c.error },
                       active && s.weekdayActive,
-                      active && weekend && { color: WEEKEND },
+                      active && weekend && { color: c.error },
                     ]}
                   >
                     {w}
@@ -530,7 +547,8 @@ export function BillCalendar({
               })}
               onScroll={onScroll}
               scrollEventThrottle={16}
-              extraData={[bills, dayTotals, selected]}
+              // `s` ikut masuk supaya sel dirender ulang saat tema berganti
+              extraData={[bills, dayTotals, selected, s]}
             />
             <View style={s.pageDots}>
               {weeks.map((_, i) => (
@@ -560,14 +578,14 @@ export function BillCalendar({
               <View style={s.flowBox}>
                 <FlowStat
                   icon="arrow-up"
-                  tint={EXPENSE}
+                  tint={c.error}
                   label="Keluar"
                   value={formatMoney(selExpense, currency)}
                 />
                 <View style={s.flowLine} />
                 <FlowStat
                   icon="arrow-down"
-                  tint={INCOME}
+                  tint={c.positive}
                   label="Masuk"
                   value={formatMoney(selIncome, currency)}
                 />
@@ -626,9 +644,9 @@ export function BillCalendar({
                   <MaterialCommunityIcons
                     name="cash-check"
                     size={20}
-                    color={colors.primary}
+                    color={c.primary}
                   />
-                  <Text style={[s.menuText, { color: colors.primary }]}>
+                  <Text style={[s.menuText, { color: c.primary }]}>
                     Bayar tagihan
                   </Text>
                 </Pressable>
@@ -647,7 +665,7 @@ export function BillCalendar({
               <MaterialCommunityIcons
                 name="pencil-outline"
                 size={20}
-                color={colors.ink}
+                color={c.ink}
               />
               <Text style={s.menuText}>Ubah tagihan</Text>
             </Pressable>
@@ -664,9 +682,9 @@ export function BillCalendar({
               <MaterialCommunityIcons
                 name="trash-can-outline"
                 size={20}
-                color={EXPENSE}
+                color={c.error}
               />
-              <Text style={[s.menuText, { color: EXPENSE }]}>
+              <Text style={[s.menuText, { color: c.error }]}>
                 Hapus tagihan
               </Text>
             </Pressable>
@@ -743,6 +761,8 @@ function BillForm({
     walletId: string;
   }) => Promise<void>;
 }) {
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
   const { height } = useWindowDimensions();
   const existing = bill ? new Date(bill.startDate) : null;
 
@@ -773,8 +793,8 @@ function BillForm({
 
   const boxStyle = (key: FieldKey) => [
     s.fieldBox,
-    focus === key && { borderColor: colors.primary },
-    !!errors[key] && { borderColor: colors.error },
+    focus === key && { borderColor: c.primary },
+    !!errors[key] && { borderColor: c.error },
   ];
   const focusProps = (key: FieldKey) => ({
     onFocus: () => setFocus(key),
@@ -836,7 +856,7 @@ function BillForm({
               <MaterialCommunityIcons
                 name="alert-circle-outline"
                 size={16}
-                color={colors.error}
+                color={c.error}
               />
               <Text style={s.formErrorText}>{formError}</Text>
             </View>
@@ -854,7 +874,7 @@ function BillForm({
                   clearError("title");
                 }}
                 placeholder="Contoh: Listrik, Spotify, Wi-Fi"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={c.muted}
                 maxLength={40}
                 accessibilityLabel="Nama tagihan"
                 {...focusProps("title")}
@@ -878,7 +898,7 @@ function BillForm({
                   clearError("amount");
                 }}
                 placeholder="0"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={c.muted}
                 keyboardType="number-pad"
                 inputMode="numeric"
                 maxLength={18}
@@ -959,10 +979,10 @@ function BillForm({
                       <MaterialCommunityIcons
                         name="wallet-outline"
                         size={16}
-                        color={sel ? colors.primary : colors.muted}
+                        color={sel ? c.primary : c.muted}
                       />
                       <Text
-                        style={[s.chipText, sel && { color: colors.primary }]}
+                        style={[s.chipText, sel && { color: c.primary }]}
                         numberOfLines={1}
                       >
                         {w.name}
@@ -987,7 +1007,7 @@ function BillForm({
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[s.btnText, { color: colors.ink }]}>Batal</Text>
+              <Text style={[s.btnText, { color: c.ink }]}>Batal</Text>
             </Pressable>
             <Pressable
               onPress={submit}
@@ -1029,6 +1049,8 @@ function PayForm({
   onClose: () => void;
   onPay: (input: BillPayInput) => Promise<void>;
 }) {
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
   const [amountText, setAmountText] = useState(digitsOnly(String(bill.amount)));
   const [walletId, setWalletId] = useState(
     wallets.some((w) => w.id === bill.walletId)
@@ -1077,7 +1099,7 @@ function PayForm({
               <MaterialCommunityIcons
                 name="alert-circle-outline"
                 size={16}
-                color={colors.error}
+                color={c.error}
               />
               <Text style={s.formErrorText}>{error}</Text>
             </View>
@@ -1085,9 +1107,7 @@ function PayForm({
 
           <View style={s.field}>
             <Text style={s.fieldLabel}>Jumlah dibayar</Text>
-            <View
-              style={[s.fieldBox, focused && { borderColor: colors.primary }]}
-            >
+            <View style={[s.fieldBox, focused && { borderColor: c.primary }]}>
               <Text style={s.amountPrefix}>Rp</Text>
               <TextInput
                 style={[s.fieldInput, s.amountInput]}
@@ -1097,7 +1117,7 @@ function PayForm({
                   setError(undefined);
                 }}
                 placeholder="0"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={c.muted}
                 keyboardType="number-pad"
                 inputMode="numeric"
                 maxLength={18}
@@ -1115,7 +1135,7 @@ function PayForm({
                 <MaterialCommunityIcons
                   name="information-outline"
                   size={14}
-                  color={colors.primary}
+                  color={c.primary}
                 />
                 <Text style={s.earlyHintText}>
                   Dibayar lebih awal. Dicatat sebagai pengeluaran {todayLabel},
@@ -1142,10 +1162,10 @@ function PayForm({
                       <MaterialCommunityIcons
                         name="wallet-outline"
                         size={16}
-                        color={sel ? colors.primary : colors.muted}
+                        color={sel ? c.primary : c.muted}
                       />
                       <Text
-                        style={[s.chipText, sel && { color: colors.primary }]}
+                        style={[s.chipText, sel && { color: c.primary }]}
                         numberOfLines={1}
                       >
                         {w.name}
@@ -1169,7 +1189,7 @@ function PayForm({
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[s.btnText, { color: colors.ink }]}>Batal</Text>
+              <Text style={[s.btnText, { color: c.ink }]}>Batal</Text>
             </Pressable>
             <Pressable
               onPress={submit}
@@ -1190,359 +1210,361 @@ function PayForm({
   );
 }
 
-const s = StyleSheet.create({
-  head: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginBottom: 10,
-  },
-  title: { fontSize: 14, fontWeight: "500", color: colors.ink },
-  sub: { fontSize: 11, color: colors.muted, marginTop: 1 },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    head: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      marginBottom: 10,
+    },
+    title: { fontSize: 14, fontWeight: "500", color: c.ink },
+    sub: { fontSize: 11, color: c.muted, marginTop: 1 },
 
-  todayText: { fontSize: 12, fontWeight: "600", color: colors.primary },
-  addBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primary,
-    marginLeft: 2,
-  },
+    todayText: { fontSize: 12, fontWeight: "600", color: c.primary },
+    addBtn: {
+      width: 26,
+      height: 26,
+      borderRadius: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+      marginLeft: 2,
+    },
 
-  weekRow: {
-    flexDirection: "row",
-    marginBottom: 6,
-    paddingHorizontal: GAP / 2,
-  },
-  page: {
-    flexDirection: "row",
-    gap: GAP,
-    paddingHorizontal: GAP / 2,
-  },
+    weekRow: {
+      flexDirection: "row",
+      marginBottom: 6,
+      paddingHorizontal: GAP / 2,
+    },
+    page: {
+      flexDirection: "row",
+      gap: GAP,
+      paddingHorizontal: GAP / 2,
+    },
 
-  pageDots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 5,
-    marginTop: 20,
-    marginBottom: 15,
-  },
-  pageDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.line,
-  },
-  pageDotActive: { backgroundColor: colors.primary, width: 14 },
+    pageDots: {
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 5,
+      marginTop: 20,
+      marginBottom: 15,
+    },
+    pageDot: {
+      width: 5,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: c.line,
+    },
+    pageDotActive: { backgroundColor: c.primary, width: 14 },
 
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: R,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    gap: 10,
-  },
-  todayChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: R,
-    backgroundColor: colors.surface,
-  },
+    card: {
+      backgroundColor: c.surface,
+      borderRadius: R,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: c.line,
+      gap: 10,
+    },
+    todayChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: R,
+      backgroundColor: c.surface,
+    },
 
-  weekday: {
-    textAlign: "center",
-    fontSize: 14,
-    color: colors.muted,
-    fontWeight: "500",
-  },
-  weekdayActive: { color: colors.primary },
-  cell: {
-    height: 100,
-    borderRadius: 999,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 14,
-    paddingBottom: 12,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-  },
-  cellSel: {
-    backgroundColor: colors.primary + "1F",
-    borderColor: colors.primary,
-  },
-  earlyHint: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    padding: 8,
-    borderRadius: R,
-    backgroundColor: withAlpha(colors.primary, 0.08),
-  },
-  earlyHintText: { flex: 1, fontSize: 12, color: colors.primary },
-  dateText: { fontSize: 17, fontWeight: "500", color: colors.ink },
+    weekday: {
+      textAlign: "center",
+      fontSize: 14,
+      color: c.muted,
+      fontWeight: "500",
+    },
+    weekdayActive: { color: c.primary },
+    cell: {
+      height: 100,
+      borderRadius: 999,
+      backgroundColor: c.surface,
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingTop: 14,
+      paddingBottom: 12,
+      borderWidth: 1.5,
+      borderColor: c.line,
+    },
+    cellSel: {
+      backgroundColor: withAlpha(c.primary, 0.12),
+      borderColor: c.primary,
+    },
+    earlyHint: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      padding: 8,
+      borderRadius: R,
+      backgroundColor: c.primarySoft,
+    },
+    earlyHintText: { flex: 1, fontSize: 12, color: c.primary },
+    dateText: { fontSize: 17, fontWeight: "500", color: c.ink },
 
-  icon: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconEmpty: {
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: colors.line,
-  },
-  badge: {
-    position: "absolute",
-    top: -7,
-    right: -9,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 3,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primary,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
-  },
-  badgeText: { fontSize: 8, color: "#fff" },
-  dateWrap: { alignItems: "center", gap: 3 },
-  todayDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.primary,
-  },
+    icon: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    iconEmpty: {
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: c.line,
+    },
+    badge: {
+      position: "absolute",
+      top: -7,
+      right: -9,
+      minWidth: 16,
+      height: 16,
+      borderRadius: 8,
+      paddingHorizontal: 3,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+      borderWidth: 1.5,
+      borderColor: c.surface,
+    },
+    badgeText: { fontSize: 8, color: c.onPrimary },
+    dateWrap: { alignItems: "center", gap: 3 },
+    todayDot: {
+      width: 5,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: c.primary,
+    },
 
-  /* detail hari / minggu */
-  detail: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-    paddingTop: 14,
-    gap: 10,
-  },
-  detailDate: { fontSize: 13, fontWeight: "500", color: colors.ink },
-  empty: { fontSize: 13, color: colors.muted },
+    /* detail hari / minggu */
+    detail: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+      paddingTop: 14,
+      gap: 10,
+    },
+    detailDate: { fontSize: 13, fontWeight: "500", color: c.ink },
+    empty: { fontSize: 13, color: c.muted },
 
-  flowBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  flowStat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  flowIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  flowLabel: { fontSize: 11, color: colors.muted },
-  flowValue: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  flowLine: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: "stretch",
-    marginHorizontal: 10,
-    backgroundColor: colors.line,
-  },
+    flowBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    flowStat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+    flowIcon: {
+      width: 24,
+      height: 24,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    flowLabel: { fontSize: 11, color: c.muted },
+    flowValue: { fontSize: 13, fontWeight: "600", color: c.ink },
+    flowLine: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      marginHorizontal: 10,
+      backgroundColor: c.line,
+    },
 
-  billRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 10,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  billIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  billTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  billSub: { fontSize: 12, color: colors.muted },
-  subRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  statusTag: {
-    fontSize: 10,
-    fontWeight: "600",
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: R - 2,
-    overflow: "hidden",
-  },
-  payHint: { fontSize: 12, color: colors.muted },
-  billAmount: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  moreBtn: {
-    width: 28,
-    height: 28,
-    marginRight: -6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+    billRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    billIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    billTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
+    billSub: { fontSize: 12, color: c.muted },
+    subRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    statusTag: {
+      fontSize: 10,
+      fontWeight: "600",
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: R - 2,
+      overflow: "hidden",
+    },
+    payHint: { fontSize: 12, color: c.muted },
+    billAmount: { fontSize: 13, fontWeight: "600", color: c.ink },
+    moreBtn: {
+      width: 28,
+      height: 28,
+      marginRight: -6,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  /* menu aksi tagihan */
-  menuList: {
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  menuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    height: 48,
-    paddingHorizontal: space.md,
-  },
-  menuText: { fontSize: 14, fontWeight: "500", color: colors.ink },
-  menuDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.line,
-  },
-  iconRing: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkBadge: {
-    position: "absolute",
-    bottom: -4,
-    right: -4,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: INCOME,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
-  },
+    /* menu aksi tagihan */
+    menuList: {
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+    menuItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      height: 48,
+      paddingHorizontal: space.md,
+    },
+    menuText: { fontSize: 14, fontWeight: "500", color: c.ink },
+    menuDivider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: c.line,
+    },
+    iconRing: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      borderWidth: 2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    checkBadge: {
+      position: "absolute",
+      bottom: -4,
+      right: -4,
+      width: 14,
+      height: 14,
+      borderRadius: 7,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.positive,
+      borderWidth: 1.5,
+      borderColor: c.surface,
+    },
 
-  /* form bottom sheet */
-  form: { gap: space.md },
-  field: { gap: 6 },
-  twoCol: {
-    flexDirection: "row",
-    gap: space.md,
-    alignItems: "flex-start",
-  },
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  fieldBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    height: FIELD_H,
-    paddingHorizontal: space.md,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  fieldInput: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 14,
-    color: colors.ink,
-    paddingVertical: 0,
-    // Matikan outline hitam bawaan browser (border fokus sudah diatur fieldBox)
-    ...(Platform.OS === "web"
-      ? ({ outlineStyle: "none", outlineWidth: 0 } as any)
-      : null),
-  },
-  fieldError: { fontSize: 12, color: colors.error },
-  amountPrefix: { fontSize: 16, fontWeight: "500", color: colors.muted },
-  amountInput: { fontSize: 18, fontWeight: "600" },
+    /* form bottom sheet */
+    form: { gap: space.md },
+    field: { gap: 6 },
+    twoCol: {
+      flexDirection: "row",
+      gap: space.md,
+      alignItems: "flex-start",
+    },
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+    fieldBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      height: FIELD_H,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+    fieldInput: {
+      flex: 1,
+      minWidth: 0,
+      fontSize: 14,
+      color: c.ink,
+      paddingVertical: 0,
+      // Matikan outline hitam bawaan browser (border fokus sudah diatur fieldBox)
+      ...(Platform.OS === "web"
+        ? ({ outlineStyle: "none", outlineWidth: 0 } as any)
+        : null),
+    },
+    fieldError: { fontSize: 12, color: c.error },
+    amountPrefix: { fontSize: 16, fontWeight: "500", color: c.muted },
+    amountInput: { fontSize: 18, fontWeight: "600" },
 
-  segment: {
-    flexDirection: "row",
-    gap: 2,
-    padding: 3,
-    height: FIELD_H,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  segItem: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: R - 2,
-  },
-  segItemActive: { backgroundColor: colors.primary },
-  segText: { fontSize: 13, fontWeight: "500", color: colors.muted },
-  segTextActive: { color: "#FFFFFF", fontWeight: "600" },
+    segment: {
+      flexDirection: "row",
+      gap: 2,
+      padding: 3,
+      height: FIELD_H,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    segItem: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: R - 2,
+    },
+    segItemActive: { backgroundColor: c.primary },
+    segText: { fontSize: 13, fontWeight: "500", color: c.muted },
+    segTextActive: { color: c.onPrimary, fontWeight: "600" },
 
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    maxWidth: "100%",
-    minHeight: 34,
-    paddingHorizontal: 12,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  chipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.paper,
-  },
-  chipText: {
-    flexShrink: 1,
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.ink,
-  },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+    chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "100%",
+      minHeight: 34,
+      paddingHorizontal: 12,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    chipActive: {
+      borderColor: c.primary,
+      backgroundColor: c.paper,
+    },
+    chipText: {
+      flexShrink: 1,
+      fontSize: 13,
+      fontWeight: "500",
+      color: c.ink,
+    },
 
-  formError: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    padding: 10,
-    borderRadius: R,
-    backgroundColor: withAlpha(colors.error, 0.08),
-  },
-  formErrorText: { flex: 1, fontSize: 12, color: colors.error },
+    formError: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      padding: 10,
+      borderRadius: R,
+      backgroundColor: withAlpha(c.error, 0.08),
+    },
+    formErrorText: { flex: 1, fontSize: 12, color: c.error },
 
-  formFooter: {
-    marginTop: space.md,
-    paddingTop: space.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  formActions: { flexDirection: "row", gap: 10 },
-  btn: {
-    flex: 1,
-    height: FIELD_H,
-    borderRadius: R,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-  },
-  btnGhost: {
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  btnPrimary: { backgroundColor: colors.primary },
-  btnText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
-});
+    formFooter: {
+      marginTop: space.md,
+      paddingTop: space.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+    },
+    formActions: { flexDirection: "row", gap: 10 },
+    btn: {
+      flex: 1,
+      height: FIELD_H,
+      borderRadius: R,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: space.md,
+    },
+    btnGhost: {
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    btnPrimary: { backgroundColor: c.primary },
+    btnText: { fontSize: 14, fontWeight: "500", color: c.onPrimary },
+  });

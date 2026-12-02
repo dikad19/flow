@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { authColors } from "./authTheme";
-import { colors, space } from "../lib/theme";
+import { useThemedStyles, type Colors } from "../lib/theme";
+
 // Sama dengan /wallets/new
 const R = 6;
 const PAD = 3;
@@ -23,6 +23,7 @@ export function AuthTabs<T extends string>({
   compact,
   flat,
 }: Props<T>) {
+  const styles = useThemedStyles(createStyles);
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
   const placed = useRef(false);
@@ -91,35 +92,37 @@ export function AuthTabs<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: "row",
-    padding: PAD,
-    borderRadius: R,
-    borderWidth: BORDER,
-    borderColor: authColors.border,
-    backgroundColor: authColors.surface,
-  },
-  indicator: {
-    position: "absolute",
-    top: PAD,
-    bottom: PAD,
-    left: PAD,
-    borderRadius: R - 2,
-    backgroundColor: authColors.primary,
-  },
-  trackFlat: {
-    borderColor: "transparent",
-    backgroundColor: colors.paper,
-  },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-  },
-  tabCompact: { paddingVertical: 6 },
-  label: { fontSize: 13, fontWeight: "500", color: authColors.muted },
-  labelCompact: { fontSize: 12 },
-  labelActive: { color: "#FFFFFF", fontWeight: "600" },
-});
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    track: {
+      flexDirection: "row",
+      padding: PAD,
+      borderRadius: R,
+      borderWidth: BORDER,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    indicator: {
+      position: "absolute",
+      top: PAD,
+      bottom: PAD,
+      left: PAD,
+      borderRadius: R - 2,
+      backgroundColor: c.primary,
+    },
+    trackFlat: {
+      borderColor: "transparent",
+      backgroundColor: c.paper,
+    },
+    tab: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 8,
+    },
+    tabCompact: { paddingVertical: 6 },
+    label: { fontSize: 13, fontWeight: "500", color: c.muted },
+    labelCompact: { fontSize: 12 },
+    labelActive: { color: c.onPrimary, fontWeight: "600" },
+  });

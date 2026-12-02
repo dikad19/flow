@@ -27,7 +27,7 @@ import {
   HeroSummarySkeleton,
 } from "../../../components/HeroCard";
 import { InsightCard } from "../../../components/InsightCard";
-import { Divider, TxRow, HeroTopBar } from "../../../components/FinanceUI";
+import { TxRow, HeroTopBar } from "../../../components/FinanceUI";
 import { Screen } from "../../../components/SpaceUI";
 import { SectionHeader } from "../../../components/SectionHeader";
 import { InlineState } from "../../../components/InlineState";
@@ -47,16 +47,20 @@ import { FadeIn } from "../../../components/FadeIn";
 import { DashboardSkeleton } from "../../../components/Skeleton";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole, invitationsApi } from "../../../lib/spaces";
-import { colors } from "../../../lib/theme";
+import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
+import { useLayout } from "../../../lib/layout";
 import { useLoad } from "../../../lib/useLoad";
 import { MonthPicker } from "../../../components/MonthPicker";
 import { BillCalendar, type DayTotals } from "../../../components/BillCalendar";
 import { billsApi } from "../../../lib/bills";
+import { useAutoRefresh } from "../../../lib/useAutoRefresh";
 
-// Sama dengan /wallets/new
+const RECENT_LIMIT = 5;
 const R = 6;
 
 export default function DashboardScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { padH } = useLayout();
   const {
     active,
     loading: spacesLoading,
@@ -175,7 +179,6 @@ export default function DashboardScreen() {
       color: CHART.palette[5],
     });
 
-  // Selalu menunjuk ke fungsi reload terbaru, supaya useFocusEffect tidak basi
   const refetchAll = useRef<() => void>(() => {});
   refetchAll.current = () => {
     refresh();
@@ -185,7 +188,12 @@ export default function DashboardScreen() {
     progress.reload();
     quests.reload();
   };
-
+  useAutoRefresh(() => {
+    if (offset === 0) {
+      refetchAll.current();
+      invites.reload();
+    }
+  }, 30_000);
   const firstFocus = useRef(true);
 
   useFocusEffect(
@@ -201,7 +209,7 @@ export default function DashboardScreen() {
     <View style={{ flex: 1 }}>
       <Screen
         edges={[]}
-        padH={15}
+        padH={padH}
         onRefresh={() => {
           monthly.reload();
           daily.reload();
@@ -317,8 +325,11 @@ export default function DashboardScreen() {
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    style={styles.walletScroll}
-                    contentContainerStyle={styles.walletRow}
+                    style={{ marginHorizontal: -padH }}
+                    contentContainerStyle={[
+                      styles.walletRow,
+                      { paddingHorizontal: padH },
+                    ]}
                   >
                     {data.wallets.map((w) => (
                       <WalletCard
@@ -368,10 +379,9 @@ export default function DashboardScreen() {
                     }
                   />
                 ) : (
-                  <View style={styles.card}>
-                    {data.recent.map((tx, i) => (
-                      <View key={tx.id}>
-                        {i > 0 ? <Divider /> : null}
+                  <View style={styles.txList}>
+                    {data.recent.slice(0, RECENT_LIMIT).map((tx) => (
+                      <View key={tx.id} style={styles.txCard}>
                         <TxRow
                           tx={tx}
                           currency={currency}
@@ -397,6 +407,9 @@ export default function DashboardScreen() {
         <HeroTopBar
           notificationCount={pending}
           onNotifications={() => router.push("/invitations")}
+          level={progress.data?.level}
+          levelName={progress.data?.levelName}
+          onLevelPress={() => router.push("/progress")}
         />
       </StickyTopBar>
     </View>
@@ -412,6 +425,8 @@ function WalletCard({
   currency: string;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const negative = wallet.balance < 0;
   return (
     <Pressable
@@ -441,6 +456,8 @@ function WalletCard({
 }
 
 function AddWalletCard({ onPress }: { onPress: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -456,53 +473,54 @@ function AddWalletCard({ onPress }: { onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: 10 },
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: 10 },
 
-  walletScroll: { marginHorizontal: -10 },
-  walletRow: { gap: 8, paddingHorizontal: 15 },
-  walletCard: {
-    width: 155,
-    padding: 12,
-    gap: 10,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  walletTexts: { gap: 1 },
-  walletName: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  walletType: { fontSize: 11, color: colors.muted },
-  walletBalance: { fontSize: 15, fontWeight: "700", color: colors.ink },
+    walletRow: { gap: 8 },
+    walletCard: {
+      width: 155,
+      padding: 12,
+      gap: 10,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    walletTexts: { gap: 1 },
+    walletName: { fontSize: 13, fontWeight: "600", color: c.ink },
+    walletType: { fontSize: 11, color: c.muted },
+    walletBalance: { fontSize: 15, fontWeight: "700", color: c.ink },
 
-  addCard: {
-    width: 155,
-    padding: 12,
-    gap: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: R,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  addIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primarySoft,
-  },
-  addText: { fontSize: 12, fontWeight: "500", color: colors.primary },
+    addCard: {
+      width: 155,
+      padding: 12,
+      gap: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: R,
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    addIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    addText: { fontSize: 12, fontWeight: "500", color: c.primary },
 
-  card: {
-    paddingHorizontal: 14,
-    paddingVertical: 2,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-});
+    txList: { gap: 6 },
+    txCard: {
+      paddingHorizontal: 14,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+  });

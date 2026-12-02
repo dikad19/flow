@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, space } from "../lib/theme";
-
+import { useLayout } from "../lib/layout";
 const SCREEN_H = Dimensions.get("window").height;
 const DISMISS_DISTANCE = 90;
 const DISMISS_VELOCITY = 0.9;
@@ -79,7 +79,7 @@ export function BottomSheet({
       useNativeDriver: true,
       bounciness: 6,
     }).start();
-
+  const { isTablet } = useLayout();
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -109,9 +109,12 @@ export function BottomSheet({
       <View style={styles.root}>
         <Animated.View
           style={[
-            StyleSheet.absoluteFill,
-            styles.backdrop,
-            { opacity: backdropOpacity },
+            styles.sheet,
+            isTablet && styles.sheetTablet,
+            {
+              paddingBottom: space.lg + insets.bottom,
+              transform: [{ translateY }],
+            },
           ]}
         >
           <Pressable
@@ -174,6 +177,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     gap: space.sm,
   },
+  sheetTablet: {
+    maxWidth: 640,
+    marginBottom: 16,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
   dragArea: {
     alignItems: "center",
     paddingTop: space.md,
@@ -185,15 +194,20 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: colors.line,
   },
-  header: { flexDirection: "row", alignItems: "center", gap: space.md },
-  title: { fontSize: 15, fontWeight: "500", color: colors.ink },
+  header: {
+    marginBottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+  },
+  title: { fontSize: 14, fontWeight: "500", color: colors.ink },
   subtitle: { fontSize: 13, color: colors.muted, marginTop: 2 },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     borderRadius: 16,
+    marginRight: -7,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.paper,
   },
 });

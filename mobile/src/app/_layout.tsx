@@ -20,6 +20,8 @@ import { useBootstrap } from "../hooks/useAppBootstrap";
 import { useTranslation } from "react-i18next";
 import { initI18n } from "../i18n";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { useColors } from "../lib/theme";
+import { loadThemeMode, useResolvedScheme } from "../lib/themeMode";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,6 +29,7 @@ const AUTH_ROUTES = ["login", "register", "forgot-password"];
 
 function RootNavigator() {
   const { t } = useTranslation();
+  const colors = useColors();
   const { user, loading, locked, unlock, logout } = useAuth();
   const { ready, progress, label } = useBootstrap(user, loading);
   const [finished, setFinished] = useState(false);
@@ -107,8 +110,13 @@ function RootNavigator() {
     ]);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false }}>
+    <View style={{ flex: 1, backgroundColor: colors.paper }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.paper },
+        }}
+      >
         {/* sama seperti sebelumnya */}
       </Stack>
 
@@ -122,18 +130,19 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  const [i18nReady, setI18nReady] = useState(false);
+  const [ready, setReady] = useState(false);
+  const scheme = useResolvedScheme();
 
   useEffect(() => {
-    initI18n().finally(() => setI18nReady(true));
+    Promise.all([initI18n(), loadThemeMode()]).finally(() => setReady(true));
   }, []);
 
-  if (!i18nReady) return null;
+  if (!ready) return null;
 
   return (
     <KeyboardProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <RootNavigator />
       </AuthProvider>
     </KeyboardProvider>

@@ -1,7 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { formatMoney } from "../lib/format";
-import { colors, withAlpha } from "../lib/theme";
+import {
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
 import { Pulse } from "./Pulse";
 
 // Sama dengan /wallets/new
@@ -17,6 +22,9 @@ export function MonthSummary({
   data?: Data | null;
   loading?: boolean;
 }) {
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
+
   if (!data) {
     if (!loading) return null;
     return (
@@ -37,8 +45,7 @@ export function MonthSummary({
 
   const { income, expense, net, currency } = data;
   const sign = net > 0 ? "+" : net < 0 ? "-" : "";
-  const netColor =
-    net > 0 ? colors.positive : net < 0 ? colors.error : colors.ink;
+  const netColor = net > 0 ? c.positive : net < 0 ? c.error : c.ink;
 
   return (
     <View style={s.card}>
@@ -57,14 +64,14 @@ export function MonthSummary({
       <View style={s.stats}>
         <Stat
           icon="arrow-down"
-          tint={colors.positive}
+          tint={c.positive}
           label="Pemasukan"
           value={formatMoney(income, currency)}
         />
         <View style={s.vline} />
         <Stat
           icon="arrow-up"
-          tint={colors.error}
+          tint={c.error}
           label="Pengeluaran"
           value={formatMoney(expense, currency)}
         />
@@ -84,6 +91,7 @@ function Stat({
   label: string;
   value: string;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.stat}>
       <View style={[s.statIcon, { backgroundColor: withAlpha(tint, 0.1) }]}>
@@ -99,49 +107,51 @@ function Stat({
   );
 }
 
-const s = StyleSheet.create({
-  card: {
-    padding: 14,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  label: { fontSize: 12, color: colors.muted },
-  net: {
-    marginTop: 2,
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginVertical: 12,
-    backgroundColor: colors.line,
-  },
-  stats: { flexDirection: "row", alignItems: "center" },
-  vline: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: "stretch",
-    marginHorizontal: 12,
-    backgroundColor: colors.line,
-  },
-  stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  statIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  statTexts: { flex: 1 },
-  statLabel: { fontSize: 11, color: colors.muted },
-  statValue: {
-    marginTop: 1,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  bar: { borderRadius: R - 2, backgroundColor: colors.track },
-});
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    card: {
+      padding: 14,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    label: { fontSize: 12, color: c.muted },
+    net: {
+      marginTop: 2,
+      fontSize: 22,
+      lineHeight: 28,
+      fontWeight: "700",
+      letterSpacing: -0.3,
+    },
+    divider: {
+      height: StyleSheet.hairlineWidth,
+      marginVertical: 12,
+      backgroundColor: c.line,
+    },
+    stats: { flexDirection: "row", alignItems: "center" },
+    vline: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      marginHorizontal: 12,
+      backgroundColor: c.line,
+    },
+    stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+    statIcon: {
+      width: 28,
+      height: 28,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    statTexts: { flex: 1 },
+    statLabel: { fontSize: 11, color: c.muted },
+    statValue: {
+      marginTop: 1,
+      fontSize: 13,
+      fontWeight: "600",
+      color: c.ink,
+    },
+    bar: { borderRadius: R - 2, backgroundColor: c.track },
+  });

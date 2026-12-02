@@ -25,7 +25,12 @@ import { financeApi, Tx, TxType } from "../../../lib/finance";
 import { dayKey, dayLabel, formatMoney, monthRange } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors, space } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 
 const R = 6;
@@ -49,6 +54,8 @@ function FilterBar({
   value: Filter;
   onChange: (f: Filter) => void;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View
       style={styles.filterBar}
@@ -73,7 +80,7 @@ function FilterBar({
             <Ionicons
               name={f.icon}
               size={14}
-              color={selected ? "#FFFFFF" : colors.muted}
+              color={selected ? c.onPrimary : c.muted}
             />
             <Text
               style={[styles.filterLabel, selected && styles.filterLabelActive]}
@@ -89,6 +96,8 @@ function FilterBar({
 }
 
 function AddButton({ onPress }: { onPress: () => void }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -97,7 +106,7 @@ function AddButton({ onPress }: { onPress: () => void }) {
       hitSlop={6}
       style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="add" size={18} color="#FFFFFF" />
+      <Ionicons name="add" size={18} color={c.onPrimary} />
     </Pressable>
   );
 }
@@ -109,19 +118,24 @@ function RetryButton({
   title: string;
   onPress: () => void;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="refresh-outline" size={16} color={colors.ink} />
+      <Ionicons name="refresh-outline" size={16} color={c.ink} />
       <Text style={styles.retryText}>{title}</Text>
     </Pressable>
   );
 }
 
 export default function TransactionsScreen() {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+
   const { active } = useSpaces();
   const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState<Filter>("ALL");
@@ -300,7 +314,7 @@ export default function TransactionsScreen() {
                       <Text
                         style={[
                           styles.dayTotal,
-                          g.net > 0 && { color: colors.primary },
+                          g.net > 0 && { color: c.primary },
                         ]}
                       >
                         {sign}
@@ -331,7 +345,7 @@ export default function TransactionsScreen() {
 
             {loadingMore ? (
               <View style={styles.footer}>
-                <ActivityIndicator color={colors.primary} />
+                <ActivityIndicator color={c.primary} />
               </View>
             ) : moreError ? (
               <RetryButton title="Gagal memuat. Coba lagi" onPress={loadMore} />
@@ -347,108 +361,110 @@ export default function TransactionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm + 2,
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-  },
-  title: {
-    fontSize: 16,
-    lineHeight: 28,
-    fontWeight: "500",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  addBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  list: { gap: space.md },
-  filterBar: {
-    flexDirection: "row",
-    gap: 2,
-    padding: 4,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  txList: { gap: 6 },
-  txCard: {
-    paddingHorizontal: space.md,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  filterItem: {
-    flex: 1,
-    minHeight: BTN_H - 0,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingHorizontal: 4,
-    borderRadius: R - 2,
-  },
-  filterItemActive: { backgroundColor: colors.primary },
-  filterLabel: { fontSize: 12, fontWeight: "500", color: colors.muted },
-  filterLabelActive: { color: "#FFFFFF", fontWeight: "600" },
-  group: { gap: space.sm },
-  groupHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-    paddingHorizontal: 2,
-  },
-  dayWrap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  day: { flexShrink: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
-  dayTotal: { fontSize: 12, fontWeight: "600", color: colors.muted },
-  card: {
-    paddingHorizontal: space.md,
-    paddingVertical: 2,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: space.md,
-  },
-  endText: { fontSize: 12, color: colors.muted },
-  retryBtn: {
-    minHeight: RETRY_H,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    paddingHorizontal: space.md,
-  },
-  retryText: { fontSize: 13, fontWeight: "500", color: colors.ink },
-});
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm + 2,
+    },
+    headerActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+    },
+    title: {
+      fontSize: 16,
+      lineHeight: 28,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    addBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 4,
+      backgroundColor: c.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    list: { gap: space.md },
+    filterBar: {
+      flexDirection: "row",
+      gap: 2,
+      padding: 4,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    txList: { gap: 6 },
+    txCard: {
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+    filterItem: {
+      flex: 1,
+      minHeight: BTN_H - 0,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      paddingHorizontal: 4,
+      borderRadius: R - 2,
+    },
+    filterItemActive: { backgroundColor: c.primary },
+    filterLabel: { fontSize: 12, fontWeight: "500", color: c.muted },
+    filterLabelActive: { color: c.onPrimary, fontWeight: "600" },
+    group: { gap: space.sm },
+    groupHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm,
+      paddingHorizontal: 2,
+    },
+    dayWrap: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    day: { flexShrink: 1, fontSize: 14, fontWeight: "600", color: c.ink },
+    dayTotal: { fontSize: 12, fontWeight: "600", color: c.muted },
+    card: {
+      paddingHorizontal: space.md,
+      paddingVertical: 2,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    footer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: space.md,
+    },
+    endText: { fontSize: 12, color: c.muted },
+    retryBtn: {
+      minHeight: RETRY_H,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      paddingHorizontal: space.md,
+    },
+    retryText: { fontSize: 13, fontWeight: "500", color: c.ink },
+  });

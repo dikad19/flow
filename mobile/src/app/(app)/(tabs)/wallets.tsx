@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { WalletGlyph } from "../../../components/CategoryGlyph";
-import { Divider, SpaceSwitcher } from "../../../components/FinanceUI";
+import { SpaceSwitcher } from "../../../components/FinanceUI";
 import { InlineState } from "../../../components/InlineState";
 import {
   confirmAction,
@@ -22,16 +22,21 @@ import { financeApi, WALLET_TYPE_LABEL } from "../../../lib/finance";
 import { formatMoney } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors, space } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
 
-// Sama dengan layar Transaksi dan /wallets/new
 const R = 4;
 const BTN_H = 28;
 
-/* ---------- Tombol tambah (sama dengan layar Transaksi) ---------- */
 function AddButton({ onPress }: { onPress: () => void }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -40,12 +45,11 @@ function AddButton({ onPress }: { onPress: () => void }) {
       hitSlop={6}
       style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="add" size={18} color="#FFFFFF" />
+      <Ionicons name="add" size={18} color={c.onPrimary} />
     </Pressable>
   );
 }
 
-/* ---------- Satu kolom ringkasan ---------- */
 function Stat({
   label,
   value,
@@ -57,6 +61,7 @@ function Stat({
   sub: string;
   tone?: string;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel} numberOfLines={1}>
@@ -77,6 +82,8 @@ function Stat({
 }
 
 export default function WalletsScreen() {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
   const { user } = useAuth();
   const spaceId = active?.id ?? null;
@@ -159,13 +166,12 @@ export default function WalletsScreen() {
         />
       ) : (
         <>
-          {/* Ringkasan 3 kolom */}
           <View style={styles.summary}>
             <Stat
               label="Total saldo"
               value={formatMoney(total)}
-              sub={`${counted.length} dompet dihitung`}
-              tone={total < 0 ? colors.error : undefined}
+              sub={`Dari total ${counted.length} dompet`}
+              tone={total < 0 ? c.error : undefined}
             />
             <View style={styles.statLine} />
             <Stat
@@ -174,7 +180,7 @@ export default function WalletsScreen() {
               sub={
                 wallets.length > counted.length
                   ? `${wallets.length - counted.length} di luar total`
-                  : "Semua dihitung"
+                  : "Total"
               }
             />
             <View style={styles.statLine} />
@@ -185,7 +191,6 @@ export default function WalletsScreen() {
             />
           </View>
 
-          {/* Daftar dompet: satu kartu per dompet */}
           <View style={styles.stack}>
             {wallets.map((w) => {
               const canManage =
@@ -199,8 +204,19 @@ export default function WalletsScreen() {
               const negative = w.balance < 0;
 
               return (
-                <View key={w.id} style={styles.wCard}>
-                  {/* Atas: ikon, nama, aksi */}
+                <Pressable
+                  key={w.id}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/wallets/[walletId]",
+                      params: { walletId: w.id },
+                    })
+                  }
+                  style={({ pressed }) => [
+                    styles.wCard,
+                    pressed && { opacity: 0.85 },
+                  ]}
+                >
                   <View style={styles.wTop}>
                     <WalletGlyph type={w.type} size={44} />
                     <View style={styles.body}>
@@ -228,29 +244,22 @@ export default function WalletsScreen() {
                         ]}
                       >
                         {isArchiving ? (
-                          <ActivityIndicator
-                            size="small"
-                            color={colors.muted}
-                          />
+                          <ActivityIndicator size="small" color={c.muted} />
                         ) : (
                           <Ionicons
                             name="archive-outline"
                             size={18}
-                            color={colors.muted}
+                            color={c.muted}
                           />
                         )}
                       </Pressable>
                     ) : null}
                   </View>
 
-                  {/* Saldo */}
                   <View>
                     <Text style={styles.balanceLabel}>Saldo</Text>
                     <Text
-                      style={[
-                        styles.balance,
-                        negative && { color: colors.error },
-                      ]}
+                      style={[styles.balance, negative && { color: c.error }]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                     >
@@ -258,7 +267,6 @@ export default function WalletsScreen() {
                     </Text>
                   </View>
 
-                  {/* Porsi dari total */}
                   {w.includeInTotal && !negative ? (
                     <View style={styles.shareRow}>
                       <View style={styles.track}>
@@ -271,7 +279,7 @@ export default function WalletsScreen() {
                       </Text>
                     </View>
                   ) : null}
-                </View>
+                </Pressable>
               );
             })}
           </View>
@@ -281,143 +289,110 @@ export default function WalletsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  /* daftar dompet */
-  stack: { gap: space.sm + 4 },
-  wCard: {
-    padding: space.md,
-    gap: space.md,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  wTop: { flexDirection: "row", alignItems: "center", gap: space.md - 2 },
-  body: { flex: 1, gap: 2, minWidth: 0 },
-  name: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  meta: { fontSize: 12, color: colors.muted },
-  tag: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: colors.muted,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: R - 2,
-    overflow: "hidden",
-    backgroundColor: colors.paper,
-  },
-  iconBtn: {
-    width: 28,
-    height: 28,
-    marginRight: -6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  balanceLabel: { fontSize: 11, color: colors.muted },
-  balance: {
-    fontSize: 17,
-    lineHeight: 30,
-    fontWeight: "600",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  shareRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  track: {
-    flex: 1,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.track,
-    overflow: "hidden",
-  },
-  fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  shareText: { fontSize: 11, color: colors.muted },
-  /* header */
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm + 2,
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-  },
-  title: {
-    fontSize: 16,
-    lineHeight: 28,
-    fontWeight: "500",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  addBtn: {
-    width: BTN_H,
-    height: BTN_H,
-    borderRadius: R,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    stack: { gap: space.sm + 4 },
+    wCard: {
+      padding: space.md,
+      gap: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    wTop: { flexDirection: "row", alignItems: "center", gap: space.md - 2 },
+    body: { flex: 1, gap: 2, minWidth: 0 },
+    name: { fontSize: 15, fontWeight: "600", color: c.ink },
+    meta: { fontSize: 12, color: c.muted },
+    tag: {
+      fontSize: 10,
+      fontWeight: "600",
+      color: c.muted,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: R - 2,
+      overflow: "hidden",
+      backgroundColor: c.paper,
+    },
+    iconBtn: {
+      width: 28,
+      height: 28,
+      marginRight: -6,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    balanceLabel: { fontSize: 11, color: c.muted },
+    balance: {
+      fontSize: 17,
+      lineHeight: 30,
+      fontWeight: "600",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    shareRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+    track: {
+      flex: 1,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: c.track,
+      overflow: "hidden",
+    },
+    fill: { height: 6, borderRadius: 3, backgroundColor: c.primary },
+    shareText: { fontSize: 11, color: c.muted },
 
-  /* ringkasan */
-  summary: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: space.md,
-    paddingHorizontal: space.sm,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  stat: {
-    flex: 1,
-    alignItems: "center",
-    marginBottom: -4,
-    gap: 2,
-    paddingHorizontal: 4,
-  },
-  statLabel: { fontSize: 11, color: colors.muted },
-  statValue: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  statSub: { fontSize: 11, color: colors.muted, marginBottom: 10 },
-  statLine: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: "stretch",
-    backgroundColor: colors.line,
-  },
+    /* header */
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm + 2,
+    },
+    headerActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+    },
+    title: {
+      fontSize: 16,
+      lineHeight: 28,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    addBtn: {
+      width: BTN_H,
+      height: BTN_H,
+      borderRadius: R,
+      backgroundColor: c.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  /* grup */
-  group: { gap: space.sm },
-  groupHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-    paddingHorizontal: 2,
-  },
-  groupTitleWrap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  groupTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  groupTotal: { fontSize: 12, fontWeight: "600", color: colors.muted },
-  card: {
-    paddingHorizontal: space.md,
-    paddingVertical: 2,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-
-  /* baris dompet */
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md - 2,
-    paddingVertical: 12,
-  },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-});
+    /* ringkasan */
+    summary: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: space.md,
+      paddingHorizontal: space.sm,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    stat: {
+      flex: 1,
+      alignItems: "center",
+      marginBottom: -4,
+      gap: 2,
+      paddingHorizontal: 4,
+    },
+    statLabel: { fontSize: 11, color: c.muted },
+    statValue: { fontSize: 14, fontWeight: "700", color: c.ink },
+    statSub: { fontSize: 11, color: c.muted, marginBottom: 10 },
+    statLine: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      backgroundColor: c.line,
+    },
+  });
