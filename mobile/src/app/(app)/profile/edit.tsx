@@ -2,9 +2,14 @@ import { useState } from "react";
 import { AvatarChooser } from "../../../components/AvatarChooser";
 import { FormScreen } from "../../../components/FormScreen";
 import { InputField, SaveButton } from "../../../components/FormKit";
+import { GenderPicker } from "../../../components/GenderPicker";
 import { confirmAction, goBack } from "../../../components/SpaceUI";
 import { FormError } from "../../../components/TextField";
-import { AVATAR_KEYS } from "../../../lib/avatars";
+import {
+  AVATARS_BY_GENDER,
+  defaultAvatarFor,
+  type Gender,
+} from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
 import { api, ApiError } from "../../../lib/api";
 import { formErrorMessage } from "../../../lib/validation";
@@ -22,11 +27,13 @@ type Errors = { name?: string; username?: string; form?: string };
 export default function EditProfileScreen() {
   const { user, refreshUser } = useAuth();
 
-  const initialAvatar = user?.avatarKey ?? AVATAR_KEYS[0];
+  const initialGender: Gender | null = user?.gender ?? null;
+  const initialAvatar = user?.avatarKey ?? defaultAvatarFor(initialGender);
   const initialName = user?.name ?? "";
   const initialUsername = user?.username ?? "";
   const isAutoUsername = AUTO_USERNAME.test(initialUsername);
 
+  const [gender, setGender] = useState<Gender | null>(initialGender);
   const [avatarKey, setAvatarKey] = useState<string>(initialAvatar);
   const [name, setName] = useState(initialName);
   const [username, setUsername] = useState(initialUsername);
@@ -34,9 +41,19 @@ export default function EditProfileScreen() {
   const [saving, setSaving] = useState(false);
 
   const dirty =
+    gender !== initialGender ||
     avatarKey !== initialAvatar ||
     name.trim() !== initialName ||
     username !== initialUsername;
+
+  function pickGender(g: Gender) {
+    if (g === gender) return;
+    setGender(g);
+    // reset kalau avatar sekarang bukan milik gender ini
+    if (!AVATARS_BY_GENDER[g].includes(avatarKey)) {
+      setAvatarKey(defaultAvatarFor(g));
+    }
+  }
 
   async function onSave() {
     if (saving || !dirty) return;
@@ -53,6 +70,7 @@ export default function EditProfileScreen() {
 
     // kirim hanya yang berubah
     const body: Record<string, string> = {};
+    if (gender && gender !== initialGender) body.gender = gender;
     if (avatarKey !== initialAvatar) body.avatarKey = avatarKey;
     if (trimmed !== initialName) body.name = trimmed;
     if (username !== initialUsername) body.username = username;
@@ -99,7 +117,14 @@ export default function EditProfileScreen() {
     >
       <FormError message={errors.form} />
 
-      <AvatarChooser value={avatarKey} onChange={setAvatarKey} name={name} />
+      <AvatarChooser
+        gender={gender}
+        value={avatarKey}
+        onChange={setAvatarKey}
+        name={name}
+      />
+
+      <GenderPicker value={gender} onChange={pickGender} />
 
       <InputField
         label="Nama"

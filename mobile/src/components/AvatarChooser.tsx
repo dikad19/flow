@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { AVATAR_KEYS } from "../lib/avatars";
+import { AVATAR_KEYS, AVATARS_BY_GENDER, type Gender } from "../lib/avatars";
 import { Avatar } from "./Avatar";
 import { authColors } from "./authTheme";
 
@@ -10,10 +10,14 @@ type Props = {
   onChange: (key: string) => void;
   /** nama/username untuk inisial pada preview */
   name?: string;
+  /** kalau diisi, hanya avatar untuk gender ini yang ditampilkan */
+  gender?: Gender | null;
 };
 
 /** Preview avatar besar di atas, grid pilihan di bawahnya. */
-export function AvatarChooser({ value, onChange, name }: Props) {
+export function AvatarChooser({ value, onChange, name, gender }: Props) {
+  const keys = gender ? AVATARS_BY_GENDER[gender] : AVATAR_KEYS;
+
   // "pop" kecil pada preview setiap ganti avatar
   const pop = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
@@ -41,7 +45,7 @@ export function AvatarChooser({ value, onChange, name }: Props) {
       </View>
 
       <View style={s.grid} accessibilityRole="radiogroup">
-        {AVATAR_KEYS.map((key) => {
+        {keys.map((key) => {
           const selected = key === value;
           return (
             <Pressable

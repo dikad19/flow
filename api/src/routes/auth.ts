@@ -14,6 +14,8 @@ const DUMMY_HASH = bcrypt.hashSync("password-palsu-untuk-timing", 12);
 const googleClient = new OAuth2Client();
 const googleSchema = z.object({ idToken: z.string().min(1) });
 
+const genderSchema = z.enum(["MALE", "FEMALE"]);
+
 const registerSchema = z.object({
   email: z.email().transform((s) => s.trim().toLowerCase()),
   name: z.string().trim().min(1).max(100),
@@ -47,6 +49,7 @@ function signAccessToken(userId: string) {
 function createUserWithDefaults(data: {
   email: string;
   name: string;
+  gender?: "MALE" | "FEMALE";
   passwordHash?: string;
   googleId?: string;
   emailVerified?: Date;
@@ -59,7 +62,13 @@ function createUserWithDefaults(data: {
         googleId: data.googleId,
         emailVerified: data.emailVerified,
         username: generateUsername(),
-        profile: { create: { fullName: data.name, displayName: data.name } },
+        profile: {
+          create: {
+            fullName: data.name,
+            displayName: data.name,
+            ...(data.gender && { gender: data.gender }),
+          },
+        },
       },
     });
 
@@ -294,6 +303,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
           displayName: true,
           avatarUrl: true,
           avatarKey: true,
+          gender: true,
           onboardingDone: true,
         },
       },
@@ -305,6 +315,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     id: user.id,
     email: user.email,
     username: user.username,
+    gender: user.profile?.gender ?? null,
     name: user.profile?.displayName ?? null,
     avatarUrl: user.profile?.avatarUrl ?? null,
     avatarKey: user.profile?.avatarKey ?? null,

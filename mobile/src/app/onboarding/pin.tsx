@@ -10,7 +10,7 @@ export default function CreatePinScreen() {
 
   return (
     <PinSetupScreen
-      // PinSetupScreen: kirim ke server -> simpan lokal -> tawarkan biometrik -> onDone
+      onBack={() => router.replace("/onboarding/avatar")}
       onSave={async (pin) => {
         await api("/me/pin", { method: "POST", body: { pin } });
       }}

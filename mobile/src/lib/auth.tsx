@@ -23,11 +23,13 @@ GoogleSignin.configure({
   webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
 });
+export type Gender = "MALE" | "FEMALE";
 export type User = {
   id: string;
   email: string;
   username: string;
   name: string | null;
+  gender: Gender | null;
   avatarUrl?: string | null;
   avatarKey?: string | null;
   hasPin: boolean;
@@ -38,7 +40,11 @@ type AuthResponse = Tokens & {
   user: Pick<User, "id" | "email" | "username" | "name">;
 };
 
-type RegisterInput = { name: string; email: string; password: string };
+type RegisterInput = {
+  name: string;
+  email: string;
+  password: string;
+};
 
 type AuthContextValue = {
   user: User | null;
@@ -127,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser({
         ...res.user,
         avatarKey: null,
+        gender: null,
         hasPin: false,
         onboardingDone: false,
       });

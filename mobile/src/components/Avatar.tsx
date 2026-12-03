@@ -1,5 +1,5 @@
 import { Image, Text, View } from "react-native";
-import { AVATAR_SOURCES } from "../lib/avatars";
+import { AVATAR_SOURCES, AVATARS_BY_GENDER } from "../lib/avatars";
 
 type Props = {
   avatarKey?: string | null;

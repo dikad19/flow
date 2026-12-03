@@ -29,6 +29,11 @@ import {
 SplashScreen.preventAutoHideAsync();
 
 const AUTH_ROUTES = ["login", "register", "forgot-password"];
+const ONBOARDING_FLOW = [
+  "/onboarding/profile",
+  "/onboarding/avatar",
+  "/onboarding/pin",
+];
 
 function RootNavigator() {
   const { t } = useTranslation();
@@ -75,7 +80,8 @@ function RootNavigator() {
       }
 
       let required: string | null = null;
-      if (!user.avatarKey) required = "/onboarding/avatar";
+      if (!user.gender) required = "/onboarding/profile";
+      else if (!user.avatarKey) required = "/onboarding/avatar";
       else if (LOCK_SUPPORTED && !user.hasPin) required = "/onboarding/pin";
       else if (LOCK_SUPPORTED && !(await hasLocalPin()))
         required = "/onboarding/verify-pin";
@@ -84,9 +90,13 @@ function RootNavigator() {
       const onReset = path === "/onboarding/reset-pin";
 
       if (required) {
+        const reqIdx = ONBOARDING_FLOW.indexOf(required);
+        const pathIdx = ONBOARDING_FLOW.indexOf(path);
         const allowed =
           path === required ||
-          (onReset && required === "/onboarding/verify-pin");
+          (onReset && required === "/onboarding/verify-pin") ||
+          // boleh mundur ke langkah sebelumnya
+          (reqIdx !== -1 && pathIdx !== -1 && pathIdx < reqIdx);
         if (!allowed) router.replace(required as any);
       } else if (
         (first === "onboarding" && !onReset) ||

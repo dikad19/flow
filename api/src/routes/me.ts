@@ -2,7 +2,7 @@ import { Router, Response } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
-import { AVATAR_KEYS } from "../lib/avatars";
+import { AVATAR_KEYS, AVATARS_BY_GENDER } from "../lib/avatars";
 import {
   getExpHistory,
   getProgressSummary,
@@ -43,12 +43,10 @@ const newPin = z
   .regex(/^\d{6}$/, "PIN harus 6 digit angka")
   .refine((p) => !isWeakPin(p), "PIN terlalu mudah ditebak");
 
-/* ------------------------------------------------------------------ */
-/* PROFIL: avatar + nama + username                                    */
-/* ------------------------------------------------------------------ */
 const profileSchema = z
   .object({
     avatarKey: z.enum(AVATAR_KEYS).optional(),
+    gender: z.enum(["MALE", "FEMALE"]).optional(),
     name: z
       .string()
       .trim()
@@ -65,7 +63,10 @@ const profileSchema = z
       )
       .optional(),
   })
-  .refine((d) => d.avatarKey || d.name || d.username, "Tidak ada perubahan");
+  .refine(
+    (d) => d.avatarKey || d.gender || d.name || d.username,
+    "Tidak ada perubahan",
+  );
 
 meRouter.patch("/profile", async (req, res) => {
   const parsed = profileSchema.safeParse(req.body);
@@ -75,14 +76,31 @@ meRouter.patch("/profile", async (req, res) => {
       .json({ error: parsed.error.issues[0]?.message ?? "Data tidak valid" });
 
   const userId = req.userId!;
-  const { avatarKey, name, username } = parsed.data;
+  const { avatarKey, gender, name, username } = parsed.data;
 
   try {
     await prisma.$transaction(async (tx) => {
-      if (avatarKey || name) {
-        // nama disimpan ke fullName dan displayName supaya /auth/me membaca nilai yang sama
+      if (avatarKey || gender || name) {
+        const current = await tx.userProfile.findUnique({
+          where: { userId },
+          select: { gender: true, avatarKey: true },
+        });
+
+        const finalGender = gender ?? current?.gender ?? null;
+        let finalAvatar = avatarKey ?? current?.avatarKey ?? null;
+
+        if (finalGender) {
+          const allowed = AVATARS_BY_GENDER[finalGender] as readonly string[];
+          if (avatarKey && !allowed.includes(avatarKey))
+            throw new HttpError(400, "Avatar tidak sesuai jenis kelamin");
+          // hanya reset kalau sudah punya avatar yang tidak cocok dengan gender baru
+          if (finalAvatar && !allowed.includes(finalAvatar))
+            finalAvatar = allowed[0] ?? null;
+        }
+
         const data = {
-          ...(avatarKey && { avatarKey }),
+          ...(gender && { gender }),
+          ...(finalAvatar && { avatarKey: finalAvatar }),
           ...(name && { fullName: name, displayName: name }),
         };
         await tx.userProfile.upsert({

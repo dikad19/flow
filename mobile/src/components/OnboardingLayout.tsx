@@ -8,12 +8,12 @@ import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { AuthButton } from "./AuthButton";
 import { FormError } from "./TextField";
 
-export type OnboardingStep = "profile" | "pin";
+export type OnboardingStep = "profile" | "avatar" | "pin";
 
 const STEPS: OnboardingStep[] = LOCK_SUPPORTED
-  ? ["profile", "pin"]
-  : ["profile"];
-const TOTAL = 1 + STEPS.length;
+  ? ["profile", "avatar", "pin"]
+  : ["profile", "avatar"];
+const TOTAL = STEPS.length;
 
 type Action = {
   label: string;
@@ -47,7 +47,7 @@ export function OnboardingLayout({
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const hasSteps = !!current;
-  const index = current ? 1 + Math.max(0, STEPS.indexOf(current)) : 0;
+  const index = current ? Math.max(0, STEPS.indexOf(current)) : 0;
 
   return (
     <View style={styles.root}>
