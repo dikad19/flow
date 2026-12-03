@@ -40,6 +40,7 @@ import {
   type Colors,
 } from "../lib/theme";
 import { BottomSheet } from "./BottomSheet";
+import { useLayout } from "../lib/layout";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -160,7 +161,8 @@ export function BillCalendar({
 }) {
   const c = useColors();
   const s = useThemedStyles(createStyles);
-
+  const { isTablet } = useLayout();
+  const cellShape = isTablet ? { height: 88, borderRadius: 8 } : null;
   const year = month.getFullYear();
   const m = month.getMonth();
   const today = new Date();
@@ -348,6 +350,7 @@ export function BillCalendar({
             style={[
               s.cell,
               { width: cellW },
+              cellShape,
               isSel && s.cellSel,
               !inMonth && { opacity: 0.4 },
             ]}
@@ -548,7 +551,7 @@ export function BillCalendar({
               onScroll={onScroll}
               scrollEventThrottle={16}
               // `s` ikut masuk supaya sel dirender ulang saat tema berganti
-              extraData={[bills, dayTotals, selected, s]}
+              extraData={[bills, dayTotals, selected, s, isTablet]}
             />
             <View style={s.pageDots}>
               {weeks.map((_, i) => (
