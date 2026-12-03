@@ -1,6 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { useSpaces } from "../lib/SpaceContext";
 import { Tx } from "../lib/finance";
 import { formatMoney, monthLabel } from "../lib/format";
@@ -14,29 +22,37 @@ import {
 } from "../lib/theme";
 import { categoryLabel, CategoryGlyph, TransferGlyph } from "./CategoryGlyph";
 import {
+  AccessibilityInfo,
   Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useColorScheme,
   useWindowDimensions,
   View,
 } from "react-native";
 import { BottomSheet } from "./BottomSheet";
 import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
-
+import { useResolvedScheme } from "../lib/themeMode";
 /** @deprecated Statis (selalu light). Di komponen pakai `useColors().positive`. */
 export const POSITIVE = colors.positive;
 
 const LOGO = require("../../assets/logo.png");
-
+const LOGO_SIZE = 28;
+const FLAP_EVERY_MS = 15 * 1000;
+const PIVOT_X = LOGO_SIZE * 0.42;
+const REST_DEG = -2;
+const UP_DEG = 9;
+const DOWN_DEG = -6;
+const ease = Easing.inOut(Easing.sin);
 const R = 6;
 const STEP_H = 40;
 const PILL_H = 30;
+const LOGO_DARK_TINT = "#B8C7E8"; // biru-navy terang, kontras di latar gelap
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
-/* ---------- Glyph space ---------- */
 function SpaceGlyph({ type, size }: { type?: string; size: number }) {
   const c = useColors();
   const icon: IconName =
@@ -61,7 +77,6 @@ function SpaceGlyph({ type, size }: { type?: string; size: number }) {
   );
 }
 
-/* ---------- Baris transaksi ---------- */
 export function TxRow({
   tx,
   currency,
@@ -159,7 +174,6 @@ export function Divider() {
   return <View style={styles.divider} />;
 }
 
-/* ---------- Pemilih bulan ---------- */
 export function MonthStepper({
   from,
   offset,
@@ -218,12 +232,59 @@ export function MonthStepper({
   );
 }
 
-/* ---------- Logo + nama aplikasi ---------- */
 function BrandMark() {
   const styles = useThemedStyles(createStyles);
+  const isDark = useResolvedScheme() === "dark";
+  const angle = useSharedValue(REST_DEG);
+
+  useEffect(() => {
+    let alive = true;
+    let reduceMotion = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => {
+      reduceMotion = v;
+    });
+
+    const up = () => withTiming(UP_DEG, { duration: 320, easing: ease });
+    const down = () => withTiming(DOWN_DEG, { duration: 215, easing: ease });
+
+    const play = () => {
+      if (!alive || reduceMotion) return;
+      angle.value = withSequence(
+        up(),
+        down(),
+        up(),
+        down(),
+        withTiming(REST_DEG, { duration: 350, easing: ease }),
+      );
+    };
+
+    const first = setTimeout(play, 800);
+    const timer = setInterval(play, FLAP_EVERY_MS);
+    return () => {
+      alive = false;
+      clearTimeout(first);
+      clearInterval(timer);
+      cancelAnimation(angle);
+    };
+  }, [angle]);
+
+  const wingStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: PIVOT_X },
+      { rotate: `${angle.value}deg` },
+      { translateX: -PIVOT_X },
+    ],
+  }));
+
   return (
     <View style={styles.brand} accessible accessibilityLabel="Flow">
-      <Image source={LOGO} style={styles.logo} resizeMode="contain" />
+      <Animated.View style={wingStyle}>
+        <Image
+          source={LOGO}
+          style={[styles.logo, isDark ? { tintColor: LOGO_DARK_TINT } : null]}
+          resizeMode="contain"
+        />
+      </Animated.View>
       <Text style={styles.brandText}>Flow</Text>
     </View>
   );
@@ -256,7 +317,6 @@ function IconButton({
   );
 }
 
-/* ---------- Badge level aktif ---------- */
 function LevelPill({
   level,
   name,
@@ -463,7 +523,6 @@ const createStyles = (c: Colors) =>
     rowAmount: { fontSize: 14, fontWeight: "600" },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
 
-    /* pemilih bulan */
     stepper: {
       flexDirection: "row",
       alignItems: "center",
@@ -494,7 +553,7 @@ const createStyles = (c: Colors) =>
       borderRadius: 4,
       backgroundColor: c.error,
       borderWidth: 1.5,
-      borderColor: c.paper, // menyatu dengan latar header
+      borderColor: c.paper,
     },
     topBar: {
       flexDirection: "row",
@@ -532,7 +591,6 @@ const createStyles = (c: Colors) =>
     levelImg: { width: 22, height: 22, marginBottom: 4 },
     levelText: { fontSize: 12, fontWeight: "600", color: c.ink },
 
-    /* pemilih space */
     pill: {
       flexDirection: "row",
       alignItems: "center",
