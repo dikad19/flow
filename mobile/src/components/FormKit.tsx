@@ -10,7 +10,7 @@ import {
   TextInputProps,
   View,
 } from "react-native";
-import { colors, space } from "../lib/theme";
+import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
 
 // Sama dengan /wallets/new: satu ukuran untuk semua field dan tombol
 const R = 6;
@@ -37,6 +37,8 @@ export const InputField = forwardRef<TextInput, FieldProps>(function InputField(
   { label, error, hint, secure, prefix, multiline, onFocus, onBlur, ...rest },
   ref,
 ) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
 
@@ -109,6 +111,8 @@ export function SaveButton({
   loading?: boolean;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -122,7 +126,7 @@ export function SaveButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color="#FFFFFF" />
+        <ActivityIndicator color={colors.onPrimary} />
       ) : (
         <Text style={styles.saveText}>{title}</Text>
       )}
@@ -130,45 +134,47 @@ export function SaveButton({
   );
 }
 
-const styles = StyleSheet.create({
-  label: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  box: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    minHeight: FIELD_H,
-    paddingHorizontal: space.md,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  boxMulti: { alignItems: "flex-start" },
-  prefix: { fontSize: 14, fontWeight: "500", color: colors.muted },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 14,
-    color: colors.ink,
-    paddingVertical: 0,
-    ...webNoOutline,
-  },
-  inputMulti: {
-    minHeight: 72,
-    paddingVertical: 10,
-    textAlignVertical: "top",
-  },
-  error: { fontSize: 12, color: colors.error },
-  hint: { fontSize: 12, lineHeight: 17, color: colors.muted },
+/** Di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    label: { fontSize: 14, fontWeight: "600", color: c.ink },
+    box: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      minHeight: FIELD_H,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+    boxMulti: { alignItems: "flex-start" },
+    prefix: { fontSize: 14, fontWeight: "500", color: c.muted },
+    input: {
+      flex: 1,
+      minWidth: 0,
+      fontSize: 14,
+      color: c.ink,
+      paddingVertical: 0,
+      ...webNoOutline,
+    },
+    inputMulti: {
+      minHeight: 72,
+      paddingVertical: 10,
+      textAlignVertical: "top",
+    },
+    error: { fontSize: 12, color: c.error },
+    hint: { fontSize: 12, lineHeight: 17, color: c.muted },
 
-  saveBtn: {
-    minHeight: FIELD_H,
-    borderRadius: R,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-  },
-  saveText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
-});
+    saveBtn: {
+      minHeight: FIELD_H,
+      borderRadius: R,
+      backgroundColor: c.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: space.md,
+    },
+    saveText: { fontSize: 14, fontWeight: "500", color: c.onPrimary },
+  });

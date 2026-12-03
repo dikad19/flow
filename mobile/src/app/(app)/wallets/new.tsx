@@ -20,7 +20,13 @@ import {
 import { digitsOnly, formatMoney, groupThousands } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors, space } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../lib/theme";
 import { formErrorMessage } from "../../../lib/validation";
 
 const TYPES = Object.keys(WALLET_TYPE_LABEL) as WalletType[];
@@ -51,6 +57,8 @@ function TypeField({
   type: WalletType;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.fieldLabel}>Jenis dompet</Text>
@@ -83,6 +91,8 @@ function TypeRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -116,6 +126,8 @@ function TypeRow({
 }
 
 export default function NewWalletScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
   const [type, setType] = useState<WalletType>("CASH");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -184,7 +196,7 @@ export default function NewWalletScreen() {
             <MaterialCommunityIcons
               name={iconFor(type)}
               size={15}
-              color="#FFFFFF"
+              color={colors.onPrimary}
             />
             <Text style={styles.heroBadgeText} numberOfLines={1}>
               {institution.trim() || WALLET_TYPE_LABEL[type]}
@@ -278,95 +290,96 @@ export default function NewWalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: space.sm },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: space.sm },
 
-  /* pratinjau: sama dengan hero di detail dompet */
-  hero: {
-    padding: space.md + 2,
-    gap: space.md + 2,
-    borderRadius: R,
-    backgroundColor: colors.primary,
-  },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  heroBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    maxWidth: "70%",
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: R,
-    backgroundColor: "rgba(255,255,255,0.16)",
-  },
-  heroBadgeText: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#FFFFFF",
-  },
-  heroLabel: { fontSize: 12, color: "rgba(255,255,255,0.7)" },
-  heroBalance: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-    color: "#FFFFFF",
-  },
-  heroNote: { fontSize: 11, color: "rgba(255,255,255,0.7)" },
+    /* pratinjau: sama dengan hero di detail dompet */
+    hero: {
+      padding: space.md + 2,
+      gap: space.md + 2,
+      borderRadius: R,
+      backgroundColor: c.primary,
+    },
+    heroTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm,
+    },
+    heroBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "70%",
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      borderRadius: R,
+      backgroundColor: withAlpha(c.onPrimary, 0.16),
+    },
+    heroBadgeText: {
+      flexShrink: 1,
+      fontSize: 12,
+      fontWeight: "600",
+      color: c.onPrimary,
+    },
+    heroLabel: { fontSize: 12, color: withAlpha(c.onPrimary, 0.7) },
+    heroBalance: {
+      fontSize: 28,
+      lineHeight: 34,
+      fontWeight: "700",
+      letterSpacing: -0.5,
+      color: c.onPrimary,
+    },
+    heroNote: { fontSize: 11, color: withAlpha(c.onPrimary, 0.7) },
 
-  /* kartu umum */
-  card: {
-    gap: space.md,
-    padding: space.md,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
+    /* kartu umum */
+    card: {
+      gap: space.md,
+      padding: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
 
-  /* field jenis dompet */
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  fieldBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    minHeight: FIELD_H,
-    paddingHorizontal: space.md,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  typeFieldValue: { flex: 1, fontSize: 14, color: colors.ink },
+    /* field jenis dompet */
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+    fieldBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      minHeight: FIELD_H,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+    typeFieldValue: { flex: 1, fontSize: 14, color: c.ink },
 
-  /* sheet jenis dompet */
-  typeList: { gap: space.sm },
-  typeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm + 2,
-    padding: space.sm + 2,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  typeRowActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.paper,
-  },
-  typeRowIcon: { width: 28, textAlign: "center" },
-  typeRowLabel: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-});
+    /* sheet jenis dompet */
+    typeList: { gap: space.sm },
+    typeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      padding: space.sm + 2,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    typeRowActive: {
+      borderColor: c.primary,
+      backgroundColor: c.paper,
+    },
+    typeRowIcon: { width: 28, textAlign: "center" },
+    typeRowLabel: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: "600",
+      color: c.ink,
+    },
+  });

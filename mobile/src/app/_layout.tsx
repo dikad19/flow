@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import {
-  Stack,
-  useRootNavigationState,
-  useRouter,
-  useSegments,
-} from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { AuthProvider, useAuth } from "../lib/auth";
@@ -22,6 +16,15 @@ import { initI18n } from "../i18n";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useColors } from "../lib/theme";
 import { loadThemeMode, useResolvedScheme } from "../lib/themeMode";
+import {
+  Stack,
+  ThemeProvider,
+  DefaultTheme,
+  DarkTheme,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from "expo-router";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,6 +33,18 @@ const AUTH_ROUTES = ["login", "register", "forgot-password"];
 function RootNavigator() {
   const { t } = useTranslation();
   const colors = useColors();
+  const scheme = useResolvedScheme();
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.paper,
+      card: colors.surface,
+      border: colors.line,
+      primary: colors.primary,
+    },
+  };
   const { user, loading, locked, unlock, logout } = useAuth();
   const { ready, progress, label } = useBootstrap(user, loading);
   const [finished, setFinished] = useState(false);
@@ -110,22 +125,24 @@ function RootNavigator() {
     ]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper }}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.paper },
-        }}
-      >
-        {/* sama seperti sebelumnya */}
-      </Stack>
+    <ThemeProvider value={navTheme}>
+      <View style={{ flex: 1, backgroundColor: colors.paper }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.paper },
+          }}
+        >
+          {/* sama seperti sebelumnya */}
+        </Stack>
 
-      {user && locked && (
-        <View style={StyleSheet.absoluteFill}>
-          <LockScreen onUnlock={unlock} onForgot={confirmForgot} />
-        </View>
-      )}
-    </View>
+        {user && locked && (
+          <View style={StyleSheet.absoluteFill}>
+            <LockScreen onUnlock={unlock} onForgot={confirmForgot} />
+          </View>
+        )}
+      </View>
+    </ThemeProvider>
   );
 }
 

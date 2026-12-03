@@ -2,7 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { monthLabel } from "../lib/format";
-import { colors, radius, space } from "../lib/theme";
+import {
+  radius,
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
 import { BottomSheet } from "./BottomSheet";
 
 const MONTHS = [
@@ -32,6 +39,8 @@ export function MonthPicker({
   offset: number;
   onChange: (offset: number) => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
 
   const now = new Date();
@@ -66,7 +75,7 @@ export function MonthPicker({
           accessibilityLabel="Bulan sebelumnya"
           style={styles.arrow}
         >
-          <Ionicons name="chevron-back" size={16} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={16} color={colors.onPrimary} />
         </Pressable>
 
         <Pressable
@@ -79,7 +88,7 @@ export function MonthPicker({
           <Ionicons
             name="chevron-down"
             size={14}
-            color="rgba(255,255,255,0.8)"
+            color={withAlpha(colors.onPrimary, 0.8)}
           />
         </Pressable>
 
@@ -91,7 +100,7 @@ export function MonthPicker({
           accessibilityLabel="Bulan berikutnya"
           style={[styles.arrow, !canNext && { opacity: 0.3 }]}
         >
-          <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+          <Ionicons name="chevron-forward" size={16} color={colors.onPrimary} />
         </Pressable>
       </View>
 
@@ -146,7 +155,10 @@ export function MonthPicker({
                 ]}
               >
                 <Text
-                  style={[styles.cellText, selected && { color: "#FFFFFF" }]}
+                  style={[
+                    styles.cellText,
+                    selected && { color: colors.onPrimary },
+                  ]}
                 >
                   {label}
                 </Text>
@@ -171,74 +183,75 @@ export function MonthPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.sm,
-  },
-  arrow: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primary,
-  },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: 17,
-    backgroundColor: colors.primary,
-  },
-  pillText: { fontSize: 14, fontWeight: "700", color: "#FFFFFF" },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: space.sm,
+    },
+    arrow: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+    },
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      height: 34,
+      paddingHorizontal: 14,
+      borderRadius: 17,
+      backgroundColor: c.primary,
+    },
+    pillText: { fontSize: 14, fontWeight: "700", color: c.onPrimary },
 
-  yearRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  yearBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.paper,
-  },
-  yearText: { fontSize: 20, fontWeight: "700", color: colors.ink },
+    yearRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    yearBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.paper,
+    },
+    yearText: { fontSize: 20, fontWeight: "700", color: c.ink },
 
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  cell: {
-    flexBasis: "31%",
-    flexGrow: 1,
-    height: 52,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  cellCurrent: { borderColor: colors.primary },
-  cellSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  cellText: { fontSize: 15, fontWeight: "600", color: colors.ink },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+    cell: {
+      flexBasis: "31%",
+      flexGrow: 1,
+      height: 52,
+      borderRadius: 6,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.paper,
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    cellCurrent: { borderColor: c.primary },
+    cellSelected: {
+      backgroundColor: c.primary,
+      borderColor: c.primary,
+    },
+    cellText: { fontSize: 15, fontWeight: "600", color: c.ink },
 
-  todayBtn: {
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 48,
-    borderRadius: radius.button,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.paper,
-  },
-  todayText: { fontSize: 15, fontWeight: "600", color: colors.primary },
-});
+    todayBtn: {
+      flexDirection: "row",
+      gap: 8,
+      minHeight: 48,
+      borderRadius: radius.button,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.paper,
+    },
+    todayText: { fontSize: 15, fontWeight: "600", color: c.primary },
+  });

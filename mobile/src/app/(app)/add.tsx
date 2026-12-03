@@ -46,7 +46,12 @@ import {
 } from "../../lib/format";
 import { useSpaces } from "../../lib/SpaceContext";
 import { hasRole, SpaceSummary } from "../../lib/spaces";
-import { colors, space } from "../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../lib/theme";
 import { useLoad } from "../../lib/useLoad";
 import { formErrorMessage } from "../../lib/validation";
 
@@ -94,6 +99,8 @@ function TypeTabs({
   value: TxType;
   onChange: (t: TxType) => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View
       style={styles.segment}
@@ -160,6 +167,8 @@ function InputField({
   inputMode?: TextInputProps["inputMode"];
   returnKeyType?: TextInputProps["returnKeyType"];
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -217,7 +226,8 @@ function SelectField<T extends string>({
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
   const current = options.find((o) => o.value === value);
-
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[{ gap: 6 }, half && { flex: 1, minWidth: 0 }]}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -308,7 +318,8 @@ function CategoryPicker({
   const cols = 4;
   const gap = 8;
   const tileW = w ? Math.floor((w - gap * (cols - 1)) / cols) : 0;
-
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   if (categories.length === 0) {
     return <Text style={styles.hint}>Belum ada kategori untuk jenis ini.</Text>;
   }
@@ -442,6 +453,8 @@ function ToggleRow({
   value: boolean;
   onValueChange: (v: boolean) => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.toggleRow}>
       <Ionicons name="lock-closed-outline" size={18} color={colors.ink} />
@@ -470,6 +483,8 @@ function SaveButton({
   onPress: () => void;
   loading?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -521,6 +536,7 @@ export default function AddScreen() {
 }
 
 function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
+  const styles = useThemedStyles(makeStyles);
   const spaceId = spaceInfo.id;
   const isShared = spaceInfo.type !== "PERSONAL";
 
@@ -815,125 +831,134 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: space.sm },
-  pair: { flexDirection: "row", gap: space.md },
-  hint: { fontSize: 12, lineHeight: 17, color: colors.muted },
-  more: { alignSelf: "center", paddingVertical: 4 },
-  moreText: { fontSize: 12, fontWeight: "600", color: colors.primary },
-  /* jenis transaksi */
-  segment: {
-    flexDirection: "row",
-    gap: 2,
-    padding: 4,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  segItem: {
-    flex: 1,
-    minHeight: FIELD_H,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 4,
-    borderRadius: R - 2,
-  },
-  segItemActive: { backgroundColor: colors.primary },
-  segText: { fontSize: 12, fontWeight: "500", color: colors.muted },
-  segTextActive: { color: "#FFFFFF", fontWeight: "600" },
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    section: { gap: space.sm },
+    pair: { flexDirection: "row", gap: space.md },
+    hint: { fontSize: 12, lineHeight: 17, color: colors.muted },
+    more: { alignSelf: "center", paddingVertical: 4 },
+    moreText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+    /* jenis transaksi */
+    segment: {
+      flexDirection: "row",
+      gap: 2,
+      padding: 4,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    segItem: {
+      flex: 1,
+      minHeight: FIELD_H,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingHorizontal: 4,
+      borderRadius: R - 2,
+    },
+    segItemActive: { backgroundColor: colors.primary },
+    segText: { fontSize: 12, fontWeight: "500", color: colors.muted },
+    segTextActive: { color: "#FFFFFF", fontWeight: "600" },
 
-  /* field */
-  fieldLabel: { fontSize: 12, fontWeight: "500", color: colors.ink },
-  fieldBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    minHeight: FIELD_H,
-    paddingHorizontal: space.md,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  fieldBoxBig: { minHeight: 48 },
-  fieldInput: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 13,
-    color: colors.ink,
-    paddingVertical: 0,
-    ...webNoOutline,
-  },
-  fieldInputBig: { fontSize: 20, fontWeight: "700" },
-  prefix: { fontSize: 16, fontWeight: "500", color: colors.muted },
-  prefixBig: { fontSize: 18 },
-  fieldError: { fontSize: 12, color: colors.error },
-  selectValue: { flex: 1, fontSize: 14, color: colors.ink },
+    /* field */
+    fieldLabel: { fontSize: 12, fontWeight: "500", color: colors.ink },
+    fieldBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      minHeight: FIELD_H,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+      overflow: "hidden",
+    },
+    fieldBoxBig: { minHeight: 48 },
+    fieldInput: {
+      flex: 1,
+      minWidth: 0,
+      fontSize: 13,
+      color: colors.ink,
+      paddingVertical: 0,
+      ...webNoOutline,
+    },
+    fieldInputBig: { fontSize: 20, fontWeight: "700" },
+    prefix: { fontSize: 16, fontWeight: "500", color: colors.muted },
+    prefixBig: { fontSize: 18 },
+    fieldError: { fontSize: 12, color: colors.error },
+    selectValue: { flex: 1, fontSize: 14, color: colors.ink },
 
-  /* sheet pilihan */
-  optionList: { gap: space.sm },
-  optionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm + 2,
-    padding: space.sm,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  optionRowActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.paper,
-  },
-  optionLabel: { flex: 1, fontSize: 13, fontWeight: "500", color: colors.ink },
+    /* sheet pilihan */
+    optionList: { gap: space.sm },
+    optionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      padding: space.sm,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    optionRowActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
+    optionLabel: {
+      flex: 1,
+      fontSize: 13,
+      fontWeight: "500",
+      color: colors.ink,
+    },
 
-  /* kategori */
-  catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  catTile: {
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  catTileActive: { borderColor: colors.primary, backgroundColor: colors.paper },
-  catLabel: {
-    maxWidth: "100%",
-    fontSize: 11,
-    fontWeight: "500",
-    color: colors.ink,
-    textAlign: "center",
-  },
+    /* kategori */
+    catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    catTile: {
+      alignItems: "center",
+      gap: 4,
+      paddingVertical: 8,
+      paddingHorizontal: 4,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    catTileActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
+    catLabel: {
+      maxWidth: "100%",
+      fontSize: 11,
+      fontWeight: "500",
+      color: colors.ink,
+      textAlign: "center",
+    },
 
-  /* sakelar */
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    padding: space.md,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  toggleTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
+    /* sakelar */
+    toggleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      padding: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    toggleTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
 
-  /* tombol simpan */
-  saveBtn: {
-    minHeight: 40,
-    borderRadius: R,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-  },
-  saveText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
-});
+    /* tombol simpan */
+    saveBtn: {
+      minHeight: 40,
+      borderRadius: R,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: space.md,
+    },
+    saveText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
+  });

@@ -3,7 +3,6 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { categoryLabel } from "../../../components/CategoryGlyph";
-import { POSITIVE } from "../../../components/FinanceUI";
 import {
   confirmAction,
   DangerButton,
@@ -18,7 +17,13 @@ import { financeApi, TX_TYPE_LABEL } from "../../../lib/finance";
 import { formatDateTime, formatMoney } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors, space, withAlpha } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
 
@@ -32,6 +37,8 @@ const TYPE_ICON: Record<string, IconName> = {
 };
 
 export default function TransactionDetailScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { transactionId } = useLocalSearchParams<{ transactionId: string }>();
   const { active } = useSpaces();
   const { user } = useAuth();
@@ -83,7 +90,7 @@ export default function TransactionDetailScreen() {
   const sign = tx.type === "EXPENSE" ? "-" : tx.type === "INCOME" ? "+" : "";
   const color =
     tx.type === "INCOME"
-      ? POSITIVE
+      ? colors.positive
       : tx.type === "EXPENSE"
         ? colors.ink
         : colors.muted;
@@ -156,11 +163,9 @@ export default function TransactionDetailScreen() {
               </Text>
             </>
           ) : (
-            <>
-              <Text style={styles.walletName} numberOfLines={1}>
-                {tx.wallet.name}
-              </Text>
-            </>
+            <Text style={styles.walletName} numberOfLines={1}>
+              {tx.wallet.name}
+            </Text>
           )}
         </View>
       </View>
@@ -196,79 +201,76 @@ export default function TransactionDetailScreen() {
   );
 }
 
-const DIVIDER = "rgba(0,0,0,0.08)";
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    hero: {
+      alignItems: "center",
+      gap: 4,
+      paddingVertical: space.md,
+    },
+    iconWrap: {
+      width: 44,
+      height: 44,
+      borderRadius: R,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 6,
+    },
+    typeLabel: { fontSize: 12, color: c.muted, fontWeight: "500" },
+    amount: {
+      fontSize: 24,
+      lineHeight: 38,
+      fontWeight: "700",
+      letterSpacing: -0.5,
+      textAlign: "center",
+      fontVariant: ["tabular-nums"],
+    },
+    walletPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 8,
+      maxWidth: "100%",
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: R - 2,
+      backgroundColor: c.paper,
+    },
+    walletName: { fontSize: 12, color: c.muted, flexShrink: 1 },
 
-const styles = StyleSheet.create({
-  hero: {
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: space.md,
-  },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: R,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 6,
-  },
-  typeLabel: { fontSize: 12, color: colors.muted, fontWeight: "500" },
-  amount: {
-    fontSize: 24,
-    lineHeight: 38,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-    textAlign: "center",
-    fontVariant: ["tabular-nums"],
-  },
-  walletPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 8,
-    maxWidth: "100%",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: R - 2,
-    backgroundColor: colors.paper,
-  },
-  walletName: { fontSize: 12, color: colors.muted, flexShrink: 1 },
+    list: { gap: 6 },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.md,
+      minHeight: 48,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    label: { fontSize: 13, color: c.muted },
+    value: {
+      fontSize: 13,
+      color: c.ink,
+      fontWeight: "500",
+      flexShrink: 1,
+      textAlign: "right",
+    },
+    visibility: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      flexShrink: 1,
+    },
 
-  list: { gap: 6 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.md,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  label: { fontSize: 13, color: colors.muted },
-  value: {
-    fontSize: 13,
-    color: colors.ink,
-    fontWeight: "500",
-    flexShrink: 1,
-    textAlign: "right",
-  },
-  visibility: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flexShrink: 1,
-  },
-
-  noteBlock: {
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  note: { fontSize: 13, lineHeight: 20, color: colors.ink },
-
-  danger: { marginTop: space.md },
-});
+    noteBlock: {
+      gap: 6,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    note: { fontSize: 13, lineHeight: 20, color: c.ink },
+  });

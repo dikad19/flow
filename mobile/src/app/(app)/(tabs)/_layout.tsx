@@ -1,5 +1,4 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { router, Tabs } from "expo-router";
 import { AvatarWithBorder } from "../../../components/AvatarWithBorder";
 import { useAuth } from "../../../lib/auth";
@@ -19,6 +18,9 @@ import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
 import { useLayout } from "../../../lib/layout";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+type BottomTabBarProps = Parameters<
+  NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
+>[0];
 
 const BAR_HEIGHT = 50;
 const EASE = Easing.inOut(Easing.quad);
@@ -140,7 +142,7 @@ function PlusItem({ onPress }: { onPress: () => void }) {
   );
 }
 
-function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+function CustomTabBar({ state, descriptors }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const styles = useThemedStyles(makeStyles);
   const { contentMax } = useLayout();
@@ -150,14 +152,13 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     (r) => (descriptors[r.key].options as any).href !== null,
   );
   const activeKey = state.routes[state.index]?.key;
-
   const press = (route: (typeof routes)[number], focused: boolean) => {
     if (route.name === "plus") {
       router.push("/add");
       return;
     }
     if (focused) return;
-    const nav: any = descriptors[route.key]?.navigation ?? navigation;
+    const nav: any = (descriptors[route.key] as any)?.navigation;
     nav?.navigate?.(route.name, route.params);
   };
 
@@ -203,14 +204,17 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const colors = useColors();
   const { active } = useSpaces();
-  // VIEWER tidak boleh mencatat transaksi, jadi tombol tambah disembunyikan
   const canAdd = !active || hasRole(active.role, "MEMBER");
 
   return (
     <Tabs
       tabBar={(props) => <CustomTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.paper },
+      }}
     >
       <Tabs.Screen name="index" options={{ title: "Beranda" }} />
       <Tabs.Screen name="transactions" options={{ title: "Transaksi" }} />

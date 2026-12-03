@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { hasRole, requireMember, Role } from "../lib/access";
+import { notifyBudgetAlerts } from "../services/budgets";
 
 export const transactionsRouter = Router({ mergeParams: true });
 
@@ -24,8 +25,6 @@ const DEFAULT_TITLE: Record<TxType, string> = {
   EXPENSE: "Pengeluaran",
   TRANSFER: "Transfer",
 };
-
-/* ---------- Dipakai juga oleh dashboard ---------- */
 
 export const txInclude = {
   wallet: { select: { id: true, name: true } },
@@ -277,6 +276,14 @@ transactionsRouter.post("/", requireMember("MEMBER"), async (req, res) => {
     },
     include: txInclude,
   });
+
+  if (created.type === "EXPENSE") {
+    await notifyBudgetAlerts(me.spaceId, me.userId, {
+      categoryId: created.category?.id ?? null,
+      amount: v.amount,
+      date: created.date,
+    }).catch((e) => console.error("budget alert gagal", e));
+  }
 
   res.status(201).json(serializeTx(created));
 });

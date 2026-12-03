@@ -247,15 +247,11 @@ function IconButton({
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={badge ? `${label}, ${badge} baru` : label}
+      accessibilityLabel={badge ? `${label}, ada yang baru` : label}
       style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
     >
       <MaterialCommunityIcons name={icon} size={20} color={c.primaryLight} />
-      {badge ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge > 9 ? "9+" : badge}</Text>
-        </View>
-      ) : null}
+      {badge ? <View style={styles.dot} /> : null}
     </Pressable>
   );
 }
@@ -489,7 +485,17 @@ const createStyles = (c: Colors) =>
       justifyContent: "center",
     },
     stepLabel: { fontSize: 13, fontWeight: "600", color: c.ink },
-
+    dot: {
+      position: "absolute",
+      top: -2,
+      right: -2,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: c.error,
+      borderWidth: 1.5,
+      borderColor: c.paper, // menyatu dengan latar header
+    },
     topBar: {
       flexDirection: "row",
       alignItems: "center",
@@ -510,21 +516,7 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    badge: {
-      position: "absolute",
-      top: -3,
-      right: -3,
-      minWidth: 16,
-      height: 16,
-      borderRadius: 8,
-      paddingHorizontal: 3,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: c.paper,
-      borderWidth: 1.5,
-      borderColor: c.paper, // menyatu dengan latar header
-    },
-    badgeText: { fontSize: 9, fontWeight: "800", color: c.ink },
+
     levelPill: {
       flexDirection: "row",
       alignItems: "center",

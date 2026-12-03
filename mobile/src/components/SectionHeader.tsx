@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../lib/theme";
+import { useThemedStyles, type Colors } from "../lib/theme";
 
 type Props = {
   title: string;
@@ -10,6 +10,7 @@ type Props = {
 
 /** Judul bagian di dashboard, dengan satu aksi kecil di kanan. */
 export function SectionHeader({ title, actionLabel, onAction }: Props) {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.row}>
       <Text style={s.title} accessibilityRole="header">
@@ -24,17 +25,18 @@ export function SectionHeader({ title, actionLabel, onAction }: Props) {
   );
 }
 
-const s = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: "500",
-    letterSpacing: -0.2,
-    color: colors.ink,
-  },
-  action: { fontSize: 12, fontWeight: "500", color: colors.primary },
-});
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+    },
+    title: {
+      fontSize: 14,
+      fontWeight: "500",
+      letterSpacing: -0.2,
+      color: c.ink,
+    },
+    action: { fontSize: 12, fontWeight: "500", color: c.primary },
+  });

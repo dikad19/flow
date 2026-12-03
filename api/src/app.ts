@@ -1,6 +1,9 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import { ZodError } from "zod";
+import { ApiError } from "./lib/errors";
 import { requireAuth } from "./middleware/auth";
 import { authRouter } from "./routes/auth";
 import { spacesRouter } from "./routes/spaces";
@@ -13,34 +16,85 @@ import { transactionsRouter } from "./routes/transactions";
 import { dashboardRouter } from "./routes/dashboard";
 import { billsRouter } from "./routes/bills";
 import { meRouter } from "./routes/me";
+import { budgetsRouter } from "./routes/budgets";
+import { goalsRouter } from "./routes/goals";
+import { debtsRouter } from "./routes/debts";
+import { notificationsRouter } from "./routes/notifications";
+
 export const app = express();
 
+// Aktifkan kalau di belakang reverse proxy (jumlah proxy sesuai deployment)
+// app.set("trust proxy", 1);
+
 app.use(helmet());
-app.use(cors());
-app.use(express.json());
-app.use("/spaces/:spaceId/bills", requireAuth, billsRouter);
+// app.use(
+//   cors({
+//     origin: process.env.CORS_ORIGINS?.split(",") ?? false,
+//   }),
+// );
+const allowed = process.env.CORS_ORIGINS?.split(",").map((s) => s.trim());
+
+app.use(
+  cors({
+    origin: allowed?.length ? allowed : true, // kosong = izinkan semua
+  }),
+);
+app.use(express.json({ limit: "100kb" }));
+
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
-app.use("/auth", authRouter);
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Terlalu banyak percobaan. Coba lagi nanti." },
+});
+app.use("/auth", authLimiter, authRouter);
+app.use("/spaces/:spaceId/budgets", requireAuth, budgetsRouter);
+app.use("/spaces/:spaceId/goals", requireAuth, goalsRouter);
+app.use("/spaces/:spaceId/debts", requireAuth, debtsRouter);
 app.use("/spaces/:spaceId/invitations", requireAuth, spaceInvitationsRouter);
 app.use("/spaces/:spaceId/wallets", requireAuth, walletsRouter);
 app.use("/spaces/:spaceId/categories", requireAuth, categoriesRouter);
 app.use("/spaces/:spaceId/transactions", requireAuth, transactionsRouter);
 app.use("/spaces/:spaceId/dashboard", requireAuth, dashboardRouter);
+app.use("/spaces/:spaceId/bills", requireAuth, billsRouter);
 app.use("/spaces", requireAuth, spacesRouter);
 app.use("/invitations", requireAuth, myInvitationsRouter);
 app.use("/me", requireAuth, meRouter);
+
+app.use("/notifications", requireAuth, notificationsRouter);
 app.use((_req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan" });
 });
 
+// error handler tetap di paling bawah
+app.use("/spaces/:spaceId/debts", debtsRouter);
 app.use(
   (
     err: unknown,
     _req: express.Request,
     res: express.Response,
-    _next: express.NextFunction,
+    next: express.NextFunction,
   ) => {
+    if (res.headersSent) return next(err);
+
+    if (err instanceof ApiError) {
+      return res
+        .status(err.status)
+        .json({ error: err.message, details: err.details });
+    }
+    if (err instanceof ZodError) {
+      return res
+        .status(400)
+        .json({ error: "Data tidak valid", details: err.issues });
+    }
+    // JSON rusak dari client (dilempar express.json)
+    if ((err as { type?: string })?.type === "entity.parse.failed") {
+      return res.status(400).json({ error: "Format JSON tidak valid" });
+    }
+
     console.error(err);
     res.status(500).json({ error: "Terjadi kesalahan server" });
   },

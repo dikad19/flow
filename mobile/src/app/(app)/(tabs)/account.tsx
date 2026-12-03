@@ -31,19 +31,26 @@ import { useThemeMode, type ThemeMode } from "../../../lib/themeMode";
 import { useLoad } from "../../../lib/useLoad";
 import { setLanguage } from "../../../i18n";
 import { HeroHeader } from "../../../components/HeroCard";
-
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 const R = 6;
 type Lang = "en" | "id";
 const LANGS: { key: Lang; label: string }[] = [
   { key: "en", label: "EN" },
   { key: "id", label: "ID" },
 ];
-const THEME_MODES: { key: ThemeMode; label: string }[] = [
-  { key: "system", label: "Sistem" },
-  { key: "light", label: "Terang" },
-  { key: "dark", label: "Gelap" },
+const THEME_MODES: {
+  key: ThemeMode;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { key: "light", label: "Terang", icon: "sunny-outline" },
+  { key: "dark", label: "Gelap", icon: "moon-outline" },
 ];
-
 /** Status biometrik: tersedia di perangkat atau tidak, dan sudah diaktifkan atau belum. */
 function useBiometricSetting() {
   const [info, setInfo] = useState<BiometricInfo>();
@@ -107,7 +114,61 @@ function SpaceSkeleton() {
     </Pulse>
   );
 }
+const TOGGLE_W = 36;
+const TOGGLE_H = 28;
+const TOGGLE_PAD = 2;
 
+function ThemeToggle({
+  value,
+  onChange,
+}: {
+  value: ThemeMode;
+  onChange: (m: ThemeMode) => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const index = Math.max(
+    0,
+    THEME_MODES.findIndex((m) => m.key === value),
+  );
+  const x = useSharedValue(index * TOGGLE_W);
+
+  useEffect(() => {
+    x.value = withTiming(index * TOGGLE_W, {
+      duration: 220,
+      easing: Easing.inOut(Easing.quad),
+    });
+  }, [index, x]);
+
+  const thumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.value }],
+  }));
+
+  return (
+    <View style={styles.themeSwitch} accessibilityRole="radiogroup">
+      <Animated.View style={[styles.themeThumb, thumbStyle]} />
+      {THEME_MODES.map((m) => {
+        const selected = m.key === value;
+        return (
+          <Pressable
+            key={m.key}
+            onPress={() => onChange(m.key)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={m.label}
+            style={styles.themeBtn}
+          >
+            <Ionicons
+              name={m.icon}
+              size={16}
+              color={selected ? colors.onPrimary : colors.muted}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 export default function AccountScreen() {
   const { t, i18n } = useTranslation();
   const colors = useColors();
@@ -299,25 +360,50 @@ export default function AccountScreen() {
                   })
                 }
                 right={
-                  isActive ? (
-                    <View style={styles.activeChip}>
-                      <Text style={styles.activeChipText}>
-                        {t("account.active")}
-                      </Text>
-                    </View>
-                  ) : (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    {isActive ? (
+                      <View style={styles.activeChip}>
+                        <Text style={styles.activeChipText}>
+                          {t("account.active")}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Pressable
+                        onPress={() => setActiveId(s.id)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("account.useThisSpace")}
+                        style={styles.useChip}
+                      >
+                        <Text style={styles.useChipText}>
+                          {t("account.use", { defaultValue: "Pakai" })}
+                        </Text>
+                      </Pressable>
+                    )}
                     <Pressable
-                      onPress={() => setActiveId(s.id)}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/spaces/[spaceId]",
+                          params: { spaceId: s.id },
+                        })
+                      }
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel={t("account.useThisSpace")}
-                      style={styles.useChip}
+                      accessibilityLabel="Buka detail space"
                     >
-                      <Text style={styles.useChipText}>
-                        {t("account.use", { defaultValue: "Pakai" })}
-                      </Text>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={colors.placeholder}
+                      />
                     </Pressable>
-                  )
+                  </View>
                 }
               />
             );
@@ -393,16 +479,7 @@ export default function AccountScreen() {
         <SettingsRow
           icon="contrast-outline"
           title={t("account.appearance", { defaultValue: "Tampilan" })}
-          right={
-            <View style={styles.themeTabs}>
-              <AuthTabs
-                compact
-                tabs={THEME_MODES}
-                value={theme.mode}
-                onChange={(m) => theme.setMode(m as ThemeMode)}
-              />
-            </View>
-          }
+          right={<ThemeToggle value={theme.mode} onChange={theme.setMode} />}
         />
       </SettingsSection>
 
@@ -426,6 +503,29 @@ const makeStyles = (c: Colors) =>
       fontWeight: "500",
       letterSpacing: -0.3,
       color: c.ink,
+    },
+    themeSwitch: {
+      flexDirection: "row",
+      padding: TOGGLE_PAD,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    themeThumb: {
+      position: "absolute",
+      top: TOGGLE_PAD,
+      left: TOGGLE_PAD,
+      width: TOGGLE_W,
+      height: TOGGLE_H,
+      borderRadius: R - 2,
+      backgroundColor: c.primary,
+    },
+    themeBtn: {
+      width: TOGGLE_W,
+      height: TOGGLE_H,
+      alignItems: "center",
+      justifyContent: "center",
     },
     hero: { alignItems: "center", gap: 4, paddingTop: 8 },
     editBadge: {
@@ -452,6 +552,7 @@ const makeStyles = (c: Colors) =>
       borderColor: c.line,
     },
 
+    themeBtnActive: { backgroundColor: c.primary },
     name: {
       marginTop: 8,
       fontSize: 20,

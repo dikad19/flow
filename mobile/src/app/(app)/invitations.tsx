@@ -20,7 +20,12 @@ import {
   ROLE_LABEL,
   TYPE_LABEL,
 } from "../../lib/spaces";
-import { colors, space } from "../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../lib/theme";
 import { useLoad } from "../../lib/useLoad";
 import { formErrorMessage } from "../../lib/validation";
 
@@ -28,6 +33,8 @@ import { formErrorMessage } from "../../lib/validation";
 const R = 6;
 
 export default function InvitationsScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(
     invitationsApi.inbox,
   );
@@ -147,23 +154,24 @@ export default function InvitationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: 8 },
-  card: {
-    gap: 10,
-    padding: 14,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md },
-  name: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  meta: { flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.muted },
-  from: { flexDirection: "row", alignItems: "center", gap: 6 },
-  messageBox: {
-    padding: 10,
-    borderRadius: R - 2,
-    backgroundColor: colors.surface,
-  },
-  message: { fontSize: 13, lineHeight: 19, color: colors.ink },
-  actions: { flexDirection: "row", gap: space.sm },
-});
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    list: { gap: 8 },
+    card: {
+      gap: 10,
+      padding: 14,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    row: { flexDirection: "row", alignItems: "center", gap: space.md },
+    name: { fontSize: 15, fontWeight: "600", color: c.ink },
+    meta: { flexShrink: 1, fontSize: 12, lineHeight: 17, color: c.muted },
+    from: { flexDirection: "row", alignItems: "center", gap: 6 },
+    messageBox: {
+      padding: 10,
+      borderRadius: R - 2,
+      backgroundColor: c.surface,
+    },
+    message: { fontSize: 13, lineHeight: 19, color: c.ink },
+    actions: { flexDirection: "row", gap: space.sm },
+  });

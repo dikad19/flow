@@ -1,11 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
-/* =====================================================================
-   CONFIGURATION (intentionally slow)
-   Max/month = 30 days x 5 + 100 = 250 EXP. Level 9 needs 5500 EXP
-   => at least ~22 months if PERFECT every time. Realistically much longer.
-   ===================================================================== */
 export const DAILY_EXP = 5; // spent less than yesterday
 export const MONTHLY_EXP = 100; // spent less than last month
 export const LOG_1_EXP = 2; // log >= 1 transaction
@@ -37,9 +32,6 @@ export function levelFromExp(exp: number): number {
   return Math.min(lv, MAX_LEVEL);
 }
 
-/* =====================================================================
-   DATE HELPERS (all based on the user's timezone, not the server's)
-   ===================================================================== */
 const dayKey = (d: Date, tz: string) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: tz,
@@ -59,19 +51,12 @@ const addMonths = (mk: string, n: number) => {
 const monthOf = (key: string) => key.slice(0, 7);
 const monthStart = (mk: string) => `${mk}-01`;
 const monthEnd = (mk: string) => addDays(`${addMonths(mk, 1)}-01`, -1);
-// Monday (start of week) for a "YYYY-MM-DD" date. Also used as the weekly periodKey.
 const weekStart = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Monday = 0
   return addDays(key, -dow);
 };
-/* =====================================================================
-   TOTAL SPENDING PER DAY / MONTH
-   - only user-created transactions, deletedAt null
-   - spending = EXPENSE (amount x exchangeRate) + fee (EXPENSE & TRANSFER)
-   - TRANSFERs between the user's own wallets are NOT counted as spending
-   - a day/month only "exists" if at least 1 transaction was logged
-   ===================================================================== */
+
 type Bucket = { expense: number; tx: number; days: number };
 
 async function totals(
@@ -93,15 +78,17 @@ async function totals(
         CASE WHEN "type" = 'EXPENSE' THEN "amount" * COALESCE("exchangeRate", 1) ELSE 0 END
         + CASE WHEN "type" <> 'INCOME' THEN "fee" ELSE 0 END
       ), 0)::text AS expense,
-      COUNT(*)::int AS tx,
-      COUNT(DISTINCT to_char(${local}, 'YYYY-MM-DD'))::int AS days
+      (COUNT(*) FILTER (WHERE "type" = 'EXPENSE'))::int AS tx,
+      (COUNT(DISTINCT to_char(${local}, 'YYYY-MM-DD'))
+        FILTER (WHERE "type" = 'EXPENSE'))::int AS days
     FROM "transactions"
     WHERE "createdById" = ${userId}
       AND "deletedAt" IS NULL
       AND "date" >= (${fromKey}::date - 2) AND "date" < (${toKey}::date + 3)  -- use the index
       AND ${local} >= ${fromKey}::date
       AND ${local} <  (${toKey}::date + 1)
-    GROUP BY 1`;
+    GROUP BY 1
+    HAVING COUNT(*) FILTER (WHERE "type" = 'EXPENSE') > 0`;
 
   return new Map<string, Bucket>(
     rows.map((r) => [
@@ -111,8 +98,6 @@ async function totals(
   );
 }
 
-/* Number of transactions LOGGED per day (based on createdAt, not the transaction date,
-   so it can't be gamed by backdating transactions). */
 async function loggedPerDay(
   userId: string,
   tz: string,

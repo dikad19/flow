@@ -1,0 +1,203 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { categoryLabel } from "../../../components/CategoryGlyph";
+import { InlineState } from "../../../components/InlineState";
+import {
+  ErrorState,
+  Loading,
+  Screen,
+  ScreenHeader,
+} from "../../../components/SpaceUI";
+import {
+  notificationsApi,
+  type AppNotification,
+  type NotificationType,
+} from "../../../lib/notifications";
+import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
+import { useLoad } from "../../../lib/useLoad";
+
+const R = 6;
+
+const ICON: Record<NotificationType, keyof typeof Ionicons.glyphMap> = {
+  INVITATION_RECEIVED: "mail-unread-outline",
+  INVITATION_ACCEPTED: "person-add-outline",
+  INVITATION_DECLINED: "person-remove-outline",
+  BUDGET_ALERT: "pie-chart-outline",
+  BILL_DUE: "calendar-outline",
+  DEBT_DUE: "swap-horizontal-outline",
+  GOAL_ACHIEVED: "flag-outline",
+  SETTLEMENT_REQUEST: "cash-outline",
+  SETTLEMENT_CONFIRMED: "checkmark-done-outline",
+  SYSTEM: "notifications-outline",
+};
+
+function timeAgo(iso: string) {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "Baru saja";
+  if (s < 3600) return `${Math.floor(s / 60)} menit lalu`;
+  if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} hari lalu`;
+  return new Date(iso).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+/** Tujuan tiap tipe dipetakan di sini, bukan dari data di database. */
+function open(n: AppNotification) {
+  switch (n.type) {
+    case "INVITATION_RECEIVED":
+      return router.push("/invitations");
+    case "INVITATION_ACCEPTED":
+    case "INVITATION_DECLINED": {
+      const spaceId = n.data?.spaceId;
+      if (typeof spaceId === "string") {
+        return router.push({
+          pathname: "/spaces/[spaceId]",
+          params: { spaceId },
+        });
+      }
+      return;
+    }
+    case "BUDGET_ALERT":
+      return router.push("/budgets");
+    case "GOAL_ACHIEVED":
+      return router.push("/goals");
+    case "DEBT_DUE":
+      return router.push("/debts");
+    default:
+      return;
+  }
+}
+
+export default function NotificationsScreen() {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(
+    notificationsApi.list,
+  );
+  const [busy, setBusy] = useState(false);
+
+  const items = data?.items ?? [];
+  const unread = data?.unreadCount ?? 0;
+
+  async function onPressItem(n: AppNotification) {
+    if (!n.isRead) {
+      await notificationsApi.markRead(n.id).catch(() => {});
+      reload();
+    }
+    open(n);
+  }
+
+  async function onReadAll() {
+    if (busy || unread === 0) return;
+    setBusy(true);
+    try {
+      await notificationsApi.markAllRead();
+      reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function bodyOf(n: AppNotification) {
+    if (n.type === "BUDGET_ALERT" && typeof n.data?.name === "string") {
+      return `${categoryLabel(n.data.name)} · ${n.body ?? ""}`;
+    }
+    return n.body;
+  }
+
+  return (
+    <Screen padH={15} refreshing={refreshing} onRefresh={refresh}>
+      <ScreenHeader
+        title="Notifikasi"
+        subtitle={unread > 0 ? `${unread} belum dibaca` : undefined}
+      />
+
+      {unread > 0 ? (
+        <Pressable
+          onPress={onReadAll}
+          disabled={busy}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.readAll, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={styles.readAllText}>Tandai semua dibaca</Text>
+        </Pressable>
+      ) : null}
+
+      {loading ? (
+        <Loading />
+      ) : error && !data ? (
+        <ErrorState message={error.message} onRetry={retry} />
+      ) : items.length === 0 ? (
+        <InlineState
+          icon="notifications-outline"
+          title="Belum ada notifikasi"
+          body="Undangan, peringatan anggaran, dan target yang tercapai akan muncul di sini."
+        />
+      ) : (
+        <View style={styles.list}>
+          {items.map((n) => (
+            <Pressable
+              key={n.id}
+              onPress={() => onPressItem(n)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.row,
+                !n.isRead && styles.rowUnread,
+                pressed && { opacity: 0.85 },
+              ]}
+            >
+              <View style={styles.icon}>
+                <Ionicons name={ICON[n.type]} size={16} color={c.primary} />
+              </View>
+              <View style={styles.texts}>
+                <Text style={styles.title} numberOfLines={1}>
+                  {n.title}
+                </Text>
+                {bodyOf(n) ? (
+                  <Text style={styles.body} numberOfLines={2}>
+                    {bodyOf(n)}
+                  </Text>
+                ) : null}
+                <Text style={styles.time}>{timeAgo(n.createdAt)}</Text>
+              </View>
+              {!n.isRead ? <View style={styles.dot} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    list: { gap: 6 },
+    readAll: { alignSelf: "flex-end", paddingVertical: 2 },
+    readAllText: { fontSize: 12, fontWeight: "600", color: c.primary },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 12,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    rowUnread: { backgroundColor: c.primarySoft },
+    icon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.surface,
+    },
+    texts: { flex: 1, gap: 2, minWidth: 0 },
+    title: { fontSize: 14, fontWeight: "600", color: c.ink },
+    body: { fontSize: 12, lineHeight: 17, color: c.muted },
+    time: { fontSize: 11, color: c.placeholder },
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.primary },
+  });

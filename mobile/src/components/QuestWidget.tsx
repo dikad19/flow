@@ -9,7 +9,7 @@ import {
   type Colors,
 } from "../lib/theme";
 import type { Progress, Quest, Quests } from "../lib/progress";
-import { STATE_STYLE, TYPE_LABEL, formatRp } from "./QuestCard";
+import { useStateStyles, TYPE_LABEL, formatRp } from "./QuestCard";
 
 // Sama dengan /wallets/new
 const R = 6;
@@ -27,6 +27,7 @@ function pickQuests(all: Quest[]) {
 /* ---------- Satu quest = satu kartu ---------- */
 function QuestRow({ quest }: { quest: Quest }) {
   const s = useThemedStyles(createStyles);
+  const STATE_STYLE = useStateStyles();
   const st = STATE_STYLE[quest.state];
   const isLog = quest.kind === "LOG";
   const hasBar = isLog

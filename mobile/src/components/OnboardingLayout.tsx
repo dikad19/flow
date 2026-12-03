@@ -4,7 +4,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
-import { colors } from "../lib/theme";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { AuthButton } from "./AuthButton";
 import { FormError } from "./TextField";
 
@@ -43,6 +43,8 @@ export function OnboardingLayout({
   onBack,
   children,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const hasSteps = !!current;
   const index = current ? 1 + Math.max(0, STEPS.indexOf(current)) : 0;
@@ -119,6 +121,7 @@ export function OnboardingLayout({
 }
 
 function StepBar({ index, total }: { index: number; total: number }) {
+  const styles = useThemedStyles(createStyles);
   const fill = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -152,53 +155,54 @@ function StepBar({ index, total }: { index: number; total: number }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.surface },
-  content: { flexGrow: 1, paddingHorizontal: 15 },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.surface },
+    content: { flexGrow: 1, paddingHorizontal: 15 },
 
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  back: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepText: { fontSize: 12, color: colors.muted },
+    topRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 12,
+    },
+    back: {
+      width: 40,
+      height: 40,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stepText: { fontSize: 12, color: c.muted },
 
-  bar: { flexDirection: "row", gap: 6 },
-  segment: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    overflow: "hidden",
-    backgroundColor: colors.line,
-  },
-  segmentFull: {
-    width: "100%",
-    height: "100%",
-    backgroundColor: colors.primary,
-  },
+    bar: { flexDirection: "row", gap: 6 },
+    segment: {
+      flex: 1,
+      height: 4,
+      borderRadius: 2,
+      overflow: "hidden",
+      backgroundColor: c.line,
+    },
+    segmentFull: {
+      width: "100%",
+      height: "100%",
+      backgroundColor: c.primary,
+    },
 
-  header: { marginBottom: 20 },
-  title: {
-    fontSize: 18,
-    lineHeight: 28,
-    fontWeight: "500",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  subtitle: {
-    marginTop: 6,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.muted,
-  },
+    header: { marginBottom: 20 },
+    title: {
+      fontSize: 18,
+      lineHeight: 28,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    subtitle: {
+      marginTop: 6,
+      fontSize: 13,
+      lineHeight: 19,
+      color: c.muted,
+    },
 
-  spacer: { flex: 1, minHeight: 24 },
-  gap: { marginTop: 12 },
-});
+    spacer: { flex: 1, minHeight: 24 },
+    gap: { marginTop: 12 },
+  });

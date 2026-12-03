@@ -10,7 +10,12 @@ import {
   SectionTitle,
 } from "../../components/SpaceUI";
 import { BADGE_IMAGES, levelColor } from "../../lib/levelAssets";
-import { colors, space } from "../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../lib/theme";
 import {
   useExpHistory,
   useProgress,
@@ -60,6 +65,8 @@ function eventDetail(e: ExpEvent) {
   return `${formatRp(e.currentSpend)} lebih hemat dari ${formatRp(e.previousSpend)}`;
 }
 function BadgeCell({ badge }: { badge: BadgeInfo }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const color = levelColor(badge.level);
   const image = BADGE_IMAGES[badge.level];
 
@@ -89,7 +96,7 @@ function BadgeCell({ badge }: { badge: BadgeInfo }) {
         )}
         {!badge.earned && (
           <View style={styles.lock}>
-            <Ionicons name="lock-closed" size={10} color="#FFFFFF" />
+            <Ionicons name="lock-closed" size={10} color={colors.surface} />
           </View>
         )}
       </View>
@@ -112,6 +119,7 @@ function BadgeCell({ badge }: { badge: BadgeInfo }) {
 }
 
 export default function ProgressScreen() {
+  const styles = useThemedStyles(createStyles);
   const progress = useProgress();
   const quests = useQuests();
   const history = useExpHistory(30);
@@ -194,61 +202,62 @@ export default function ProgressScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: 8 },
-  list: { gap: 6 },
-  empty: { fontSize: 13, lineHeight: 19, color: colors.muted },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: 8 },
+    list: { gap: 6 },
+    empty: { fontSize: 13, lineHeight: 19, color: c.muted },
 
-  badgeGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
-  badgeCell: { width: "33.333%", alignItems: "center", gap: 4 },
-  badgeBox: {
-    width: 64,
-    height: 64,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lock: {
-    position: "absolute",
-    right: -4,
-    bottom: -4,
-    width: 18,
-    height: 18,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.muted,
-    borderWidth: 2,
-    borderColor: colors.surface,
-  },
-  badgeName: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: "600",
-    textAlign: "center",
-    color: colors.ink,
-  },
-  badgeMeta: { fontSize: 11, color: colors.muted },
+    badgeGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+    badgeCell: { width: "33.333%", alignItems: "center", gap: 4 },
+    badgeBox: {
+      width: 64,
+      height: 64,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.paper,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    lock: {
+      position: "absolute",
+      right: -4,
+      bottom: -4,
+      width: 18,
+      height: 18,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.muted,
+      borderWidth: 2,
+      borderColor: c.surface,
+    },
+    badgeName: {
+      marginTop: 2,
+      fontSize: 12,
+      fontWeight: "600",
+      textAlign: "center",
+      color: c.ink,
+    },
+    badgeMeta: { fontSize: 11, color: c.muted },
 
-  histRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  histTitle: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  histMeta: { fontSize: 12, color: colors.muted },
-  expChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: R - 2,
-    backgroundColor: colors.primarySoft,
-  },
-  expText: { fontSize: 11, fontWeight: "600", color: colors.primary },
-});
+    histRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    histTitle: { fontSize: 13, fontWeight: "600", color: c.ink },
+    histMeta: { fontSize: 12, color: c.muted },
+    expChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+      backgroundColor: c.primarySoft,
+    },
+    expText: { fontSize: 11, fontWeight: "600", color: c.primary },
+  });

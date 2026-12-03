@@ -54,6 +54,8 @@ import { MonthPicker } from "../../../components/MonthPicker";
 import { BillCalendar, type DayTotals } from "../../../components/BillCalendar";
 import { billsApi } from "../../../lib/bills";
 import { useAutoRefresh } from "../../../lib/useAutoRefresh";
+import { BudgetGlance } from "../../../components/BudgetGlance";
+import { notificationsApi } from "../../../lib/notifications";
 
 const RECENT_LIMIT = 5;
 const R = 6;
@@ -61,6 +63,9 @@ const R = 6;
 export default function DashboardScreen() {
   const styles = useThemedStyles(makeStyles);
   const { padH } = useLayout();
+  const unread = useLoad(() =>
+    notificationsApi.unreadCount().catch(() => ({ count: 0 })),
+  );
   const {
     active,
     loading: spacesLoading,
@@ -103,6 +108,14 @@ export default function DashboardScreen() {
 
   const bills = useLoad(
     () => (spaceId ? billsApi.list(spaceId) : Promise.resolve([])),
+    [spaceId],
+  );
+
+  const budgets = useLoad(
+    () =>
+      spaceId
+        ? financeApi.budgets(spaceId).catch(() => [])
+        : Promise.resolve([]),
     [spaceId],
   );
 
@@ -187,6 +200,7 @@ export default function DashboardScreen() {
     bills.reload();
     progress.reload();
     quests.reload();
+    budgets.reload();
   };
   useAutoRefresh(() => {
     if (offset === 0) {
@@ -356,6 +370,11 @@ export default function DashboardScreen() {
                 categories={donutItems}
               />
 
+              <BudgetGlance
+                budgets={budgets.data}
+                onPress={() => router.push("/budgets")}
+              />
+
               <View style={styles.section}>
                 <SectionHeader
                   title="Transaksi terakhir"
@@ -405,8 +424,8 @@ export default function DashboardScreen() {
 
       <StickyTopBar scrollY={scrollY}>
         <HeroTopBar
-          notificationCount={pending}
-          onNotifications={() => router.push("/invitations")}
+          notificationCount={unread.data?.count ?? 0}
+          onNotifications={() => router.push("/notifications")}
           level={progress.data?.level}
           levelName={progress.data?.levelName}
           onLevelPress={() => router.push("/progress")}

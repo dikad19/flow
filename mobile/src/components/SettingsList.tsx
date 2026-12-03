@@ -55,7 +55,7 @@ export function SettingsRow({
   const c = useColors();
   const s = useThemedStyles(createStyles);
 
-  const content = (
+  const left = (
     <>
       {leading ??
         (icon ? (
@@ -87,6 +87,11 @@ export function SettingsRow({
           <Text style={s.badgeText}>{badge > 9 ? "9+" : badge}</Text>
         </View>
       ) : null}
+    </>
+  );
+
+  const tail = (
+    <>
       {right}
       {onPress && !right ? (
         <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
@@ -94,7 +99,30 @@ export function SettingsRow({
     </>
   );
 
-  if (!onPress) return <View style={s.row}>{content}</View>;
+  if (!onPress) {
+    return (
+      <View style={s.row}>
+        {left}
+        {tail}
+      </View>
+    );
+  }
+
+  // Ada tombol di kanan: jangan bungkus seluruh baris dengan satu tombol
+  if (right) {
+    return (
+      <View style={[s.row, danger && s.rowDanger]}>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          style={({ pressed }) => [s.rowMain, pressed && s.pressed]}
+        >
+          {left}
+        </Pressable>
+        {tail}
+      </View>
+    );
+  }
 
   return (
     <Pressable
@@ -106,7 +134,8 @@ export function SettingsRow({
         pressed && s.pressed,
       ]}
     >
-      {content}
+      {left}
+      {tail}
     </Pressable>
   );
 }
@@ -145,6 +174,12 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: c.primarySoft,
+    },
+    rowMain: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
     },
     iconBoxDanger: { backgroundColor: "transparent" },
     texts: { flex: 1 },

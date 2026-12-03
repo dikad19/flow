@@ -29,7 +29,12 @@ import {
   ROLE_LABEL,
   spacesApi,
 } from "../../../../lib/spaces";
-import { colors, space } from "../../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../../../lib/theme";
 import { useLoad } from "../../../../lib/useLoad";
 import { formErrorMessage } from "../../../../lib/validation";
 
@@ -47,6 +52,8 @@ function RolePicker({
   options: AssignableRole[];
   onChange: (r: AssignableRole) => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.roleWrap}>
       <Text style={styles.fieldLabel}>Peran</Text>
@@ -90,6 +97,8 @@ function RolePicker({
 }
 
 export default function InviteScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
 
   const detail = useLoad(() => spacesApi.get(spaceId));
@@ -307,60 +316,61 @@ export default function InviteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: 8 },
-  list: { gap: 6 },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: 8 },
+    list: { gap: 6 },
 
-  success: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 12,
-    borderRadius: R,
-    backgroundColor: colors.primarySoft,
-  },
-  successText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.ink },
+    success: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      padding: 12,
+      borderRadius: R,
+      backgroundColor: c.primarySoft,
+    },
+    successText: { flex: 1, fontSize: 13, lineHeight: 19, color: c.ink },
 
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  roleWrap: { gap: 6 },
-  roleList: { gap: 6 },
-  roleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm + 2,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  roleRowActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  roleName: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  roleHint: { fontSize: 12, lineHeight: 17, color: colors.muted },
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+    roleWrap: { gap: 6 },
+    roleList: { gap: 6 },
+    roleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    roleRowActive: {
+      borderColor: c.primary,
+      backgroundColor: c.primarySoft,
+    },
+    roleName: { fontSize: 14, fontWeight: "600", color: c.ink },
+    roleHint: { fontSize: 12, lineHeight: 17, color: c.muted },
 
-  inviteRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  inviteIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: R - 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primarySoft,
-  },
-  name: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  meta: { fontSize: 12, color: colors.muted },
-  cancelBtn: { minWidth: 56, alignItems: "flex-end", paddingVertical: 4 },
-  cancelText: { fontSize: 12, fontWeight: "600", color: colors.error },
-});
+    inviteRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    inviteIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    name: { fontSize: 14, fontWeight: "600", color: c.ink },
+    meta: { fontSize: 12, color: c.muted },
+    cancelBtn: { minWidth: 56, alignItems: "flex-end", paddingVertical: 4 },
+    cancelText: { fontSize: 12, fontWeight: "600", color: c.error },
+  });

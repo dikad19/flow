@@ -33,7 +33,13 @@ import {
 import { dayKey, dayLabel, formatMoney, monthRange } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors, space, withAlpha } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
 
@@ -65,6 +71,7 @@ function Fact({
   borderLeft: boolean;
   borderTop: boolean;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View
       style={[
@@ -95,6 +102,7 @@ function Stat({
   label: string;
   value: string;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stat}>
       <View
@@ -115,6 +123,8 @@ function Stat({
 }
 
 export default function WalletDetailScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { walletId } = useLocalSearchParams<{ walletId: string }>();
   const { active } = useSpaces();
   const { user } = useAuth();
@@ -293,7 +303,6 @@ export default function WalletDetailScreen() {
   /* ----- data tampilan ----- */
   const currency = "IDR";
   const isDebt = wallet.type === "CREDIT_CARD" || wallet.type === "PAYLATER";
-  const negative = wallet.balance < 0;
 
   // Porsi dompet ini dari total saldo yang dihitung
   const totalCounted = (wallets.data ?? [])
@@ -369,7 +378,7 @@ export default function WalletDetailScreen() {
             <MaterialCommunityIcons
               name={TYPE_ICON[wallet.type] ?? "wallet-outline"}
               size={15}
-              color="#FFFFFF"
+              color={colors.onPrimary}
             />
             <Text style={styles.heroBadgeText} numberOfLines={1}>
               {WALLET_TYPE_LABEL[wallet.type]}
@@ -579,9 +588,7 @@ export default function WalletDetailScreen() {
           {archiving ? (
             <ActivityIndicator size="small" color={colors.error} />
           ) : (
-            <>
-              <Text style={styles.archiveText}>Arsipkan dompet</Text>
-            </>
+            <Text style={styles.archiveText}>Arsipkan dompet</Text>
           )}
         </Pressable>
       ) : null}
@@ -589,166 +596,166 @@ export default function WalletDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: space.sm },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: space.sm },
 
-  /* kartu utama: warna tema */
-  hero: {
-    padding: space.md + 2,
-    gap: space.md + 2,
-    borderRadius: R,
-    backgroundColor: colors.primary,
-  },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-  },
-  heroBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    maxWidth: "70%",
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: R,
-    backgroundColor: "rgba(255,255,255,0.16)",
-  },
-  heroBadgeText: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#FFFFFF",
-  },
-  heroLabel: { fontSize: 12, color: "rgba(255,255,255,0.7)" },
-  heroBalance: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-    color: "#FFFFFF",
-  },
-  heroTrack: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.22)",
-    overflow: "hidden",
-  },
-  heroFill: { height: 4, borderRadius: 2, backgroundColor: "#FFFFFF" },
-  heroNote: { fontSize: 11, color: "rgba(255,255,255,0.7)" },
+    /* kartu utama: warna tema */
+    hero: {
+      padding: space.md + 2,
+      gap: space.md + 2,
+      borderRadius: R,
+      backgroundColor: c.primary,
+    },
+    heroTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm,
+    },
+    heroBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "70%",
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      borderRadius: R,
+      backgroundColor: withAlpha(c.onPrimary, 0.16),
+    },
+    heroBadgeText: {
+      flexShrink: 1,
+      fontSize: 12,
+      fontWeight: "600",
+      color: c.onPrimary,
+    },
+    heroLabel: { fontSize: 12, color: withAlpha(c.onPrimary, 0.7) },
+    heroBalance: {
+      fontSize: 28,
+      lineHeight: 34,
+      fontWeight: "700",
+      letterSpacing: -0.5,
+      color: c.onPrimary,
+    },
+    heroTrack: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: withAlpha(c.onPrimary, 0.22),
+      overflow: "hidden",
+    },
+    heroFill: { height: 4, borderRadius: 2, backgroundColor: c.onPrimary },
+    heroNote: { fontSize: 11, color: withAlpha(c.onPrimary, 0.7) },
 
-  /* kartu umum */
-  card: {
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
+    card: {
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
 
-  /* detail: grid dua kolom */
-  factGrid: { flexDirection: "row", flexWrap: "wrap" },
-  fact: {
-    width: "50%",
-    paddingVertical: 10,
-    paddingHorizontal: space.md,
-    gap: 2,
-  },
-  factLeft: {
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.line,
-  },
-  factTop: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  factLabel: { fontSize: 11, color: colors.muted },
-  factValue: { fontSize: 14, fontWeight: "600", color: colors.ink },
+    /* detail: grid dua kolom */
+    factGrid: { flexDirection: "row", flexWrap: "wrap" },
+    fact: {
+      width: "50%",
+      paddingVertical: 10,
+      paddingHorizontal: space.md,
+      gap: 2,
+    },
+    factLeft: {
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderLeftColor: c.line,
+    },
+    factTop: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+    },
+    factLabel: { fontSize: 11, color: c.muted },
+    factValue: { fontSize: 14, fontWeight: "600", color: c.ink },
 
-  /* pemakaian limit */
-  usage: { padding: space.md, gap: 8 },
-  usageTop: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  usageRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  usagePct: { fontSize: 12, fontWeight: "600", color: colors.ink },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.track,
-    overflow: "hidden",
-  },
-  fill: { height: 6, borderRadius: 3 },
+    /* pemakaian limit */
+    usage: { padding: space.md, gap: 8 },
+    usageTop: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+    },
+    usageRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    usagePct: { fontSize: 12, fontWeight: "600", color: c.ink },
+    track: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: c.track,
+      overflow: "hidden",
+    },
+    fill: { height: 6, borderRadius: 3 },
 
-  /* ringkasan bulan */
-  summary: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  statIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: R,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  statLabel: { fontSize: 11, color: colors.muted },
-  statValue: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  statLine: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: "stretch",
-    marginHorizontal: 10,
-    backgroundColor: colors.line,
-  },
+    /* ringkasan bulan */
+    summary: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+    statIcon: {
+      width: 24,
+      height: 24,
+      borderRadius: R,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    statLabel: { fontSize: 11, color: c.muted },
+    statValue: { fontSize: 13, fontWeight: "600", color: c.ink },
+    statLine: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      marginHorizontal: 10,
+      backgroundColor: c.line,
+    },
 
-  /* grup harian */
-  group: { gap: 6 },
-  groupHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.sm,
-    paddingHorizontal: 2,
-    marginTop: 4,
-  },
-  day: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.muted },
-  dayTotal: { fontSize: 12, fontWeight: "600", color: colors.muted },
+    /* grup harian */
+    group: { gap: 6 },
+    groupHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm,
+      paddingHorizontal: 2,
+      marginTop: 4,
+    },
+    day: { flex: 1, fontSize: 13, fontWeight: "600", color: c.muted },
+    dayTotal: { fontSize: 12, fontWeight: "600", color: c.muted },
 
-  /* footer daftar */
-  footer: { alignItems: "center", paddingVertical: space.md },
-  retryBtn: {
-    minHeight: 36,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    paddingHorizontal: space.md,
-  },
-  retryText: { fontSize: 13, fontWeight: "500", color: colors.ink },
+    /* footer daftar */
+    footer: { alignItems: "center", paddingVertical: space.md },
+    retryBtn: {
+      minHeight: 36,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      paddingHorizontal: space.md,
+    },
+    retryText: { fontSize: 13, fontWeight: "500", color: c.ink },
 
-  /* arsipkan */
-  archive: {
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: space.sm + 2,
-    paddingHorizontal: space.md,
-  },
-  archiveText: { fontSize: 13, fontWeight: "500", color: colors.error },
-});
+    /* arsipkan */
+    archive: {
+      alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: space.sm + 2,
+      paddingHorizontal: space.md,
+    },
+    archiveText: { fontSize: 13, fontWeight: "500", color: c.error },
+  });

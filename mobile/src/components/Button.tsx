@@ -1,9 +1,14 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
-import { colors, withAlpha } from "../lib/theme";
+import {
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
 
 // Sama dengan layar lain
 const R = 6;
-const BTN_H = 40;
+const BTN_H = 36;
 
 type Props = {
   title: string;
@@ -20,11 +25,13 @@ export function Button({
   disabled,
   variant = "primary",
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const inactive = !!disabled || !!loading;
   const primary = variant === "primary";
 
   const spinner = primary
-    ? "#FFFFFF"
+    ? colors.onPrimary
     : variant === "danger"
       ? colors.error
       : colors.ink;
@@ -60,26 +67,28 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: BTN_H,
-    borderRadius: R,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 16,
-  },
-  primary: { backgroundColor: colors.primary },
-  primaryPressed: { backgroundColor: colors.primaryPressed },
-  secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  secondaryPressed: { backgroundColor: colors.paper },
-  danger: { backgroundColor: withAlpha(colors.error, 0.08) },
-  inactive: { opacity: 0.6 },
-  text: { fontSize: 14, fontWeight: "500" },
-  textPrimary: { color: "#FFFFFF" },
-  textSecondary: { color: colors.ink },
-  textDanger: { color: colors.error },
-});
+/** Di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    base: {
+      minHeight: BTN_H,
+      borderRadius: R,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 16,
+    },
+    primary: { backgroundColor: c.primary },
+    primaryPressed: { backgroundColor: c.primaryPressed },
+    secondary: {
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.line,
+    },
+    secondaryPressed: { backgroundColor: c.paper },
+    danger: { backgroundColor: withAlpha(c.error, 0.08) },
+    inactive: { opacity: 0.6 },
+    text: { fontSize: 14, fontWeight: "500" },
+    textPrimary: { color: c.onPrimary },
+    textSecondary: { color: c.ink },
+    textDanger: { color: c.error },
+  });

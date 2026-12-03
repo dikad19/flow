@@ -30,6 +30,7 @@ import {
 } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
+import { BottomSheet } from "../../../components/BottomSheet";
 
 const R = 4;
 const BTN_H = 28;
@@ -46,6 +47,55 @@ function AddButton({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
     >
       <Ionicons name="add" size={18} color={c.onPrimary} />
+    </Pressable>
+  );
+}
+
+function MoreButton({ onPress }: { onPress: () => void }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Menu keuangan"
+      hitSlop={6}
+      style={({ pressed }) => [styles.outlineBtn, pressed && { opacity: 0.7 }]}
+    >
+      <Ionicons name="apps-outline" size={16} color={c.primary} />
+    </Pressable>
+  );
+}
+
+function MenuRow({
+  icon,
+  title,
+  subtitle,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.menuRow, pressed && { opacity: 0.8 }]}
+    >
+      <View style={styles.menuIcon}>
+        <Ionicons name={icon} size={18} color={c.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.menuTitle}>{title}</Text>
+        <Text style={styles.menuSub} numberOfLines={1}>
+          {subtitle}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
     </Pressable>
   );
 }
@@ -88,7 +138,12 @@ export default function WalletsScreen() {
   const { user } = useAuth();
   const spaceId = active?.id ?? null;
   const [archiving, setArchiving] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
+  function go(path: "/budgets" | "/goals" | "/debts") {
+    setMenuOpen(false);
+    router.push(path);
+  }
   const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(
     () => (spaceId ? financeApi.wallets(spaceId) : Promise.resolve(null)),
     [spaceId],
@@ -134,6 +189,7 @@ export default function WalletsScreen() {
           </Text>
           <View style={styles.headerActions}>
             <SpaceSwitcher variant="pill" />
+            <MoreButton onPress={() => setMenuOpen(true)} />
             {canCreate ? (
               <AddButton onPress={() => router.push("/wallets/new")} />
             ) : null}
@@ -285,6 +341,33 @@ export default function WalletsScreen() {
           </View>
         </>
       )}
+      <BottomSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="Keuangan"
+        subtitle="Kelola anggaran, target, dan utang"
+      >
+        <View style={styles.menuList}>
+          <MenuRow
+            icon="pie-chart-outline"
+            title="Anggaran"
+            subtitle="Batasi pengeluaran per kategori"
+            onPress={() => go("/budgets")}
+          />
+          <MenuRow
+            icon="flag-outline"
+            title="Target tabungan"
+            subtitle="Kumpulkan dana untuk tujuanmu"
+            onPress={() => go("/goals")}
+          />
+          <MenuRow
+            icon="swap-horizontal-outline"
+            title="Utang & piutang"
+            subtitle="Catat dan cicil sisa pembayaran"
+            onPress={() => go("/debts")}
+          />
+        </View>
+      </BottomSheet>
     </Screen>
   );
 }
@@ -292,6 +375,27 @@ export default function WalletsScreen() {
 /** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
 const createStyles = (c: Colors) =>
   StyleSheet.create({
+    menuList: { gap: space.sm },
+    menuRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      padding: space.sm + 2,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    menuIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    menuTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
+    menuSub: { fontSize: 12, color: c.muted, marginTop: 1 },
     stack: { gap: space.sm + 4 },
     wCard: {
       padding: space.md,
@@ -314,6 +418,15 @@ const createStyles = (c: Colors) =>
       borderRadius: R - 2,
       overflow: "hidden",
       backgroundColor: c.paper,
+    },
+    outlineBtn: {
+      width: BTN_H,
+      height: BTN_H,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.primary,
+      alignItems: "center",
+      justifyContent: "center",
     },
     iconBtn: {
       width: 28,

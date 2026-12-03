@@ -1,0 +1,357 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BottomSheet } from "../../../components/BottomSheet";
+import {
+  categoryLabel,
+  CategoryIconName,
+  Glyph,
+} from "../../../components/CategoryGlyph";
+import { InputField, SaveButton } from "../../../components/FormKit";
+import {
+  ErrorState,
+  Screen,
+  ScreenHeader,
+  SectionTitle,
+} from "../../../components/SpaceUI";
+import { FormError } from "../../../components/TextField";
+import {
+  BUDGET_PERIOD_LABEL,
+  financeApi,
+  type BudgetPeriod,
+  type Category,
+} from "../../../lib/finance";
+import { digitsOnly, groupThousands } from "../../../lib/format";
+import { useSpaces } from "../../../lib/SpaceContext";
+import { hasRole } from "../../../lib/spaces";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../../lib/theme";
+import { useLoad } from "../../../lib/useLoad";
+import { formErrorMessage } from "../../../lib/validation";
+
+// Sama dengan layar Dompet
+const R = 4;
+const FIELD_H = 40;
+const PERIODS = Object.keys(BUDGET_PERIOD_LABEL) as BudgetPeriod[];
+
+/* ---------- Pilihan kategori (null = semua pengeluaran) ---------- */
+function CategoryField({
+  category,
+  onPress,
+}: {
+  category: Category | null;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.fieldLabel}>Kategori</Text>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel="Pilih kategori anggaran"
+        style={({ pressed }) => [styles.fieldBox, pressed && { opacity: 0.8 }]}
+      >
+        <Glyph
+          name={category ? CategoryIconName(category.icon) : "chart-donut"}
+          size={26}
+        />
+        <Text style={styles.fieldValue} numberOfLines={1}>
+          {category ? categoryLabel(category.name) : "Semua pengeluaran"}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+      </Pressable>
+    </View>
+  );
+}
+
+function CategoryRow({
+  label,
+  icon,
+  selected,
+  onPress,
+}: {
+  label: string;
+  icon: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
+        styles.row,
+        selected && styles.rowActive,
+        pressed && { opacity: 0.8 },
+      ]}
+    >
+      <Glyph name={icon} size={32} />
+      <Text
+        style={[styles.rowLabel, selected && { color: colors.primary }]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+      <Ionicons
+        name={selected ? "checkmark-circle" : "ellipse-outline"}
+        size={22}
+        color={selected ? colors.primary : colors.line}
+      />
+    </Pressable>
+  );
+}
+
+/* ---------- Pilihan periode: tiga tombol kompak ---------- */
+function PeriodField({
+  value,
+  onChange,
+}: {
+  value: BudgetPeriod;
+  onChange: (p: BudgetPeriod) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.fieldLabel}>Periode</Text>
+      <View style={styles.segments} accessibilityRole="radiogroup">
+        {PERIODS.map((p) => {
+          const selected = p === value;
+          return (
+            <Pressable
+              key={p}
+              onPress={() => onChange(p)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [
+                styles.segment,
+                selected && styles.segmentActive,
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <Text
+                style={[styles.segmentText, selected && styles.segmentTextOn]}
+              >
+                {BUDGET_PERIOD_LABEL[p]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function NewBudgetScreen() {
+  const styles = useThemedStyles(createStyles);
+  const { active } = useSpaces();
+  const spaceId = active?.id ?? null;
+
+  const [category, setCategory] = useState<Category | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [period, setPeriod] = useState<BudgetPeriod>("MONTHLY");
+  const [amountText, setAmountText] = useState("");
+  const [thresholdText, setThresholdText] = useState("80");
+  const [amountError, setAmountError] = useState<string | undefined>();
+  const [thresholdError, setThresholdError] = useState<string | undefined>();
+  const [formError, setFormError] = useState<string | undefined>();
+  const [submitting, setSubmitting] = useState(false);
+
+  const categories = useLoad(
+    () => (spaceId ? financeApi.categories(spaceId) : Promise.resolve(null)),
+    [spaceId],
+  );
+  const expenseCategories = (categories.data ?? []).filter(
+    (c) => c.type === "EXPENSE",
+  );
+
+  if (!active || !hasRole(active.role, "ADMIN")) {
+    return (
+      <Screen>
+        <ScreenHeader title="Tambah anggaran" />
+        <ErrorState message="Hanya pemilik dan admin yang bisa membuat anggaran." />
+      </Screen>
+    );
+  }
+
+  async function onSubmit() {
+    if (submitting || !active) return;
+    const amount = Number(digitsOnly(amountText)) || 0;
+    const threshold = Number(digitsOnly(thresholdText)) || 0;
+
+    setFormError(undefined);
+    if (amount <= 0) return setAmountError("Masukkan nominal anggaran");
+    setAmountError(undefined);
+    if (threshold < 1 || threshold > 100) {
+      return setThresholdError("Isi antara 1 sampai 100");
+    }
+    setThresholdError(undefined);
+
+    setSubmitting(true);
+    try {
+      await financeApi.createBudget(active.id, {
+        categoryId: category?.id ?? null,
+        amount,
+        period,
+        alertThreshold: threshold,
+      });
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace("/budgets"); // sesuaikan dengan route daftar anggaranmu
+      }
+    } catch (e) {
+      setFormError(formErrorMessage(e));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Screen
+      footer={
+        <SaveButton title="Simpan" onPress={onSubmit} loading={submitting} />
+      }
+    >
+      <ScreenHeader title="Tambah anggaran" subtitle={`Di ${active.name}`} />
+      <FormError message={formError} />
+
+      <View style={styles.section}>
+        <SectionTitle>Detail</SectionTitle>
+        <View style={styles.card}>
+          <CategoryField
+            category={category}
+            onPress={() => setPickerOpen(true)}
+          />
+          <PeriodField value={period} onChange={setPeriod} />
+
+          <InputField
+            label="Batas anggaran"
+            prefix="Rp"
+            placeholder="0"
+            value={groupThousands(digitsOnly(amountText))}
+            onChangeText={(v) => {
+              setAmountText(digitsOnly(v));
+              setAmountError(undefined);
+            }}
+            error={amountError}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={16}
+          />
+
+          <InputField
+            label="Ingatkan saat terpakai (%)"
+            placeholder="80"
+            value={thresholdText}
+            onChangeText={(v) => {
+              setThresholdText(digitsOnly(v));
+              setThresholdError(undefined);
+            }}
+            error={thresholdError}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={3}
+          />
+        </View>
+      </View>
+
+      <BottomSheet
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        title="Kategori"
+        subtitle="Pilih kategori pengeluaran, atau semua"
+      >
+        <View style={styles.list} accessibilityRole="radiogroup">
+          <CategoryRow
+            label="Semua pengeluaran"
+            icon="chart-donut"
+            selected={category === null}
+            onPress={() => {
+              setCategory(null);
+              setPickerOpen(false);
+            }}
+          />
+          {expenseCategories.map((c) => (
+            <CategoryRow
+              key={c.id}
+              label={categoryLabel(c.name)}
+              icon={CategoryIconName(c.icon)}
+              selected={category?.id === c.id}
+              onPress={() => {
+                setCategory(c);
+                setPickerOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
+    </Screen>
+  );
+}
+
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: space.sm },
+    card: {
+      gap: space.md,
+      padding: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+    fieldBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      minHeight: FIELD_H,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+    fieldValue: { flex: 1, fontSize: 14, color: c.ink },
+
+    segments: { flexDirection: "row", gap: space.sm },
+    segment: {
+      flex: 1,
+      minHeight: FIELD_H,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    segmentActive: { borderColor: c.primary, backgroundColor: c.paper },
+    segmentText: { fontSize: 13, fontWeight: "600", color: c.muted },
+    segmentTextOn: { color: c.primary },
+
+    list: { gap: space.sm },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      padding: space.sm + 2,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    rowActive: { borderColor: c.primary, backgroundColor: c.paper },
+    rowLabel: { flex: 1, fontSize: 14, fontWeight: "600", color: c.ink },
+  });

@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import { WalletType } from "../lib/finance";
-import { colors, withAlpha } from "../lib/theme";
+import { useColors } from "../lib/theme";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -58,30 +58,35 @@ export const WALLET_COLOR: Record<WalletType, string> = {
 
 // Kategori default di BE bernama Inggris; tampilkan dalam Indonesia
 const CATEGORY_LABEL: Record<string, string> = {
+  // Pemasukan
   Salary: "Gaji",
   "Bonus & Allowances": "Bonus & Tunjangan",
   "Business Income": "Pendapatan Usaha",
   "Investment Returns": "Hasil Investasi",
-  Freelance: "Freelance",
+  Freelance: "Pekerjaan Lepas",
   "Rental Income": "Pendapatan Sewa",
-  "Other Income": "Pemasukan Lain",
+  "Other Income": "Pemasukan Lainnya",
+
+  // Pengeluaran esensial
   Housing: "Tempat Tinggal",
-  Groceries: "Belanja Harian",
+  Groceries: "Kebutuhan Pokok",
   "Bills & Utilities": "Tagihan & Utilitas",
   Transportation: "Transportasi",
   Healthcare: "Kesehatan",
   Education: "Pendidikan",
   "Debt & Installments": "Utang & Cicilan",
   Insurance: "Asuransi",
+
+  // Pengeluaran non-esensial
   "Dining Out": "Makan di Luar",
   Entertainment: "Hiburan",
   Shopping: "Belanja",
   Subscriptions: "Langganan",
   "Gifts & Donations": "Hadiah & Donasi",
   "Personal Care": "Perawatan Diri",
-  "Travel & Vacation": "Liburan",
+  "Travel & Vacation": "Liburan & Perjalanan",
   Hobbies: "Hobi",
-  "Other Expenses": "Pengeluaran Lain",
+  "Other Expenses": "Pengeluaran Lainnya",
 };
 
 export const categoryLabel = (name: string) => CATEGORY_LABEL[name] ?? name;
@@ -89,14 +94,15 @@ export const categoryLabel = (name: string) => CATEGORY_LABEL[name] ?? name;
 export function Glyph({
   name,
   size = 44,
-  tint = colors.primary,
-  bg = colors.paper,
+  tint,
+  bg,
 }: {
   name: string;
   size?: number;
   tint?: string;
   bg?: string;
 }) {
+  const c = useColors();
   return (
     <View
       style={[
@@ -105,14 +111,14 @@ export function Glyph({
           width: size,
           height: size,
           borderRadius: 6,
-          backgroundColor: bg,
+          backgroundColor: bg ?? c.paper,
         },
       ]}
     >
       <MaterialCommunityIcons
         name={name as IconName}
         size={size * 0.7}
-        color={tint}
+        color={tint ?? c.primary}
       />
     </View>
   );

@@ -1,6 +1,18 @@
 import { StyleSheet, Text, View } from "react-native";
 import type { Quest, QuestState } from "../lib/progress";
-import { colors, withAlpha } from "../lib/theme";
+import {
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
+import { useMemo } from "react";
+
+export function useStateStyles() {
+  const colors = useColors();
+  return useMemo(() => stateStyleFor(colors), [colors]);
+}
+
 const R = 6;
 export const formatRp = (n: number) =>
   "Rp" + Math.round(n).toLocaleString("id-ID");
@@ -48,46 +60,57 @@ function message(q: Quest): string {
       return `Pengeluaran sudah menyamai atau melebihi ${base}. ${daily ? "Besok coba lagi." : "Tahan sisa bulan ini supaya tidak bertambah."}`;
   }
 }
-const SOLID = {
-  color: "#FFFFFF",
-  bg: colors.primary,
-  border: colors.primary,
-  bar: colors.primary,
-};
-const OUTLINE = {
-  color: colors.primary,
-  bg: "transparent",
-  border: withAlpha(colors.primary, 0.35),
-  bar: colors.primary,
-};
-const DANGER = {
-  color: colors.error,
-  bg: withAlpha(colors.error, 0.08),
-  border: "transparent",
-  bar: colors.error,
-};
-const MUTED = {
-  color: colors.muted,
-  bg: colors.paper,
-  border: colors.line,
-  bar: colors.muted,
+
+export type StateStyle = {
+  color: string;
+  bg: string;
+  border: string;
+  bar: string;
+  label: string;
 };
 
-export const STATE_STYLE: Record<
-  QuestState,
-  { color: string; bg: string; border: string; bar: string; label: string }
-> = {
-  DONE: { ...SOLID, label: "Tercapai" },
-  ON_TRACK: { ...OUTLINE, label: "Sedang hemat" },
-  IN_PROGRESS: { ...OUTLINE, label: "Berjalan" },
-  OVER: { ...DANGER, label: "Melebihi" },
-  NEEDS_LOG: { ...MUTED, label: "Perlu dicatat" },
-  NO_BASELINE: { ...MUTED, label: "Belum ada pembanding" },
-  MISSED: { ...MUTED, label: "Terlewat" },
-};
+/** Gaya per status quest, dihitung dari palet aktif supaya ikut tema. */
+export function stateStyleFor(c: Colors): Record<QuestState, StateStyle> {
+  const SOLID = {
+    color: c.onPrimary,
+    bg: c.primary,
+    border: c.primary,
+    bar: c.primary,
+  };
+  const OUTLINE = {
+    color: c.primary,
+    bg: "transparent",
+    border: withAlpha(c.primary, 0.35),
+    bar: c.primary,
+  };
+  const DANGER = {
+    color: c.error,
+    bg: withAlpha(c.error, 0.08),
+    border: "transparent",
+    bar: c.error,
+  };
+  const MUTED = {
+    color: c.muted,
+    bg: c.paper,
+    border: c.line,
+    bar: c.muted,
+  };
+
+  return {
+    DONE: { ...SOLID, label: "Tercapai" },
+    ON_TRACK: { ...OUTLINE, label: "Sedang hemat" },
+    IN_PROGRESS: { ...OUTLINE, label: "Berjalan" },
+    OVER: { ...DANGER, label: "Melebihi" },
+    NEEDS_LOG: { ...MUTED, label: "Perlu dicatat" },
+    NO_BASELINE: { ...MUTED, label: "Belum ada pembanding" },
+    MISSED: { ...MUTED, label: "Terlewat" },
+  };
+}
 
 export function QuestCard({ quest }: { quest: Quest }) {
-  const st = STATE_STYLE[quest.state];
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const st = stateStyleFor(colors)[quest.state];
   const isLog = quest.kind === "LOG";
   const hasBar = isLog
     ? quest.goal > 0
@@ -167,46 +190,47 @@ export function QuestCard({ quest }: { quest: Quest }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    padding: 14,
-    gap: 10,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  sub: { fontSize: 12, color: colors.muted },
-  expChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: R - 2,
-    backgroundColor: colors.primarySoft,
-  },
-  expText: { fontSize: 11, fontWeight: "600", color: colors.primary },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    card: {
+      padding: 14,
+      gap: 10,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    head: { flexDirection: "row", alignItems: "center", gap: 12 },
+    title: { fontSize: 15, fontWeight: "600", color: c.ink },
+    sub: { fontSize: 12, color: c.muted },
+    expChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+      backgroundColor: c.primarySoft,
+    },
+    expText: { fontSize: 11, fontWeight: "600", color: c.primary },
 
-  barLabels: { flexDirection: "row", justifyContent: "space-between" },
-  barStrong: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  barSoft: { fontSize: 12, color: colors.muted },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.track,
-    overflow: "hidden",
-  },
-  fill: { height: 6, borderRadius: 3 },
+    barLabels: { flexDirection: "row", justifyContent: "space-between" },
+    barStrong: { fontSize: 13, fontWeight: "600", color: c.ink },
+    barSoft: { fontSize: 12, color: c.muted },
+    track: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: c.track,
+      overflow: "hidden",
+    },
+    fill: { height: 6, borderRadius: 3 },
 
-  badge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: R - 2,
-    borderWidth: 1,
-  },
-  badgeText: { fontSize: 11, fontWeight: "600" },
+    badge: {
+      alignSelf: "flex-start",
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+      borderWidth: 1,
+    },
+    badgeText: { fontSize: 11, fontWeight: "600" },
 
-  message: { fontSize: 13, lineHeight: 19, color: colors.ink },
-  note: { fontSize: 11, color: colors.placeholder },
-});
+    message: { fontSize: 13, lineHeight: 19, color: c.ink },
+    note: { fontSize: 11, color: c.placeholder },
+  });
