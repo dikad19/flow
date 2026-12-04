@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { Button } from "../../../../components/Button";
 import { InputField } from "../../../../components/FormKit";
 import {
@@ -59,15 +60,35 @@ const TYPE_ICON: Record<string, IconName> = {
   CUSTOM: "people-outline",
 };
 
+/** Label peran/tipe/petunjuk yang ikut bahasa; fallback ke label bawaan lib/spaces. */
+function useSpaceLabels() {
+  const { t } = useTranslation();
+  return {
+    roleLabel: (role: string) =>
+      t(`spaces.roles.${role}`, {
+        defaultValue: (ROLE_LABEL as Record<string, string>)[role],
+      }),
+    roleHint: (role: string) =>
+      t(`spaces.roleHints.${role}`, {
+        defaultValue: (ROLE_HINT as Record<string, string>)[role],
+      }),
+    typeLabel: (type: string) =>
+      t(`spaces.types.${type}`, {
+        defaultValue: (TYPE_LABEL as Record<string, string>)[type],
+      }),
+  };
+}
+
 /* ---------- Chip peran ---------- */
 function RoleChip({ role }: { role: Role }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const { roleLabel } = useSpaceLabels();
   const owner = role === "OWNER";
   return (
     <View style={[styles.roleChip, owner && styles.roleChipOwner]}>
       <Text style={[styles.roleChipText, owner && { color: colors.onPrimary }]}>
-        {ROLE_LABEL[role]}
+        {roleLabel(role)}
       </Text>
     </View>
   );
@@ -158,7 +179,9 @@ function Initial({ name }: { name: string }) {
 
 /* ---------- Layar ---------- */
 export default function SpaceDetailScreen() {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
+  const { typeLabel } = useSpaceLabels();
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(
     () => spacesApi.get(spaceId),
@@ -172,7 +195,7 @@ export default function SpaceDetailScreen() {
   if (loading) {
     return (
       <Screen padH={15}>
-        <ScreenHeader title="Space" />
+        <ScreenHeader title={t("spaceDetail.title")} />
         <Loading />
       </Screen>
     );
@@ -181,12 +204,12 @@ export default function SpaceDetailScreen() {
   if (!data) {
     return (
       <Screen padH={15}>
-        <ScreenHeader title="Space" />
+        <ScreenHeader title={t("spaceDetail.title")} />
         <ErrorState
           message={
             error?.status === 404
-              ? "Space tidak ditemukan atau sudah diarsipkan."
-              : (error?.message ?? "Gagal memuat space.")
+              ? t("spaceDetail.notFound")
+              : (error?.message ?? t("spaceDetail.loadFailed"))
           }
           onRetry={error?.status === 404 ? undefined : retry}
         />
@@ -198,12 +221,13 @@ export default function SpaceDetailScreen() {
   const isPersonal = s.type === "PERSONAL";
   const isOwner = s.myRole === "OWNER";
   const isAdmin = hasRole(s.myRole, "ADMIN");
+  const noEscape = { interpolation: { escapeValue: false } };
 
   async function onLeave() {
     const ok = await confirmAction(
-      "Keluar dari space?",
-      `Anda tidak akan bisa melihat ${s.name} lagi sampai diundang kembali.`,
-      "Keluar",
+      t("spaceDetail.leave.confirmTitle"),
+      t("spaceDetail.leave.confirmBody", { name: s.name, ...noEscape }),
+      t("spaceDetail.leave.confirmAction"),
     );
     if (!ok) return;
     setBusy("leave");
@@ -211,7 +235,7 @@ export default function SpaceDetailScreen() {
       await spacesApi.leave(s.id);
       router.replace("/");
     } catch (e) {
-      showMessage("Gagal keluar", formErrorMessage(e));
+      showMessage(t("spaceDetail.leave.failTitle"), formErrorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -219,9 +243,9 @@ export default function SpaceDetailScreen() {
 
   async function onArchive() {
     const ok = await confirmAction(
-      "Arsipkan space?",
-      `${s.name} akan disembunyikan dari semua anggota.`,
-      "Arsipkan",
+      t("spaceDetail.archive.confirmTitle"),
+      t("spaceDetail.archive.confirmBody", { name: s.name, ...noEscape }),
+      t("spaceDetail.archive.confirmAction"),
     );
     if (!ok) return;
     setBusy("archive");
@@ -229,7 +253,7 @@ export default function SpaceDetailScreen() {
       await spacesApi.archive(s.id);
       router.replace("/");
     } catch (e) {
-      showMessage("Gagal mengarsipkan", formErrorMessage(e));
+      showMessage(t("spaceDetail.archive.failTitle"), formErrorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -244,7 +268,11 @@ export default function SpaceDetailScreen() {
         !isPersonal ? (
           <Button
             variant="danger"
-            title={isOwner ? "Arsipkan space" : "Keluar dari space"}
+            title={
+              isOwner
+                ? t("spaceDetail.archive.button")
+                : t("spaceDetail.leave.button")
+            }
             onPress={isOwner ? onArchive : onLeave}
             loading={busy === (isOwner ? "archive" : "leave")}
           />
@@ -258,7 +286,7 @@ export default function SpaceDetailScreen() {
         <SpaceGlyph type={s.type} size={44} />
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.metaTitle}>
-            {TYPE_LABEL[s.type]} · {s.currency}
+            {typeLabel(s.type)} · {s.currency}
           </Text>
           <View style={{ alignSelf: "flex-start" }}>
             <RoleChip role={s.myRole} />
@@ -271,7 +299,7 @@ export default function SpaceDetailScreen() {
           {!isPersonal ? (
             <View style={{ flex: 1 }}>
               <Button
-                title="Undang anggota"
+                title={t("spaceDetail.invite")}
                 onPress={() =>
                   router.push({
                     pathname: "/spaces/[spaceId]/invite",
@@ -283,7 +311,7 @@ export default function SpaceDetailScreen() {
           ) : null}
           <View style={{ flex: 1 }}>
             <Button
-              title="Ubah info"
+              title={t("spaceDetail.editInfo")}
               variant="secondary"
               onPress={() =>
                 router.push({
@@ -296,29 +324,31 @@ export default function SpaceDetailScreen() {
         </View>
       ) : null}
 
-      <SettingsSection title="Keuangan">
+      <SettingsSection title={t("spaceDetail.finance.title")}>
         <SettingsRow
           icon="flag-outline"
-          title="Target tabungan"
-          subtitle="Pantau dan tabung ke target"
+          title={t("spaceDetail.finance.goals.title")}
+          subtitle={t("spaceDetail.finance.goals.subtitle")}
           onPress={() => openFinance("/goals")}
         />
         <SettingsRow
           icon="pie-chart-outline"
-          title="Anggaran"
-          subtitle="Batas pengeluaran per kategori"
+          title={t("spaceDetail.finance.budgets.title")}
+          subtitle={t("spaceDetail.finance.budgets.subtitle")}
           onPress={() => openFinance("/budgets")}
         />
         <SettingsRow
           icon="swap-horizontal-outline"
-          title="Utang & piutang"
-          subtitle="Catat dan cicil sisa pembayaran"
+          title={t("spaceDetail.finance.debts.title")}
+          subtitle={t("spaceDetail.finance.debts.subtitle")}
           onPress={() => openFinance("/debts")}
         />
       </SettingsSection>
 
       <View style={styles.section}>
-        <SectionTitle>Anggota ({s.members.length})</SectionTitle>
+        <SectionTitle>
+          {t("spaceDetail.members", { total: s.members.length })}
+        </SectionTitle>
         <View style={styles.list}>
           {s.members.map((m) => (
             <MemberCard key={m.id} space={s} member={m} onChanged={reload} />
@@ -327,9 +357,7 @@ export default function SpaceDetailScreen() {
       </View>
 
       {isOwner && !isPersonal ? (
-        <Text style={styles.note}>
-          Pemilik tidak bisa keluar. Arsipkan space jika sudah tidak dipakai.
-        </Text>
+        <Text style={styles.note}>{t("spaceDetail.ownerNote")}</Text>
       ) : null}
     </Screen>
   );
@@ -344,8 +372,10 @@ function MemberCard({
   member: Member;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const { roleLabel, roleHint } = useSpaceLabels();
   const [mode, setMode] = useState<"nickname" | "role" | null>(null);
   const [nickname, setNickname] = useState(m.nickname ?? "");
   const [role, setRole] = useState<AssignableRole>(
@@ -390,9 +420,12 @@ function MemberCard({
 
   async function remove() {
     const ok = await confirmAction(
-      "Keluarkan anggota?",
-      `${displayName} tidak akan bisa mengakses space ini lagi.`,
-      "Keluarkan",
+      t("spaceDetail.member.removeConfirmTitle"),
+      t("spaceDetail.member.removeConfirmBody", {
+        name: displayName,
+        interpolation: { escapeValue: false },
+      }),
+      t("spaceDetail.member.removeConfirmAction"),
     );
     if (!ok) return;
     setRemoving(true);
@@ -400,7 +433,7 @@ function MemberCard({
       await spacesApi.removeMember(s.id, m.id);
       onChanged();
     } catch (e) {
-      showMessage("Gagal mengeluarkan", formErrorMessage(e));
+      showMessage(t("spaceDetail.member.removeFailTitle"), formErrorMessage(e));
     } finally {
       setRemoving(false);
     }
@@ -413,7 +446,7 @@ function MemberCard({
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={styles.memberName} numberOfLines={1}>
             {displayName}
-            {isSelf ? " (Anda)" : ""}
+            {isSelf ? t("spaceDetail.member.you") : ""}
           </Text>
           <Text style={styles.metaText}>@{m.username}</Text>
         </View>
@@ -423,18 +456,21 @@ function MemberCard({
       {mode === null && (canNickname || canChangeRole || canRemove) ? (
         <View style={styles.memberActions}>
           {canNickname ? (
-            <SmallBtn title="Panggilan" onPress={() => setMode("nickname")} />
+            <SmallBtn
+              title={t("spaceDetail.member.nickname")}
+              onPress={() => setMode("nickname")}
+            />
           ) : null}
           {canChangeRole ? (
             <SmallBtn
-              title="Peran"
+              title={t("spaceDetail.member.role")}
               icon="shield-checkmark-outline"
               onPress={() => setMode("role")}
             />
           ) : null}
           {canRemove ? (
             <SmallBtn
-              title="Keluarkan"
+              title={t("spaceDetail.member.remove")}
               icon="person-remove-outline"
               tone="danger"
               onPress={remove}
@@ -447,8 +483,8 @@ function MemberCard({
       {mode === "nickname" ? (
         <View style={styles.edit}>
           <InputField
-            label="Panggilan"
-            hint="Kosongkan untuk menghapus panggilan"
+            label={t("spaceDetail.member.nickname")}
+            hint={t("spaceDetail.member.nicknameHint")}
             value={nickname}
             onChangeText={setNickname}
             maxLength={40}
@@ -464,7 +500,7 @@ function MemberCard({
 
       {mode === "role" ? (
         <View style={styles.edit}>
-          <Text style={styles.fieldLabel}>Peran</Text>
+          <Text style={styles.fieldLabel}>{t("spaceDetail.member.role")}</Text>
           <View style={{ gap: 6 }} accessibilityRole="radiogroup">
             {(["ADMIN", "MEMBER", "VIEWER"] as const).map((r) => {
               const selected = role === r;
@@ -487,9 +523,9 @@ function MemberCard({
                         selected && { color: colors.primary },
                       ]}
                     >
-                      {ROLE_LABEL[r]}
+                      {roleLabel(r)}
                     </Text>
-                    <Text style={styles.hint}>{ROLE_HINT[r]}</Text>
+                    <Text style={styles.hint}>{roleHint(r)}</Text>
                   </View>
                   <Ionicons
                     name={selected ? "checkmark-circle" : "ellipse-outline"}
@@ -523,17 +559,22 @@ function EditButtons({
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.memberActions}>
       <SmallBtn
-        title="Simpan"
+        title={t("common.save")}
         icon="checkmark"
         tone="primary"
         onPress={onSave}
         loading={saving}
       />
-      <SmallBtn title="Batal" onPress={onCancel} disabled={saving} />
+      <SmallBtn
+        title={t("common.cancel")}
+        onPress={onCancel}
+        disabled={saving}
+      />
     </View>
   );
 }

@@ -9,9 +9,10 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 import { useSpaces } from "../lib/SpaceContext";
 import { Tx } from "../lib/finance";
-import { formatMoney, monthLabel } from "../lib/format";
+import { formatMoney } from "../lib/format";
 import { TYPE_LABEL } from "../lib/spaces";
 import {
   colors,
@@ -88,6 +89,7 @@ export function TxRow({
   showAuthor?: boolean;
   onPress?: () => void;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
 
@@ -100,7 +102,7 @@ export function TxRow({
     : null;
 
   const parts: string[] = [
-    tx.category ? categoryLabel(tx.category.name) : "Tanpa kategori",
+    tx.category ? categoryLabel(tx.category.name) : t("ui.noCategory"),
     tx.wallet.name,
   ];
   if (author) parts.push(author);
@@ -127,7 +129,7 @@ export function TxRow({
               name="lock-outline"
               size={13}
               color={c.placeholder}
-              accessibilityLabel="Pribadi"
+              accessibilityLabel={t("ui.private")}
             />
           ) : null}
         </View>
@@ -185,8 +187,13 @@ export function MonthStepper({
   onChange: (offset: number) => void;
   onDark?: boolean;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
+
+  // Pengganti monthLabel dari lib/format supaya ikut bahasa aktif
+  const monthsLong = t("month.long", { returnObjects: true }) as string[];
+  const label = `${monthsLong[from.getMonth()]} ${from.getFullYear()}`;
 
   const iconColor = onDark ? "#FFFFFF" : c.ink;
   const atLatest = offset >= 0;
@@ -195,7 +202,7 @@ export function MonthStepper({
       <Pressable
         onPress={() => onChange(offset - 1)}
         accessibilityRole="button"
-        accessibilityLabel="Bulan sebelumnya"
+        accessibilityLabel={t("ui.prevMonth")}
         style={({ pressed }) => [styles.stepBtn, pressed && { opacity: 0.6 }]}
       >
         <MaterialCommunityIcons
@@ -208,13 +215,13 @@ export function MonthStepper({
         style={[styles.stepLabel, onDark && { color: "#FFFFFF" }]}
         accessibilityRole="header"
       >
-        {monthLabel(from)}
+        {label}
       </Text>
       <Pressable
         onPress={() => onChange(offset + 1)}
         disabled={atLatest}
         accessibilityRole="button"
-        accessibilityLabel="Bulan berikutnya"
+        accessibilityLabel={t("ui.nextMonth")}
         accessibilityState={{ disabled: atLatest }}
         style={({ pressed }) => [
           styles.stepBtn,
@@ -301,6 +308,7 @@ function IconButton({
   onPress?: () => void;
   badge?: number;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
@@ -308,7 +316,7 @@ function IconButton({
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={badge ? `${label}, ada yang baru` : label}
+      accessibilityLabel={badge ? t("ui.hasNew", { label }) : label}
       style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
     >
       <MaterialCommunityIcons name={icon} size={20} color={c.primaryLight} />
@@ -326,6 +334,7 @@ function LevelPill({
   name?: string;
   onPress?: () => void;
 }) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const image = BADGE_IMAGES[level];
   return (
@@ -333,7 +342,11 @@ function LevelPill({
       onPress={onPress}
       hitSlop={6}
       accessibilityRole="button"
-      accessibilityLabel={`Level ${level}${name ? `, ${name}` : ""}. Buka pencapaian`}
+      accessibilityLabel={
+        name
+          ? t("ui.level.a11yNamed", { level, name })
+          : t("ui.level.a11y", { level })
+      }
       style={({ pressed }) => [styles.levelPill, pressed && { opacity: 0.7 }]}
     >
       {image ? (
@@ -345,7 +358,7 @@ function LevelPill({
           color={levelColor(level)}
         />
       )}
-      <Text style={styles.levelText}>Lv {level}</Text>
+      <Text style={styles.levelText}>{t("ui.level.short", { level })}</Text>
     </Pressable>
   );
 }
@@ -363,6 +376,7 @@ export function HeroTopBar({
   levelName?: string;
   onLevelPress?: () => void;
 }) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.topBar}>
@@ -375,7 +389,7 @@ export function HeroTopBar({
         <SpaceSwitcher />
         <IconButton
           icon="bell-outline"
-          label="Notifikasi"
+          label={t("ui.notifications")}
           onPress={onNotifications}
           badge={notificationCount}
         />
@@ -389,6 +403,7 @@ export function SpaceSwitcher({
 }: {
   variant?: "icon" | "pill";
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const { spaces, active, setActiveId } = useSpaces();
@@ -397,7 +412,13 @@ export function SpaceSwitcher({
 
   if (!active) return null;
 
-  const a11yLabel = `Space aktif: ${active.name}. Ketuk untuk ganti.`;
+  const typeLabel = (type: keyof typeof TYPE_LABEL) =>
+    t(`spaces.types.${type}`, { defaultValue: TYPE_LABEL[type] });
+
+  const a11yLabel = t("ui.space.activeA11y", {
+    name: active.name,
+    interpolation: { escapeValue: false },
+  });
 
   return (
     <>
@@ -437,8 +458,8 @@ export function SpaceSwitcher({
       <BottomSheet
         visible={open}
         onClose={() => setOpen(false)}
-        title="Pilih space"
-        subtitle="Ganti ruang keuangan yang sedang aktif"
+        title={t("ui.space.pickTitle")}
+        subtitle={t("ui.space.pickSubtitle")}
       >
         <ScrollView
           style={{ maxHeight: height * 0.42, marginTop: 15 }}
@@ -469,8 +490,11 @@ export function SpaceSwitcher({
                   </Text>
                   <Text style={styles.rowMeta} numberOfLines={1}>
                     {s.type === "PERSONAL"
-                      ? TYPE_LABEL[s.type]
-                      : `${TYPE_LABEL[s.type]} - ${s.memberCount} anggota`}
+                      ? typeLabel(s.type)
+                      : t("ui.space.members", {
+                          type: typeLabel(s.type),
+                          count: s.memberCount,
+                        })}
                   </Text>
                 </View>
                 <MaterialCommunityIcons
@@ -494,7 +518,7 @@ export function SpaceSwitcher({
           <View style={styles.addIcon}>
             <MaterialCommunityIcons name="plus" size={20} color={c.primary} />
           </View>
-          <Text style={styles.addText}>Buat space baru</Text>
+          <Text style={styles.addText}>{t("ui.space.create")}</Text>
         </Pressable>
       </BottomSheet>
     </>

@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import type { ComponentProps } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   NativeScrollEvent,
@@ -40,11 +41,12 @@ const RETRY_H = 36;
 type IconName = ComponentProps<typeof Ionicons>["name"];
 type Filter = "ALL" | TxType;
 
-const FILTERS: { key: Filter; label: string; icon: IconName }[] = [
-  { key: "ALL", label: "Semua", icon: "apps-outline" },
-  { key: "EXPENSE", label: "Keluar", icon: "arrow-up-outline" },
-  { key: "INCOME", label: "Masuk", icon: "arrow-down-outline" },
-  { key: "TRANSFER", label: "Transfer", icon: "swap-horizontal-outline" },
+// Label diambil dari i18n: transactions.filters.<key>
+const FILTERS: { key: Filter; icon: IconName }[] = [
+  { key: "ALL", icon: "apps-outline" },
+  { key: "EXPENSE", icon: "arrow-up-outline" },
+  { key: "INCOME", icon: "arrow-down-outline" },
+  { key: "TRANSFER", icon: "swap-horizontal-outline" },
 ];
 
 function FilterBar({
@@ -54,23 +56,25 @@ function FilterBar({
   value: Filter;
   onChange: (f: Filter) => void;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View
       style={styles.filterBar}
       accessibilityRole="radiogroup"
-      accessibilityLabel="Filter jenis transaksi"
+      accessibilityLabel={t("transactions.filterA11y")}
     >
       {FILTERS.map((f) => {
         const selected = f.key === value;
+        const label = t(`transactions.filters.${f.key}`);
         return (
           <Pressable
             key={f.key}
             onPress={() => onChange(f.key)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={f.label}
+            accessibilityLabel={label}
             style={({ pressed }) => [
               styles.filterItem,
               selected && styles.filterItemActive,
@@ -86,7 +90,7 @@ function FilterBar({
               style={[styles.filterLabel, selected && styles.filterLabelActive]}
               numberOfLines={1}
             >
-              {f.label}
+              {label}
             </Text>
           </Pressable>
         );
@@ -96,13 +100,14 @@ function FilterBar({
 }
 
 function AddButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Catat transaksi"
+      accessibilityLabel={t("addTx.title")}
       hitSlop={6}
       style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
     >
@@ -133,6 +138,7 @@ function RetryButton({
 }
 
 export default function TransactionsScreen() {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
 
@@ -244,7 +250,7 @@ export default function TransactionsScreen() {
       stickyHeader={
         <View style={styles.headerRow}>
           <Text style={styles.title} accessibilityRole="header">
-            Transaksi
+            {t("transactions.title")}
           </Text>
           <View style={styles.headerActions}>
             <SpaceSwitcher variant="pill" />
@@ -264,33 +270,37 @@ export default function TransactionsScreen() {
         ) : error && !data ? (
           <InlineState
             icon="cloud-offline-outline"
-            title="Gagal memuat transaksi"
+            title={t("transactions.loadError")}
             body={error.message}
-            action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+            action={{
+              label: t("common.retry"),
+              onPress: retry,
+              variant: "ghost",
+            }}
           />
         ) : groups.length === 0 ? (
           <InlineState
             icon={filtered ? "funnel-outline" : "receipt-outline"}
             title={
               filtered
-                ? "Tidak ada transaksi di filter ini"
-                : "Belum ada transaksi"
+                ? t("transactions.empty.filteredTitle")
+                : t("transactions.empty.title")
             }
             body={
               filtered
-                ? "Coba ganti filter atau pilih bulan lain."
-                : "Belum ada transaksi pada bulan yang dipilih."
+                ? t("transactions.empty.filteredBody")
+                : t("transactions.empty.body")
             }
             action={
               filtered
                 ? {
-                    label: "Tampilkan semua",
+                    label: t("transactions.empty.showAll"),
                     onPress: () => setFilter("ALL"),
                     variant: "ghost",
                   }
                 : canAdd
                   ? {
-                      label: "Catat transaksi",
+                      label: t("addTx.title"),
                       onPress: () => router.push("/add"),
                     }
                   : undefined
@@ -348,10 +358,13 @@ export default function TransactionsScreen() {
                 <ActivityIndicator color={c.primary} />
               </View>
             ) : moreError ? (
-              <RetryButton title="Gagal memuat. Coba lagi" onPress={loadMore} />
+              <RetryButton
+                title={t("transactions.moreError")}
+                onPress={loadMore}
+              />
             ) : reachedEnd ? (
               <View style={styles.footer}>
-                <Text style={styles.endText}>Semua transaksi sudah tampil</Text>
+                <Text style={styles.endText}>{t("transactions.allShown")}</Text>
               </View>
             ) : null}
           </>

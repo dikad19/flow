@@ -18,8 +18,11 @@ import { SettingsRow, SettingsSection } from "../../../components/SettingsList";
 import { confirmAction, Screen, SpaceEmoji } from "../../../components/SpaceUI";
 import { AVATAR_KEYS } from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
+// ASUMSI: sesuaikan nama modul/fungsi dengan API notifikasi yang sudah ada.
+// Harus mengembalikan jumlah notifikasi yang belum dibaca (number).
+import { notificationsApi } from "../../../lib/notifications";
 import { useSpaces } from "../../../lib/SpaceContext";
-import { invitationsApi, ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
+import { ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
 import {
   space,
   useColors,
@@ -43,13 +46,13 @@ const LANGS: { key: Lang; label: string }[] = [
   { key: "en", label: "EN" },
   { key: "id", label: "ID" },
 ];
+// Label tema diambil dari i18n: account.theme.<key>
 const THEME_MODES: {
   key: ThemeMode;
-  label: string;
   icon: keyof typeof Ionicons.glyphMap;
 }[] = [
-  { key: "light", label: "Terang", icon: "sunny-outline" },
-  { key: "dark", label: "Gelap", icon: "moon-outline" },
+  { key: "light", icon: "sunny-outline" },
+  { key: "dark", icon: "moon-outline" },
 ];
 /** Status biometrik: tersedia di perangkat atau tidak, dan sudah diaktifkan atau belum. */
 function useBiometricSetting() {
@@ -125,6 +128,7 @@ function ThemeToggle({
   value: ThemeMode;
   onChange: (m: ThemeMode) => void;
 }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const index = Math.max(
@@ -155,7 +159,7 @@ function ThemeToggle({
             onPress={() => onChange(m.key)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={m.label}
+            accessibilityLabel={t(`account.theme.${m.key}`)}
             style={styles.themeBtn}
           >
             <Ionicons
@@ -176,9 +180,16 @@ export default function AccountScreen() {
   const theme = useThemeMode();
   const { user, logout } = useAuth();
   const { spaces, active, setActiveId, loading, error, reload } = useSpaces();
-  // Failing to load invitations must not block the space list
-  const invites = useLoad(() => invitationsApi.inbox().catch(() => []));
-  const pending = invites.data?.length ?? 0;
+  // Gagal memuat notifikasi tidak boleh memblokir daftar space
+  const notifs = useLoad(() => notificationsApi.unreadCount().catch(() => 0));
+  // API bisa mengembalikan angka atau objek { count }: normalkan ke angka
+  const rawUnread = notifs.data as
+    | number
+    | { count: number }
+    | null
+    | undefined;
+  const unread =
+    typeof rawUnread === "number" ? rawUnread : (rawUnread?.count ?? 0);
   const bio = useBiometricSetting();
 
   useFocusEffect(
@@ -190,12 +201,15 @@ export default function AccountScreen() {
   const displayName = user?.name ?? user?.username ?? "";
   const lang: Lang = i18n.language?.startsWith("id") ? "id" : "en";
 
+  const roleLabel = (role: keyof typeof ROLE_LABEL) =>
+    t(`spaces.roles.${role}`, { defaultValue: ROLE_LABEL[role] });
+  const typeLabel = (type: keyof typeof TYPE_LABEL) =>
+    t(`spaces.types.${type}`, { defaultValue: TYPE_LABEL[type] });
+
   async function onLogout() {
     const ok = await confirmAction(
-      t("account.logoutConfirmTitle", { defaultValue: "Keluar dari akun?" }),
-      t("account.logoutConfirmBody", {
-        defaultValue: "Anda perlu masuk lagi untuk mengakses data Anda.",
-      }),
+      t("account.logoutConfirmTitle"),
+      t("account.logoutConfirmBody"),
       t("account.logout"),
     );
     if (ok) await logout();
@@ -205,15 +219,15 @@ export default function AccountScreen() {
     <Screen
       edges={[]}
       padH={15}
-      refreshing={invites.refreshing}
+      refreshing={notifs.refreshing}
       onRefresh={() => {
         reload();
-        return invites.refresh();
+        return notifs.refresh();
       }}
       header={
         <HeroHeader>
           <Text style={styles.screenTitle} accessibilityRole="header">
-            {t("account.title", { defaultValue: "Akun" })}
+            {t("account.title")}
           </Text>
 
           {/* Avatar, nama, handle */}
@@ -221,9 +235,7 @@ export default function AccountScreen() {
             <Pressable
               onPress={() => router.push("/profile/edit")}
               accessibilityRole="button"
-              accessibilityLabel={t("account.editProfile", {
-                defaultValue: "Edit profil",
-              })}
+              accessibilityLabel={t("account.editProfile")}
               style={({ pressed }) => pressed && { opacity: 0.85 }}
             >
               <Avatar
@@ -246,11 +258,17 @@ export default function AccountScreen() {
 
           {/* Statistik: kartu sama seperti di HeroSummary */}
           <View style={styles.statsCard}>
-            <ProfileStat value={spaces.length} label="Space" />
+            <ProfileStat
+              value={spaces.length}
+              label={t("account.stats.spaces")}
+            />
             <View style={styles.statLine} />
-            <ProfileStat value={active?.memberCount ?? 0} label="Anggota" />
+            <ProfileStat
+              value={active?.memberCount ?? 0}
+              label={t("account.stats.members")}
+            />
             <View style={styles.statLine} />
-            <ProfileStat value={pending} label="Undangan" />
+            <ProfileStat value={unread} label={t("ui.notifications")} />
           </View>
 
           {/* Banner: space aktif */}
@@ -280,7 +298,9 @@ export default function AccountScreen() {
                   {active.name}
                 </Text>
                 <Text style={styles.darkSub} numberOfLines={1}>
-                  Space aktif - {ROLE_LABEL[active.role]}
+                  {t("account.activeSpaceRole", {
+                    role: roleLabel(active.role),
+                  })}
                 </Text>
               </View>
               <Ionicons
@@ -293,22 +313,22 @@ export default function AccountScreen() {
         </HeroHeader>
       }
     >
-      {pending > 0 ? (
+      {unread > 0 ? (
         <Pressable
-          onPress={() => router.push("/invitations")}
+          onPress={() => router.push("/notifications")}
           accessibilityRole="button"
           style={({ pressed }) => [styles.banner, pressed && { opacity: 0.85 }]}
         >
           <View style={styles.bannerIcon}>
             <Ionicons
-              name="mail-unread-outline"
+              name="notifications-outline"
               size={20}
               color={colors.primary}
             />
           </View>
           <View style={styles.bannerText}>
             <Text style={styles.bannerTitle}>
-              {t("account.pendingInvites", { count: pending })}
+              {t("notifications.unread", { total: unread })}
             </Text>
             <Text style={styles.bannerHint}>
               {t("account.pendingInvitesHint")}
@@ -328,9 +348,7 @@ export default function AccountScreen() {
         ) : error && spaces.length === 0 ? (
           <SettingsRow
             icon="cloud-offline-outline"
-            title={t("account.loadSpacesFailed", {
-              defaultValue: "Gagal memuat space",
-            })}
+            title={t("account.loadSpacesFailed")}
             subtitle={error}
             onPress={reload}
           />
@@ -348,11 +366,9 @@ export default function AccountScreen() {
                 key={s.id}
                 leading={<SpaceEmoji type={s.type} size={32} />}
                 title={s.name}
-                subtitle={`${t(`spaces.types.${s.type}`, {
-                  defaultValue: TYPE_LABEL[s.type],
-                })} - ${t("account.members", { count: s.memberCount })} - ${
-                  ROLE_LABEL[s.role]
-                }`}
+                subtitle={`${typeLabel(s.type)} - ${t("account.members", {
+                  count: s.memberCount,
+                })} - ${roleLabel(s.role)}`}
                 onPress={() =>
                   router.push({
                     pathname: "/spaces/[spaceId]",
@@ -382,7 +398,7 @@ export default function AccountScreen() {
                         style={styles.useChip}
                       >
                         <Text style={styles.useChipText}>
-                          {t("account.use", { defaultValue: "Pakai" })}
+                          {t("account.use")}
                         </Text>
                       </Pressable>
                     )}
@@ -395,7 +411,7 @@ export default function AccountScreen() {
                       }
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel="Buka detail space"
+                      accessibilityLabel={t("account.openSpaceDetail")}
                     >
                       <Ionicons
                         name="chevron-forward"
@@ -415,27 +431,23 @@ export default function AccountScreen() {
           onPress={() => router.push("/spaces/new")}
         />
         <SettingsRow
-          icon="mail-outline"
-          title={t("account.myInvites")}
-          badge={pending}
-          onPress={() => router.push("/invitations")}
+          icon="notifications-outline"
+          title={t("notifications.title")}
+          badge={unread}
+          onPress={() => router.push("/notifications")}
         />
       </SettingsSection>
 
-      <SettingsSection
-        title={t("account.security", { defaultValue: "Keamanan" })}
-      >
+      <SettingsSection title={t("account.security")}>
         <SettingsRow
           icon="key-outline"
-          title={t("account.changePassword", {
-            defaultValue: "Ubah password",
-          })}
+          title={t("account.changePassword")}
           onPress={() => router.push("/profile/password")}
         />
         {LOCK_SUPPORTED ? (
           <SettingsRow
             icon="keypad-outline"
-            title={t("account.changePin", { defaultValue: "Ubah PIN" })}
+            title={t("account.changePin")}
             onPress={() => router.push("/onboarding/reset-pin")}
           />
         ) : null}
@@ -444,7 +456,7 @@ export default function AccountScreen() {
             icon={bio.info.icon}
             title={t("account.biometricUnlock", {
               label: bio.info.label,
-              defaultValue: "Buka dengan {{label}}",
+              interpolation: { escapeValue: false },
             })}
             right={
               <Switch
@@ -459,9 +471,7 @@ export default function AccountScreen() {
         ) : null}
       </SettingsSection>
 
-      <SettingsSection
-        title={t("account.preferences", { defaultValue: "Preferensi" })}
-      >
+      <SettingsSection title={t("account.preferences")}>
         <SettingsRow
           icon="language-outline"
           title={t("account.language")}
@@ -478,7 +488,7 @@ export default function AccountScreen() {
         />
         <SettingsRow
           icon="contrast-outline"
-          title={t("account.appearance", { defaultValue: "Tampilan" })}
+          title={t("account.appearance")}
           right={<ThemeToggle value={theme.mode} onChange={theme.setMode} />}
         />
       </SettingsSection>

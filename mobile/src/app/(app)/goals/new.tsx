@@ -1,6 +1,8 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, Text, View } from "react-native";
 import { InputField, SaveButton } from "../../../components/FormKit";
 import {
   ErrorState,
@@ -11,19 +13,26 @@ import {
 import { FormError } from "../../../components/TextField";
 import { financeApi } from "../../../lib/finance";
 import { digitsOnly, groupThousands } from "../../../lib/format";
+import { goalIcon } from "../../../lib/goalIcon";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { space, useThemedStyles, type Colors } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../../lib/theme";
 import { formErrorMessage } from "../../../lib/validation";
 
 const R = 4;
 
 export default function NewGoalScreen() {
+  const { t } = useTranslation();
+  const c = useColors();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
 
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("🎯");
   const [amountText, setAmountText] = useState("");
   const [nameError, setNameError] = useState<string | undefined>();
   const [amountError, setAmountError] = useState<string | undefined>();
@@ -33,8 +42,8 @@ export default function NewGoalScreen() {
   if (!active || !hasRole(active.role, "ADMIN")) {
     return (
       <Screen>
-        <ScreenHeader title="Tambah target" />
-        <ErrorState message="Hanya pemilik dan admin yang bisa membuat target tabungan." />
+        <ScreenHeader title={t("newGoal.title")} />
+        <ErrorState message={t("newGoal.noPermission")} />
       </Screen>
     );
   }
@@ -44,16 +53,16 @@ export default function NewGoalScreen() {
     const targetAmount = Number(digitsOnly(amountText)) || 0;
 
     setFormError(undefined);
-    if (!name.trim()) return setNameError("Isi nama target");
+    if (!name.trim()) return setNameError(t("newGoal.errName"));
     setNameError(undefined);
-    if (targetAmount <= 0) return setAmountError("Masukkan nominal target");
+    if (targetAmount <= 0) return setAmountError(t("newGoal.errAmount"));
     setAmountError(undefined);
 
     setSubmitting(true);
     try {
+      // Ikon tidak disimpan: dihitung dari nama target saat ditampilkan
       await financeApi.createGoal(active.id, {
         name: name.trim(),
-        emoji: emoji.trim() || undefined,
         targetAmount,
       });
       if (router.canGoBack()) router.back();
@@ -68,18 +77,40 @@ export default function NewGoalScreen() {
   return (
     <Screen
       footer={
-        <SaveButton title="Simpan" onPress={onSubmit} loading={submitting} />
+        <SaveButton
+          title={t("common.save")}
+          onPress={onSubmit}
+          loading={submitting}
+        />
       }
     >
-      <ScreenHeader title="Tambah target" subtitle={`Di ${active.name}`} />
+      <ScreenHeader
+        title={t("newGoal.title")}
+        subtitle={t("newGoal.subtitle", {
+          name: active.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={formError} />
 
       <View style={styles.section}>
-        <SectionTitle>Detail</SectionTitle>
+        <SectionTitle>{t("newGoal.detail")}</SectionTitle>
         <View style={styles.card}>
+          {/* Pratinjau ikon: berubah mengikuti nama target */}
+          <View style={styles.preview}>
+            <View style={styles.iconBox}>
+              <MaterialCommunityIcons
+                name={goalIcon(name)}
+                size={22}
+                color={c.primary}
+              />
+            </View>
+            <Text style={styles.previewText}>{t("newGoal.iconHint")}</Text>
+          </View>
+
           <InputField
-            label="Nama target"
-            placeholder="Dana darurat, Liburan, ..."
+            label={t("newGoal.name")}
+            placeholder={t("newGoal.namePlaceholder")}
             value={name}
             onChangeText={(v) => {
               setName(v);
@@ -89,14 +120,7 @@ export default function NewGoalScreen() {
             maxLength={60}
           />
           <InputField
-            label="Emoji"
-            placeholder="🎯"
-            value={emoji}
-            onChangeText={setEmoji}
-            maxLength={4}
-          />
-          <InputField
-            label="Nominal target"
+            label={t("newGoal.amount")}
             prefix="Rp"
             placeholder="0"
             value={groupThousands(digitsOnly(amountText))}
@@ -126,4 +150,14 @@ const createStyles = (c: Colors) =>
       borderColor: c.line,
       backgroundColor: c.surface,
     },
+    preview: { flexDirection: "row", alignItems: "center", gap: space.md - 2 },
+    iconBox: {
+      width: 40,
+      height: 40,
+      borderRadius: 6,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.paper,
+    },
+    previewText: { flex: 1, fontSize: 12, lineHeight: 17, color: c.muted },
   });

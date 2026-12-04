@@ -2,6 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import type { ComponentProps } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   NativeScrollEvent,
@@ -123,6 +124,7 @@ function Stat({
 }
 
 export default function WalletDetailScreen() {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { walletId } = useLocalSearchParams<{ walletId: string }>();
@@ -133,6 +135,10 @@ export default function WalletDetailScreen() {
   const [offset, setOffset] = useState(0);
   const { from, to } = monthRange(offset);
   const [archiving, setArchiving] = useState(false);
+
+  // Label jenis dompet mengikuti bahasa aktif; fallback ke label bawaan
+  const typeLabel = (type: WalletType) =>
+    t(`wallet.type.${type}`, { defaultValue: WALLET_TYPE_LABEL[type] });
 
   // Info dompet diambil dari daftar dompet space aktif
   const wallets = useLoad(
@@ -198,12 +204,12 @@ export default function WalletDetailScreen() {
   }
 
   // Arah uang terhadap dompet ini: transfer masuk menambah, transfer keluar mengurangi
-  const delta = (t: Tx) => {
-    if (t.type === "INCOME") return t.amount;
-    if (t.type === "EXPENSE") return -t.amount;
-    if (t.toWallet?.id === walletId) return t.amount;
+  const delta = (tx: Tx) => {
+    if (tx.type === "INCOME") return tx.amount;
+    if (tx.type === "EXPENSE") return -tx.amount;
+    if (tx.toWallet?.id === walletId) return tx.amount;
     // transfer keluar: biaya admin ikut mengurangi dompet asal
-    return -(t.amount + (t.fee ?? 0));
+    return -(tx.amount + (tx.fee ?? 0));
   };
 
   const items = useMemo(
@@ -220,7 +226,7 @@ export default function WalletDetailScreen() {
     return [...map.entries()].map(([key, list]) => ({
       key,
       txs: list,
-      net: list.reduce((sum, t) => sum + delta(t), 0),
+      net: list.reduce((sum, x) => sum + delta(x), 0),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, walletId]);
@@ -228,8 +234,8 @@ export default function WalletDetailScreen() {
   const totals = useMemo(() => {
     let inflow = 0;
     let outflow = 0;
-    for (const t of items) {
-      const d = delta(t);
+    for (const x of items) {
+      const d = delta(x);
       if (d >= 0) inflow += d;
       else outflow += -d;
     }
@@ -246,9 +252,12 @@ export default function WalletDetailScreen() {
   async function archive() {
     if (!spaceId || !wallet) return;
     const ok = await confirmAction(
-      "Arsipkan dompet?",
-      `${wallet.name} disembunyikan dari daftar. Riwayat transaksinya tetap tersimpan.`,
-      "Arsipkan",
+      t("wallets.archive.confirmTitle"),
+      t("wallets.archive.confirmBody", {
+        name: wallet.name,
+        interpolation: { escapeValue: false },
+      }),
+      t("wallets.archive.confirmAction"),
     );
     if (!ok) return;
     setArchiving(true);
@@ -256,7 +265,7 @@ export default function WalletDetailScreen() {
       await financeApi.archiveWallet(spaceId, wallet.id);
       router.back();
     } catch (e) {
-      showMessage("Gagal mengarsipkan", formErrorMessage(e));
+      showMessage(t("wallets.archive.failTitle"), formErrorMessage(e));
       setArchiving(false);
     }
   }
@@ -265,7 +274,7 @@ export default function WalletDetailScreen() {
   if (wallets.loading) {
     return (
       <Screen>
-        <ScreenHeader title="Dompet" />
+        <ScreenHeader title={t("wallets.title")} />
         <Loading />
       </Screen>
     );
@@ -273,13 +282,13 @@ export default function WalletDetailScreen() {
   if (wallets.error && !wallets.data) {
     return (
       <Screen>
-        <ScreenHeader title="Dompet" />
+        <ScreenHeader title={t("wallets.title")} />
         <InlineState
           icon="cloud-offline-outline"
-          title="Gagal memuat dompet"
+          title={t("wallets.loadError")}
           body={wallets.error.message}
           action={{
-            label: "Coba lagi",
+            label: t("common.retry"),
             onPress: wallets.retry,
             variant: "ghost",
           }}
@@ -290,11 +299,11 @@ export default function WalletDetailScreen() {
   if (!wallet) {
     return (
       <Screen>
-        <ScreenHeader title="Dompet" />
+        <ScreenHeader title={t("wallets.title")} />
         <InlineState
           icon="wallet-outline"
-          title="Dompet tidak ditemukan"
-          body="Dompet ini mungkin sudah diarsipkan atau tidak ada di space ini."
+          title={t("walletDetail.notFoundTitle")}
+          body={t("walletDetail.notFoundBody")}
         />
       </Screen>
     );
@@ -303,6 +312,7 @@ export default function WalletDetailScreen() {
   /* ----- data tampilan ----- */
   const currency = "IDR";
   const isDebt = wallet.type === "CREDIT_CARD" || wallet.type === "PAYLATER";
+  const balanceText = formatMoney(wallet.balance, currency);
 
   // Porsi dompet ini dari total saldo yang dihitung
   const totalCounted = (wallets.data ?? [])
@@ -316,20 +326,32 @@ export default function WalletDetailScreen() {
   // Detail: hanya yang punya nilai, ditata dua kolom
   const facts: { label: string; value: string }[] = [];
   if (wallet.institution)
-    facts.push({ label: "Institusi", value: wallet.institution });
+    facts.push({
+      label: t("walletDetail.institution"),
+      value: wallet.institution,
+    });
   if (wallet.accountLast4)
-    facts.push({ label: "Nomor", value: `•••• ${wallet.accountLast4}` });
+    facts.push({
+      label: t("walletDetail.number"),
+      value: `•••• ${wallet.accountLast4}`,
+    });
   if (wallet.billingDay)
-    facts.push({ label: "Tanggal tagihan", value: `Tgl ${wallet.billingDay}` });
+    facts.push({
+      label: t("walletDetail.billingDay"),
+      value: t("walletDetail.dayOfMonth", { day: wallet.billingDay }),
+    });
   if (wallet.dueDay)
-    facts.push({ label: "Jatuh tempo", value: `Tgl ${wallet.dueDay}` });
+    facts.push({
+      label: t("walletDetail.dueDay"),
+      value: t("walletDetail.dayOfMonth", { day: wallet.dueDay }),
+    });
   if (isDebt && wallet.creditLimit) {
     facts.push({
-      label: "Batas kredit",
+      label: t("walletDetail.creditLimit"),
       value: formatMoney(wallet.creditLimit, currency),
     });
     facts.push({
-      label: "Sisa limit",
+      label: t("walletDetail.remainingLimit"),
       value: formatMoney(
         Math.max(0, wallet.creditLimit + wallet.balance),
         currency,
@@ -356,22 +378,26 @@ export default function WalletDetailScreen() {
       footer={
         canAdd ? (
           <SaveButton
-            title="Catat transaksi"
+            title={t("addTx.title")}
             onPress={() => router.push("/add")}
           />
         ) : undefined
       }
     >
-      <ScreenHeader
-        title={wallet.name}
-        subtitle={WALLET_TYPE_LABEL[wallet.type]}
-      />
+      <ScreenHeader title={wallet.name} subtitle={typeLabel(wallet.type)} />
 
       {/* Kartu utama: satu fokus, saldo */}
       <View
         style={styles.hero}
         accessible
-        accessibilityLabel={`${wallet.name}, ${isDebt ? "tagihan" : "saldo"} ${formatMoney(wallet.balance, currency)}`}
+        accessibilityLabel={t(
+          isDebt ? "walletDetail.heroA11yBill" : "walletDetail.heroA11yBalance",
+          {
+            name: wallet.name,
+            amount: balanceText,
+            interpolation: { escapeValue: false },
+          },
+        )}
       >
         <View style={styles.heroTop}>
           <View style={styles.heroBadge}>
@@ -381,24 +407,24 @@ export default function WalletDetailScreen() {
               color={colors.onPrimary}
             />
             <Text style={styles.heroBadgeText} numberOfLines={1}>
-              {WALLET_TYPE_LABEL[wallet.type]}
+              {typeLabel(wallet.type)}
             </Text>
           </View>
           {!wallet.includeInTotal ? (
-            <Text style={styles.heroNote}>Di luar total</Text>
+            <Text style={styles.heroNote}>{t("wallets.tagExcluded")}</Text>
           ) : null}
         </View>
 
         <View style={{ gap: 2 }}>
           <Text style={styles.heroLabel}>
-            {isDebt ? "Tagihan saat ini" : "Saldo"}
+            {isDebt ? t("walletDetail.currentBill") : t("wallets.balance")}
           </Text>
           <Text
             style={styles.heroBalance}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
-            {formatMoney(wallet.balance, currency)}
+            {balanceText}
           </Text>
         </View>
 
@@ -408,7 +434,7 @@ export default function WalletDetailScreen() {
               <View style={[styles.heroFill, { width: `${share * 100}%` }]} />
             </View>
             <Text style={styles.heroNote}>
-              {Math.round(share * 100)}% dari total saldo
+              {t("wallets.share", { percent: Math.round(share * 100) })}
             </Text>
           </View>
         ) : null}
@@ -417,7 +443,7 @@ export default function WalletDetailScreen() {
       {/* Detail dompet (hanya kalau ada isinya) */}
       {hasDetail ? (
         <View style={styles.section}>
-          <SectionTitle>Detail</SectionTitle>
+          <SectionTitle>{t("walletDetail.detail")}</SectionTitle>
           <View style={styles.card}>
             {facts.length > 0 ? (
               <View style={styles.factGrid}>
@@ -436,7 +462,9 @@ export default function WalletDetailScreen() {
             {limit > 0 ? (
               <View style={[styles.usage, facts.length > 0 && styles.usageTop]}>
                 <View style={styles.usageRow}>
-                  <Text style={styles.factLabel}>Pemakaian limit</Text>
+                  <Text style={styles.factLabel}>
+                    {t("walletDetail.limitUsage")}
+                  </Text>
                   <Text
                     style={[
                       styles.usagePct,
@@ -467,21 +495,21 @@ export default function WalletDetailScreen() {
 
       {/* Transaksi */}
       <View style={styles.section}>
-        <SectionTitle>Transaksi</SectionTitle>
+        <SectionTitle>{t("transactions.title")}</SectionTitle>
         <MonthStepper from={from} offset={offset} onChange={setOffset} />
 
         <View style={styles.summary}>
           <Stat
             icon="arrow-down"
             tint={colors.positive}
-            label="Masuk"
+            label={t("transactions.filters.INCOME")}
             value={formatMoney(totals.inflow, currency)}
           />
           <View style={styles.statLine} />
           <Stat
             icon="arrow-up"
             tint={colors.error}
-            label="Keluar"
+            label={t("transactions.filters.EXPENSE")}
             value={formatMoney(totals.outflow, currency)}
           />
         </View>
@@ -491,10 +519,10 @@ export default function WalletDetailScreen() {
         ) : txs.error && !txs.data ? (
           <InlineState
             icon="cloud-offline-outline"
-            title="Gagal memuat transaksi"
+            title={t("transactions.loadError")}
             body={txs.error.message}
             action={{
-              label: "Coba lagi",
+              label: t("common.retry"),
               onPress: txs.retry,
               variant: "ghost",
             }}
@@ -502,8 +530,8 @@ export default function WalletDetailScreen() {
         ) : groups.length === 0 ? (
           <InlineState
             icon="receipt-outline"
-            title="Belum ada transaksi"
-            body="Belum ada transaksi di dompet ini pada bulan yang dipilih."
+            title={t("transactions.empty.title")}
+            body={t("walletDetail.monthEmpty")}
           />
         ) : (
           <>
@@ -567,7 +595,9 @@ export default function WalletDetailScreen() {
                 ]}
               >
                 <Ionicons name="refresh-outline" size={16} color={colors.ink} />
-                <Text style={styles.retryText}>Gagal memuat. Coba lagi</Text>
+                <Text style={styles.retryText}>
+                  {t("transactions.moreError")}
+                </Text>
               </Pressable>
             ) : null}
           </>
@@ -588,7 +618,9 @@ export default function WalletDetailScreen() {
           {archiving ? (
             <ActivityIndicator size="small" color={colors.error} />
           ) : (
-            <Text style={styles.archiveText}>Arsipkan dompet</Text>
+            <Text style={styles.archiveText}>
+              {t("walletDetail.archiveButton")}
+            </Text>
           )}
         </Pressable>
       ) : null}

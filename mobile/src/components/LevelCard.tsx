@@ -13,6 +13,7 @@ export function LevelCard({ progress }: { progress: Progress }) {
   const color = levelColor(progress.level);
   const isMax = progress.nextLevelExp === null;
   const pct = Math.min(100, Math.max(isMax ? 100 : 2, progress.progressPct));
+  const total = progress.totalExp.toLocaleString("id-ID");
 
   return (
     <View style={styles.card}>
@@ -21,24 +22,31 @@ export function LevelCard({ progress }: { progress: Progress }) {
         avatarUrl={user?.avatarUrl}
         name={user?.name ?? user?.username}
         level={progress.level}
-        size={56}
+        size={70}
         showLevel
       />
-      <View style={styles.body}>
-        <Text style={styles.level}>Level {progress.level}</Text>
-        <Text style={styles.name} numberOfLines={1}>
-          {progress.levelName}
-        </Text>
+
+      <Text style={styles.name} numberOfLines={1}>
+        {progress.levelName}
+      </Text>
+      <View style={[styles.chip, { backgroundColor: color + "22" }]}>
+        <Text style={[styles.chipText, { color }]}>Level {progress.level}</Text>
+      </View>
+
+      <View style={styles.progress}>
         <View style={styles.track}>
           <View
             style={[styles.fill, { width: `${pct}%`, backgroundColor: color }]}
           />
         </View>
-        <Text style={styles.exp}>
-          {isMax
-            ? `${progress.totalExp.toLocaleString("id-ID")} EXP · Level maksimum`
-            : `${progress.totalExp.toLocaleString("id-ID")} / ${progress.nextLevelExp!.toLocaleString("id-ID")} EXP`}
-        </Text>
+        <View style={styles.expRow}>
+          <Text style={styles.expMain}>{total} EXP</Text>
+          <Text style={styles.expSub}>
+            {isMax
+              ? "Level maksimum"
+              : `Target ${progress.nextLevelExp!.toLocaleString("id-ID")} EXP`}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -47,25 +55,39 @@ export function LevelCard({ progress }: { progress: Progress }) {
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     card: {
-      flexDirection: "row",
       alignItems: "center",
-      gap: 14,
-      padding: 14,
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      paddingBottom: 20,
       borderRadius: R,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
+      backgroundColor: c.paper,
     },
-    body: { flex: 1, gap: 2 },
-    level: { fontSize: 12, color: c.muted },
-    name: { fontSize: 16, fontWeight: "600", color: c.ink },
+    name: {
+      marginTop: 0,
+      fontSize: 18,
+      fontWeight: "500",
+      color: c.ink,
+    },
+    chip: {
+      marginTop: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+    },
+    chipText: { fontSize: 12, fontWeight: "600" },
+    progress: { alignSelf: "stretch", marginTop: 18, gap: 6 },
     track: {
-      height: 6,
-      borderRadius: 3,
-      marginTop: 8,
+      height: 8,
+      borderRadius: 4,
       backgroundColor: c.track,
       overflow: "hidden",
     },
-    fill: { height: 6, borderRadius: 3 },
-    exp: { marginTop: 4, fontSize: 11, color: c.muted },
+    fill: { height: 8, borderRadius: 4 },
+    expRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    expMain: { fontSize: 12, fontWeight: "600", color: c.ink },
+    expSub: { fontSize: 11, color: c.muted },
   });

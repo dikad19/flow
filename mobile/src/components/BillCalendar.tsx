@@ -21,6 +21,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import {
   Bill,
   BillFrequency,
@@ -28,7 +29,6 @@ import {
   billsApi,
   dateKey,
   isPaid,
-  paidAtOf,
   occurrencesInMonth,
 } from "../lib/bills";
 import { digitsOnly, formatMoney, groupThousands } from "../lib/format";
@@ -49,11 +49,10 @@ const R = 6;
 const FIELD_H = 40;
 
 const GAP = 6;
-const WEEKDAYS = ["S", "S", "R", "K", "J", "S", "M"]; // Senin - Minggu
 
-const FREQUENCIES: { key: BillFrequency; label: string }[] = [
-  { key: "MONTHLY", label: "Bulanan" },
-  { key: "YEARLY", label: "Tahunan" },
+const FREQUENCIES: { key: BillFrequency; labelKey: string }[] = [
+  { key: "MONTHLY", labelKey: "billCal.freq.MONTHLY" },
+  { key: "YEARLY", labelKey: "billCal.freq.YEARLY" },
 ];
 
 /** Warna brand (Spotify, Netflix, dst.) sengaja tetap, sama di light dan dark. */
@@ -103,8 +102,8 @@ const startOfWeek = (d: Date) => {
   return x;
 };
 
-const short = (d: Date) =>
-  d.toLocaleDateString("id-ID", { month: "short", day: "numeric" });
+const short = (d: Date, locale: string) =>
+  d.toLocaleDateString(locale, { month: "short", day: "numeric" });
 
 export type DayTotals = Record<number, { income: number; expense: number }>;
 type WalletLite = { id: string; name: string };
@@ -159,6 +158,9 @@ export function BillCalendar({
   canEdit: boolean;
   onChanged: () => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
+  const weekdays = t("billCal.weekdays", { returnObjects: true }) as string[];
   const c = useColors();
   const s = useThemedStyles(createStyles);
   const { isTablet } = useLayout();
@@ -282,8 +284,8 @@ export function BillCalendar({
   const week = weeks[Math.min(weekIndex, weeks.length - 1)];
   const weekLabel =
     week[0].getMonth() === week[6].getMonth()
-      ? `${week[0].getDate()} – ${short(week[6])}`
-      : `${short(week[0])} – ${short(week[6])}`;
+      ? `${week[0].getDate()} – ${short(week[6], locale)}`
+      : `${short(week[0], locale)} – ${short(week[6], locale)}`;
 
   const cellW = width ? (width - GAP * 7) / 7 : 0;
   const selInMonth =
@@ -298,19 +300,22 @@ export function BillCalendar({
   const weekBills = week.flatMap((d) => billsOn(d).map((b) => ({ b, d })));
   const confirmDelete = (b: Bill) =>
     Alert.alert(
-      "Hapus tagihan",
-      `Hapus "${b.title}"? Pengingat berikutnya akan berhenti.`,
+      t("billCal.deleteTitle"),
+      t("billCal.deleteMsg", { title: b.title }),
       [
-        { text: "Batal", style: "cancel" },
+        { text: t("billCal.cancel"), style: "cancel" },
         {
-          text: "Hapus",
+          text: t("billCal.delete"),
           style: "destructive",
           onPress: async () => {
             try {
               await billsApi.remove(spaceId, b.id);
               onChanged();
             } catch (e: any) {
-              Alert.alert("Gagal", e?.message ?? "Tagihan tidak bisa dihapus.");
+              Alert.alert(
+                t("billCal.failed"),
+                e?.message ?? t("billCal.deleteFailed"),
+              );
             }
           },
         },
@@ -411,11 +416,6 @@ export function BillCalendar({
   const renderBillRow = (b: Bill, due: Date, dateLabel?: string) => {
     const st = billStyle(b.title);
     const paid = isPaid(b, due);
-    const paidAt = paid ? paidAtOf(b, due) : null;
-    const paidLabel =
-      paidAt && !sameDay(paidAt, due)
-        ? `Lunas · ${paidAt.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}`
-        : "Lunas";
     const late = !paid && due < todayStart;
     return (
       <View key={b.id + dateKey(due)} style={s.billRow}>
@@ -429,7 +429,9 @@ export function BillCalendar({
           <View style={s.subRow}>
             <Text style={[s.billSub, { flexShrink: 1 }]} numberOfLines={1}>
               {dateLabel ? `${dateLabel} - ` : ""}
-              {b.frequency === "MONTHLY" ? "Setiap bulan" : "Setiap tahun"}
+              {b.frequency === "MONTHLY"
+                ? t("billCal.everyMonth")
+                : t("billCal.everyYear")}
             </Text>
             {paid ? (
               <Text
@@ -441,7 +443,7 @@ export function BillCalendar({
                   },
                 ]}
               >
-                Lunas
+                {t("billCal.paid")}
               </Text>
             ) : late ? (
               <Text
@@ -453,7 +455,7 @@ export function BillCalendar({
                   },
                 ]}
               >
-                Terlambat
+                {t("billCal.late")}
               </Text>
             ) : null}
           </View>
@@ -464,7 +466,7 @@ export function BillCalendar({
             hitSlop={8}
             onPress={() => setMenu({ bill: b, due })}
             accessibilityRole="button"
-            accessibilityLabel={`Aksi untuk ${b.title}`}
+            accessibilityLabel={t("billCal.actionsFor", { title: b.title })}
             style={({ pressed }) => [s.moreBtn, pressed && { opacity: 0.6 }]}
           >
             <MaterialCommunityIcons
@@ -483,15 +485,17 @@ export function BillCalendar({
       {/* Header: judul + aksi */}
       <View style={s.head}>
         <View style={{ flex: 1 }}>
-          <Text style={s.title}>Tagihan</Text>
+          <Text style={s.title}>{t("billCal.title")}</Text>
           <Text style={s.sub} numberOfLines={1}>
-            {monthBills.count} tagihan -{" "}
-            {formatMoney(monthBills.total, currency)} bulan ini
+            {t("billCal.summary", {
+              n: monthBills.count,
+              total: formatMoney(monthBills.total, currency),
+            })}
           </Text>
         </View>
         {isThisMonth && weekIndex !== todayWeek ? (
           <Pressable onPress={() => goTo(todayWeek)} style={s.todayChip}>
-            <Text style={s.todayText}>Hari ini</Text>
+            <Text style={s.todayText}>{t("billCal.today")}</Text>
           </Pressable>
         ) : null}
         {canEdit ? (
@@ -499,7 +503,7 @@ export function BillCalendar({
             onPress={() => openForm(null)}
             style={({ pressed }) => [s.addBtn, { opacity: pressed ? 0.7 : 1 }]}
             accessibilityRole="button"
-            accessibilityLabel="Tambah tagihan"
+            accessibilityLabel={t("billCal.add")}
           >
             <MaterialCommunityIcons name="plus" size={14} color={c.onPrimary} />
           </Pressable>
@@ -511,7 +515,7 @@ export function BillCalendar({
         {width > 0 ? (
           <>
             <View style={[s.weekRow, { gap: GAP }]}>
-              {WEEKDAYS.map((w, i) => {
+              {weekdays.map((w, i) => {
                 const active = !!selected && sameDay(week[i], selected);
                 const weekend = i >= 5;
                 return (
@@ -570,7 +574,7 @@ export function BillCalendar({
         {selected ? (
           <>
             <Text style={s.detailDate}>
-              {selected.toLocaleDateString("id-ID", {
+              {selected.toLocaleDateString(locale, {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
@@ -582,21 +586,21 @@ export function BillCalendar({
                 <FlowStat
                   icon="arrow-up"
                   tint={c.error}
-                  label="Keluar"
+                  label={t("billCal.out")}
                   value={formatMoney(selExpense, currency)}
                 />
                 <View style={s.flowLine} />
                 <FlowStat
                   icon="arrow-down"
                   tint={c.positive}
-                  label="Masuk"
+                  label={t("billCal.in")}
                   value={formatMoney(selIncome, currency)}
                 />
               </View>
             ) : null}
 
             {selBills.length === 0 ? (
-              <Text style={s.empty}>Tidak ada tagihan di hari ini</Text>
+              <Text style={s.empty}>{t("billCal.emptyDay")}</Text>
             ) : (
               selBills.map((b) => renderBillRow(b, selected))
             )}
@@ -605,13 +609,13 @@ export function BillCalendar({
           <>
             <Text style={s.detailDate}>{weekLabel}</Text>
             {weekBills.length === 0 ? (
-              <Text style={s.empty}>Tidak ada tagihan minggu ini</Text>
+              <Text style={s.empty}>{t("billCal.emptyWeek")}</Text>
             ) : (
               weekBills.map(({ b, d }) =>
                 renderBillRow(
                   b,
                   d,
-                  d.toLocaleDateString("id-ID", {
+                  d.toLocaleDateString(locale, {
                     weekday: "short",
                     day: "numeric",
                   }),
@@ -650,7 +654,7 @@ export function BillCalendar({
                     color={c.primary}
                   />
                   <Text style={[s.menuText, { color: c.primary }]}>
-                    Bayar tagihan
+                    {t("billCal.menu.pay")}
                   </Text>
                 </Pressable>
                 <View style={s.menuDivider} />
@@ -670,7 +674,7 @@ export function BillCalendar({
                 size={20}
                 color={c.ink}
               />
-              <Text style={s.menuText}>Ubah tagihan</Text>
+              <Text style={s.menuText}>{t("billCal.menu.edit")}</Text>
             </Pressable>
             <View style={s.menuDivider} />
             <Pressable
@@ -688,7 +692,7 @@ export function BillCalendar({
                 color={c.error}
               />
               <Text style={[s.menuText, { color: c.error }]}>
-                Hapus tagihan
+                {t("billCal.menu.delete")}
               </Text>
             </Pressable>
           </View>
@@ -764,6 +768,7 @@ function BillForm({
     walletId: string;
   }) => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const s = useThemedStyles(createStyles);
   const { height } = useWindowDimensions();
@@ -811,15 +816,13 @@ function BillForm({
     const amt = Number(digitsOnly(amountText)) || 0;
     const d = Number(day);
     const next: typeof errors = {};
-    if (!title.trim()) next.title = "Masukkan nama tagihan";
-    if (!amt) next.amount = "Masukkan jumlah tagihan";
-    if (!d || d < 1 || d > 28) next.day = "Isi 1 sampai 28";
-    if (!walletId) next.wallet = "Buat dompet dulu";
+    if (!title.trim()) next.title = t("billCal.form.errTitle");
+    if (!amt) next.amount = t("billCal.form.errAmount");
+    if (!d || d < 1 || d > 28) next.day = t("billCal.form.errDay");
+    if (!walletId) next.wallet = t("billCal.form.errWallet");
     setErrors(next);
     // Blok dompet disembunyikan saat kosong, jadi errornya tampil di banner atas
-    setFormError(
-      !walletId ? "Buat dompet dulu sebelum menambah tagihan." : undefined,
-    );
+    setFormError(!walletId ? t("billCal.form.errWalletBanner") : undefined);
     if (Object.keys(next).length > 0) return;
 
     // Ubah: pertahankan bulan/tahun mulai asli, ubah harinya saja
@@ -835,7 +838,7 @@ function BillForm({
         walletId,
       });
     } catch (e: any) {
-      setFormError(e?.message ?? "Tagihan tidak bisa disimpan.");
+      setFormError(e?.message ?? t("billCal.form.saveFailed"));
       setSaving(false);
     }
   };
@@ -844,8 +847,8 @@ function BillForm({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={bill ? "Ubah tagihan" : "Tagihan baru"}
-      subtitle="Diingatkan otomatis setiap jatuh tempo"
+      title={bill ? t("billCal.form.editTitle") : t("billCal.form.newTitle")}
+      subtitle={t("billCal.form.subtitle")}
     >
       <>
         <ScrollView
@@ -867,7 +870,7 @@ function BillForm({
 
           {/* Nama */}
           <View style={s.field}>
-            <Text style={s.fieldLabel}>Nama tagihan</Text>
+            <Text style={s.fieldLabel}>{t("billCal.form.name")}</Text>
             <View style={boxStyle("title")}>
               <TextInput
                 style={s.fieldInput}
@@ -876,10 +879,10 @@ function BillForm({
                   setTitle(v);
                   clearError("title");
                 }}
-                placeholder="Contoh: Listrik, Spotify, Wi-Fi"
+                placeholder={t("billCal.form.namePlaceholder")}
                 placeholderTextColor={c.muted}
                 maxLength={40}
-                accessibilityLabel="Nama tagihan"
+                accessibilityLabel={t("billCal.form.name")}
                 {...focusProps("title")}
               />
             </View>
@@ -890,7 +893,7 @@ function BillForm({
 
           {/* Jumlah */}
           <View style={s.field}>
-            <Text style={s.fieldLabel}>Jumlah</Text>
+            <Text style={s.fieldLabel}>{t("billCal.form.amount")}</Text>
             <View style={boxStyle("amount")}>
               <Text style={s.amountPrefix}>Rp</Text>
               <TextInput
@@ -905,7 +908,7 @@ function BillForm({
                 keyboardType="number-pad"
                 inputMode="numeric"
                 maxLength={18}
-                accessibilityLabel="Jumlah tagihan"
+                accessibilityLabel={t("billCal.form.amountA11y")}
                 {...focusProps("amount")}
               />
             </View>
@@ -917,7 +920,7 @@ function BillForm({
           {/* Tanggal + pengulangan */}
           <View style={s.twoCol}>
             <View style={[s.field, { width: 96 }]}>
-              <Text style={s.fieldLabel}>Tanggal</Text>
+              <Text style={s.fieldLabel}>{t("billCal.form.day")}</Text>
               <View style={boxStyle("day")}>
                 <TextInput
                   style={[s.fieldInput, { textAlign: "center" }]}
@@ -929,7 +932,7 @@ function BillForm({
                   keyboardType="number-pad"
                   inputMode="numeric"
                   maxLength={2}
-                  accessibilityLabel="Tanggal jatuh tempo"
+                  accessibilityLabel={t("billCal.form.dayA11y")}
                   {...focusProps("day")}
                 />
               </View>
@@ -939,7 +942,7 @@ function BillForm({
             </View>
 
             <View style={[s.field, { flex: 1 }]}>
-              <Text style={s.fieldLabel}>Berulang</Text>
+              <Text style={s.fieldLabel}>{t("billCal.form.repeat")}</Text>
               <View style={s.segment} accessibilityRole="radiogroup">
                 {FREQUENCIES.map((f) => {
                   const sel = frequency === f.key;
@@ -952,7 +955,7 @@ function BillForm({
                       style={[s.segItem, sel && s.segItemActive]}
                     >
                       <Text style={[s.segText, sel && s.segTextActive]}>
-                        {f.label}
+                        {t(f.labelKey)}
                       </Text>
                     </Pressable>
                   );
@@ -964,7 +967,7 @@ function BillForm({
           {/* Dompet: disembunyikan jika belum ada dompet */}
           {wallets.length > 0 ? (
             <View style={s.field}>
-              <Text style={s.fieldLabel}>Dibayar dari</Text>
+              <Text style={s.fieldLabel}>{t("billCal.form.paidFrom")}</Text>
               <View style={s.chips} accessibilityRole="radiogroup">
                 {wallets.map((w) => {
                   const sel = walletId === w.id;
@@ -1010,7 +1013,9 @@ function BillForm({
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[s.btnText, { color: c.ink }]}>Batal</Text>
+              <Text style={[s.btnText, { color: c.ink }]}>
+                {t("billCal.cancel")}
+              </Text>
             </Pressable>
             <Pressable
               onPress={submit}
@@ -1023,7 +1028,7 @@ function BillForm({
               ]}
             >
               <Text style={s.btnText}>
-                {saving ? "Menyimpan..." : "Simpan"}
+                {saving ? t("billCal.form.saving") : t("billCal.form.save")}
               </Text>
             </Pressable>
           </View>
@@ -1052,6 +1057,8 @@ function PayForm({
   onClose: () => void;
   onPay: (input: BillPayInput) => Promise<void>;
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
   const c = useColors();
   const s = useThemedStyles(createStyles);
   const [amountText, setAmountText] = useState(digitsOnly(String(bill.amount)));
@@ -1064,26 +1071,26 @@ function PayForm({
   const [error, setError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
   const isEarly = dateKey(due) > dateKey(new Date());
-  const todayLabel = new Date().toLocaleDateString("id-ID", {
+  const todayLabel = new Date().toLocaleDateString(locale, {
     day: "numeric",
     month: "long",
   });
   const submit = async () => {
     if (saving) return;
     const amt = Number(digitsOnly(amountText)) || 0;
-    if (!amt) return setError("Masukkan jumlah yang dibayar");
-    if (!walletId) return setError("Buat dompet dulu sebelum membayar");
+    if (!amt) return setError(t("billCal.pay.errAmount"));
+    if (!walletId) return setError(t("billCal.pay.errWallet"));
     setError(undefined);
     setSaving(true);
     try {
       await onPay({ dueDate: dateKey(due), amount: amt, walletId });
     } catch (e: any) {
-      setError(e?.message ?? "Pembayaran gagal. Coba lagi.");
+      setError(e?.message ?? t("billCal.pay.failed"));
       setSaving(false);
     }
   };
 
-  const dueLabel = due.toLocaleDateString("id-ID", {
+  const dueLabel = due.toLocaleDateString(locale, {
     day: "numeric",
     month: "long",
   });
@@ -1092,8 +1099,11 @@ function PayForm({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Bayar tagihan"
-      subtitle={`${bill.title} · jatuh tempo ${dueLabel}`}
+      title={t("billCal.pay.title")}
+      subtitle={t("billCal.pay.subtitle", {
+        title: bill.title,
+        date: dueLabel,
+      })}
     >
       <>
         <View style={s.form}>
@@ -1109,7 +1119,7 @@ function PayForm({
           ) : null}
 
           <View style={s.field}>
-            <Text style={s.fieldLabel}>Jumlah dibayar</Text>
+            <Text style={s.fieldLabel}>{t("billCal.pay.amount")}</Text>
             <View style={[s.fieldBox, focused && { borderColor: c.primary }]}>
               <Text style={s.amountPrefix}>Rp</Text>
               <TextInput
@@ -1124,14 +1134,15 @@ function PayForm({
                 keyboardType="number-pad"
                 inputMode="numeric"
                 maxLength={18}
-                accessibilityLabel="Jumlah dibayar"
+                accessibilityLabel={t("billCal.pay.amount")}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
               />
             </View>
             <Text style={s.payHint}>
-              Tagihan {formatMoney(bill.amount, currency)}. Ubah jika nominal
-              bulan ini berbeda.
+              {t("billCal.pay.hint", {
+                amount: formatMoney(bill.amount, currency),
+              })}
             </Text>
             {isEarly ? (
               <View style={s.earlyHint}>
@@ -1141,8 +1152,7 @@ function PayForm({
                   color={c.primary}
                 />
                 <Text style={s.earlyHintText}>
-                  Dibayar lebih awal. Dicatat sebagai pengeluaran {todayLabel},
-                  bukan {dueLabel}.
+                  {t("billCal.pay.early", { today: todayLabel, due: dueLabel })}
                 </Text>
               </View>
             ) : null}
@@ -1150,7 +1160,7 @@ function PayForm({
 
           {wallets.length > 0 ? (
             <View style={s.field}>
-              <Text style={s.fieldLabel}>Dibayar dari</Text>
+              <Text style={s.fieldLabel}>{t("billCal.form.paidFrom")}</Text>
               <View style={s.chips} accessibilityRole="radiogroup">
                 {wallets.map((w) => {
                   const sel = walletId === w.id;
@@ -1192,7 +1202,9 @@ function PayForm({
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[s.btnText, { color: c.ink }]}>Batal</Text>
+              <Text style={[s.btnText, { color: c.ink }]}>
+                {t("billCal.cancel")}
+              </Text>
             </Pressable>
             <Pressable
               onPress={submit}
@@ -1204,7 +1216,9 @@ function PayForm({
                 (pressed || saving) && { opacity: 0.7 },
               ]}
             >
-              <Text style={s.btnText}>{saving ? "Memproses..." : "Bayar"}</Text>
+              <Text style={s.btnText}>
+                {saving ? t("billCal.pay.processing") : t("billCal.pay.submit")}
+              </Text>
             </Pressable>
           </View>
         </View>

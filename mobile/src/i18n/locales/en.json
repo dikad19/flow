@@ -1,28 +1,955 @@
 {
-  "common": { "cancel": "Cancel" },
+  "common": {
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "loadError": "Failed to load data",
+    "save": "Save"
+  },
+  "month": {
+    "long": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "short": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
+  },
+  "wallet": {
+    "type": {
+      "CASH": "Cash",
+      "BANK": "Bank",
+      "EWALLET": "E-wallet",
+      "CREDIT_CARD": "Credit card",
+      "SAVINGS": "Savings",
+      "INVESTMENT": "Investment",
+      "OTHER": "Other",
+      "PAYLATER": "Paylater"
+    }
+  },
+  "dashboard": {
+    "others": "Others",
+    "spacesError": "Couldn't load your spaces",
+    "loadError": "Couldn't load the dashboard",
+    "noSpace": {
+      "title": "No space yet",
+      "body": "Create your first space to start tracking your finances.",
+      "action": "Create space"
+    },
+    "noWallet": {
+      "title": "No wallets yet",
+      "body": "Add a wallet to start recording your transactions.",
+      "action": "Add wallet"
+    },
+    "wallets": "Wallets",
+    "manage": "Manage",
+    "addWallet": "Add wallet",
+    "recent": "Recent transactions",
+    "seeAll": "See all",
+    "noTx": {
+      "title": "No transactions yet",
+      "body": "Your recent transactions will show up here.",
+      "action": "Add transaction"
+    }
+  },
+  "charts": {
+    "total": "Total",
+    "income": "Income",
+    "expense": "Expense",
+    "emptyData": "No data to display yet.",
+    "emptyExpense": "No expenses this month yet.",
+    "dragHint": "Drag the chart for details"
+  },
+  "insight": {
+    "title": "Insight · {{month}}",
+    "tabs": {
+      "cashflow": {
+        "label": "Cash flow",
+        "subtitle": "Income and expenses over the last 6 months"
+      },
+      "daily": {
+        "label": "Daily",
+        "subtitle": "Spending per day"
+      },
+      "category": {
+        "label": "Category",
+        "subtitle": "Where your money goes"
+      }
+    },
+    "dailyCaption": "Total spending this month",
+    "centerLabel": "Expense"
+  },
+  "wallets": {
+    "title": "Wallets",
+    "addA11y": "Add wallet",
+    "menuA11y": "Finance menu",
+    "loadError": "Couldn't load wallets",
+    "empty": {
+      "title": "No wallets yet",
+      "body": "Add the places your money lives: cash, bank accounts, e-wallets, or credit cards.",
+      "action": "Add wallet"
+    },
+    "stats": {
+      "totalBalance": "Total balance",
+      "totalSub": "Wallets counted: {{count}}",
+      "wallets": "Wallets",
+      "total": "Total",
+      "excluded": "{{count}} excluded from total",
+      "biggest": "Largest"
+    },
+    "tagExcluded": "Excluded from total",
+    "balance": "Balance",
+    "share": "{{percent}}% of total",
+    "archive": {
+      "a11y": "Archive {{name}}",
+      "confirmTitle": "Archive wallet?",
+      "confirmBody": "{{name}} will be hidden from the list. Its transaction history is kept.",
+      "confirmAction": "Archive",
+      "failTitle": "Couldn't archive"
+    },
+    "menu": {
+      "title": "Finance",
+      "subtitle": "Manage budgets, goals, and debts",
+      "budgets": {
+        "title": "Budgets",
+        "subtitle": "Limit spending per category"
+      },
+      "goals": {
+        "title": "Savings goals",
+        "subtitle": "Save up for what you're aiming at"
+      },
+      "debts": {
+        "title": "Debts & loans",
+        "subtitle": "Track and repay what's left"
+      }
+    }
+  },
+  "ui": {
+    "noCategory": "No category",
+    "private": "Private",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "notifications": "Notifications",
+    "hasNew": "{{label}}, something new",
+    "level": {
+      "short": "Lv {{level}}",
+      "a11y": "Level {{level}}. Open achievements",
+      "a11yNamed": "Level {{level}}, {{name}}. Open achievements"
+    },
+    "space": {
+      "activeA11y": "Active space: {{name}}. Tap to switch.",
+      "pickTitle": "Choose a space",
+      "pickSubtitle": "Switch the finance space you're using",
+      "members": "{{type}} - {{count}} members",
+      "create": "Create new space"
+    }
+  },
+  "account": {
+    "title": "Account",
+    "editProfile": "Edit profile",
+    "logout": "Log out",
+    "logoutConfirmTitle": "Log out of your account?",
+    "logoutConfirmBody": "You'll need to sign in again to access your data.",
+    "stats": {
+      "spaces": "Spaces",
+      "members": "Members",
+      "invitations": "Invitations"
+    },
+    "activeSpaceRole": "Active space - {{role}}",
+    "openSpaceDetail": "Open space details",
+    "pendingInvites_one": "{{count}} pending invitation",
+    "pendingInvites_other": "{{count}} pending invitations",
+    "pendingInvitesHint": "Tap to review and respond",
+    "mySpaces": "My spaces",
+    "loadSpacesFailed": "Couldn't load spaces",
+    "noSpacesTitle": "No spaces yet",
+    "noSpacesBody": "Create a space to start managing your finances.",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "active": "Active",
+    "use": "Use",
+    "useThisSpace": "Use this space",
+    "createSpace": "Create new space",
+    "myInvites": "My invitations",
+    "security": "Security",
+    "changePassword": "Change password",
+    "changePin": "Change PIN",
+    "biometricUnlock": "Unlock with {{label}}",
+    "preferences": "Preferences",
+    "language": "Language",
+    "appearance": "Appearance",
+    "theme": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "myInvitesCount": "My invitations ({{count}})"
+  },
+  "spaces": {
+    "types": {
+      "PERSONAL": "Personal",
+      "FAMILY": "Family",
+      "COUPLE": "Couple",
+      "TEAM": "Team",
+      "CUSTOM": "Custom"
+    },
+    "roles": {
+      "OWNER": "Owner",
+      "ADMIN": "Admin",
+      "MEMBER": "Member",
+      "VIEWER": "Viewer"
+    },
+    "roleHints": {
+      "ADMIN": "Manage members, settings, and all finances",
+      "MEMBER": "Add and edit transactions",
+      "VIEWER": "View only, can't change anything"
+    }
+  },
   "lock": {
     "forgotTitle": "Forgot PIN?",
     "forgotMessage": "You'll be logged out. After signing in again, you can create a new PIN by confirming your password.",
     "logout": "Log out"
   },
-  "account": {
-    "language": "Language",
-    "pendingInvites_one": "{{count}} invitation is waiting for your reply",
-    "pendingInvites_other": "{{count}} invitations are waiting for your reply",
-    "pendingInvitesHint": "Tap to view and respond.",
-    "mySpaces": "My spaces",
-    "noSpacesTitle": "No spaces yet",
-    "noSpacesBody": "Create a space to track finances together.",
-    "active": "active",
-    "members_one": "{{count}} member",
-    "members_other": "{{count}} members",
-    "useThisSpace": "Use this space",
-    "createSpace": "Create new space",
-    "myInvites": "My invitations",
-    "myInvitesCount": "My invitations ({{count}})",
-    "logout": "Log out"
+  "progress": {
+    "title": "Achievements",
+    "errorRetry": "{{error}}. Pull down to retry.",
+    "questTitle": "Quests",
+    "badgesTitle": "Badge collection",
+    "badgeSummary": "{{earned}} of {{total}} badges earned",
+    "level": "Level {{level}}",
+    "historyTitle": "EXP history",
+    "emptyHistory": "No EXP yet. Log transactions and spend less than yesterday; EXP shows up after midnight.",
+    "history": {
+      "MONTHLY_QUEST": "Monthly quest · {{date}}",
+      "WEEKLY_LOG": "Consistent all week · starting {{date}}",
+      "DAILY_LOG_1": "Log a transaction · {{date}}",
+      "DAILY_LOG_3": "Diligent logger · {{date}}",
+      "DAILY_QUEST": "Daily quest · {{date}}"
+    },
+    "detail": {
+      "days": "{{count}} days logged",
+      "tx": "{{count}} transactions logged",
+      "saved": "{{current}} spent, less than {{previous}}"
+    }
   },
-  "spaces": {
-    "types": {}
+  "quest": {
+    "type": {
+      "DAILY": "Daily",
+      "WEEKLY": "Weekly",
+      "MONTHLY": "Monthly"
+    },
+    "unit": {
+      "days": "days",
+      "tx": "transactions"
+    },
+    "limit": "limit {{amount}}",
+    "loggedDays": "Days logged: {{logged}}/{{required}} · {{left}} days left",
+    "base": {
+      "yesterday": "yesterday",
+      "lastMonth": "last month"
+    },
+    "settle": {
+      "DAILY": "Temporary status. EXP is counted after midnight.",
+      "WEEKLY": "Temporary status. EXP is counted when the week ends (Monday 00:00).",
+      "MONTHLY": "Temporary status. EXP is counted when the month changes."
+    },
+    "state": {
+      "DONE": "Completed",
+      "ON_TRACK": "On track",
+      "IN_PROGRESS": "In progress",
+      "OVER": "Over",
+      "NEEDS_LOG": "Needs logging",
+      "NO_BASELINE": "No baseline yet",
+      "MISSED": "Missed"
+    },
+    "widget": {
+      "open": "Open progress and quests",
+      "spentOf": "{{spent}} of {{target}}",
+      "levelShort": "Lv {{level}}",
+      "next": "{{exp}} to next",
+      "maxLevel": "Max level"
+    },
+    "msg": {
+      "weeklyDone": "This week's goal is reached. EXP arrives when the week ends.",
+      "dailyDone": "Nice, today's goal is reached. EXP arrives after midnight.",
+      "missed": "There aren't enough days left this week to reach the goal. Try again next week.",
+      "weeklyProgress": "Logged {{progress}} of {{goal}} days. {{left}} days left this week.",
+      "logLeft": "{{count}} more transaction(s) to go.",
+      "noBaselineDaily": "Nothing was logged yesterday, so there's no baseline yet. Start logging your daily transactions now.",
+      "noBaselineMonthly": "Last month had fewer than {{days}} logged days, so there's no baseline this month.",
+      "needsLogDaily": "Log a transaction today so the quest counts. Try to keep spending under {{target}}.",
+      "needsLogMonthly": "Logged days this month won't reach {{days}}, so this month's EXP can't be earned. Try again next month.",
+      "onTrack": "Nice! Still below {{base}}. Room left: {{room}}.",
+      "over": "Spending has matched or passed {{base}}. {{hint}}",
+      "overDaily": "Try again tomorrow.",
+      "overMonthly": "Hold back for the rest of the month so it doesn't grow."
+    }
+  },
+  "hero": {
+    "thisMonth": "this month",
+    "vsLastMonth": "last mo.",
+    "vsPrevMonth": "prev. mo.",
+    "lastDay": "Last day",
+    "daysLeft": "{{days}} days left",
+    "sameAs": "Same as {{vs}}",
+    "deltaVs": "{{pct}}% vs {{vs}}",
+    "expenseLabel": "Spending {{when}}",
+    "a11ySummary": "Spending {{when}} {{expense}}. Total balance {{balance}}.",
+    "totalBalance": "Total balance",
+    "ofIncome": "{{pct}}% of income",
+    "avgDaily": "Daily average",
+    "transactions": "Transactions",
+    "largest": "Largest",
+    "none": "none yet",
+    "loading": "Loading summary",
+    "bills": {
+      "heading": "Bills {{when}}",
+      "paidOf": "{{paid}} of {{total}} paid",
+      "unpaid": "Unpaid",
+      "allPaid": "All paid",
+      "paid": "Paid",
+      "late": "Overdue",
+      "due": "Due",
+      "collapse": "Show less",
+      "more": "Show {{count}} more"
+    }
+  },
+  "monthPicker": {
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "selectedA11y": "Selected month {{month}}. Tap to change.",
+    "title": "Select Month",
+    "subtitle": "View the summary for another month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "backToCurrent": "Back to this month"
+  },
+  "billCal": {
+    "weekdays": ["M", "T", "W", "T", "F", "S", "S"],
+    "title": "Bills",
+    "summary": "{{n}} bills - {{total}} this month",
+    "today": "Today",
+    "add": "Add bill",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "failed": "Failed",
+    "deleteTitle": "Delete bill",
+    "deleteMsg": "Delete \"{{title}}\"? Future reminders will stop.",
+    "deleteFailed": "The bill could not be deleted.",
+    "everyMonth": "Every month",
+    "everyYear": "Every year",
+    "paid": "Paid",
+    "late": "Overdue",
+    "actionsFor": "Actions for {{title}}",
+    "out": "Out",
+    "in": "In",
+    "emptyDay": "No bills on this day",
+    "emptyWeek": "No bills this week",
+    "freq": {
+      "MONTHLY": "Monthly",
+      "YEARLY": "Yearly"
+    },
+    "menu": {
+      "pay": "Pay bill",
+      "edit": "Edit bill",
+      "delete": "Delete bill"
+    },
+    "form": {
+      "newTitle": "New bill",
+      "editTitle": "Edit bill",
+      "subtitle": "You'll be reminded automatically on each due date",
+      "name": "Bill name",
+      "namePlaceholder": "e.g. Electricity, Spotify, Wi-Fi",
+      "amount": "Amount",
+      "amountA11y": "Bill amount",
+      "day": "Day",
+      "dayA11y": "Due day",
+      "repeat": "Repeats",
+      "paidFrom": "Paid from",
+      "save": "Save",
+      "saving": "Saving...",
+      "errTitle": "Enter the bill name",
+      "errAmount": "Enter the bill amount",
+      "errDay": "Enter 1 to 28",
+      "errWallet": "Create a wallet first",
+      "errWalletBanner": "Create a wallet before adding a bill.",
+      "saveFailed": "The bill could not be saved."
+    },
+    "pay": {
+      "title": "Pay bill",
+      "subtitle": "{{title}} · due {{date}}",
+      "amount": "Amount paid",
+      "hint": "Bill is {{amount}}. Change it if this month's amount is different.",
+      "early": "Paid early. Recorded as a {{today}} expense, not {{due}}.",
+      "submit": "Pay",
+      "processing": "Processing...",
+      "errAmount": "Enter the amount paid",
+      "errWallet": "Create a wallet before paying",
+      "failed": "Payment failed. Try again."
+    }
+  },
+  "spaceDetail": {
+    "title": "Space",
+    "notFound": "Space not found or already archived.",
+    "loadFailed": "Couldn't load space.",
+    "leave": {
+      "button": "Leave space",
+      "confirmTitle": "Leave space?",
+      "confirmBody": "You won't be able to see {{name}} until you're invited again.",
+      "confirmAction": "Leave",
+      "failTitle": "Couldn't leave"
+    },
+    "archive": {
+      "button": "Archive space",
+      "confirmTitle": "Archive space?",
+      "confirmBody": "{{name}} will be hidden from all members.",
+      "confirmAction": "Archive",
+      "failTitle": "Couldn't archive"
+    },
+    "invite": "Invite members",
+    "editInfo": "Edit info",
+    "finance": {
+      "title": "Finance",
+      "goals": {
+        "title": "Savings goals",
+        "subtitle": "Track and save toward your goals"
+      },
+      "budgets": {
+        "title": "Budgets",
+        "subtitle": "Spending limits per category"
+      },
+      "debts": {
+        "title": "Debts & loans",
+        "subtitle": "Track and repay what's left"
+      }
+    },
+    "members": "Members ({{total}})",
+    "ownerNote": "Owners can't leave. Archive the space if it's no longer used.",
+    "member": {
+      "you": " (You)",
+      "nickname": "Nickname",
+      "nicknameHint": "Leave empty to remove the nickname",
+      "role": "Role",
+      "remove": "Remove",
+      "removeConfirmTitle": "Remove member?",
+      "removeConfirmBody": "{{name}} will no longer be able to access this space.",
+      "removeConfirmAction": "Remove",
+      "removeFailTitle": "Couldn't remove"
+    }
+  },
+  "invite": {
+    "title": "Invite members",
+    "subtitle": "To {{name}}",
+    "personalBlocked": "Personal spaces can't have other members.",
+    "adminOnly": "Only owners and admins can invite members.",
+    "role": "Role",
+    "username": "Username",
+    "usernamePlaceholder": "username",
+    "usernameError": "Username must be 3–20 characters: lowercase letters, numbers, or underscores",
+    "messageLabel": "Message (optional)",
+    "messagePlaceholder": "Write a short message to the recipient",
+    "send": "Send invitation",
+    "success": "Invitation for @{{username}} has been sent. Valid for 7 days.",
+    "pendingTitle": "Awaiting reply",
+    "emptyTitle": "No invitations yet",
+    "emptyBody": "Invitations that haven't been answered will show up here.",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "cancelButton": "Cancel",
+    "cancelA11y": "Cancel invitation for @{{username}}",
+    "cancelConfirmTitle": "Cancel invitation?",
+    "cancelConfirmBody": "The invitation for @{{username}} will be cancelled.",
+    "cancelConfirmAction": "Cancel invitation",
+    "cancelFailTitle": "Couldn't cancel"
+  },
+  "addTx": {
+    "title": "Record transaction",
+    "subtitle": "To {{name}}",
+    "viewerOnly": "Your role in this space is view-only. Ask the owner to change your role so you can record transactions.",
+    "noWallet": {
+      "title": "Create a wallet first",
+      "body": "Transactions are recorded to a wallet, such as Cash or a bank account.",
+      "action": "Create wallet"
+    },
+    "typeA11y": "Transaction type",
+    "types": {
+      "EXPENSE": "Expense",
+      "INCOME": "Income",
+      "TRANSFER": "Transfer"
+    },
+    "amount": "Amount",
+    "category": "Category",
+    "detail": "Detail",
+    "wallet": "Wallet",
+    "fromWallet": "From wallet",
+    "toWallet": "To wallet",
+    "fee": "Admin fee (optional)",
+    "note": "Note (optional)",
+    "notePlaceholderExpense": "e.g. Lunch",
+    "notePlaceholderTransfer": "e.g. Top up e-wallet",
+    "date": "Date",
+    "dateSheet": "Choose date",
+    "days": {
+      "0": "Today",
+      "1": "Yesterday",
+      "2": "2 days ago",
+      "custom": "Other date"
+    },
+    "customDate": "Date (YYYY-MM-DD)",
+    "customDatePlaceholder": "2026-11-20",
+    "select": {
+      "choose": "Choose",
+      "unselected": "not selected",
+      "a11y": "{{label}}: {{value}}. Tap to change"
+    },
+    "categories": {
+      "empty": "No categories for this type yet.",
+      "search": "Search categories",
+      "clearSearch": "Clear search",
+      "noMatch": "No matching categories.",
+      "showLess": "Show less",
+      "showAll": "See all ({{total}})"
+    },
+    "private": {
+      "title": "Only me",
+      "description": "This transaction won't show in other members' lists"
+    },
+    "save": "Save transaction",
+    "errors": {
+      "amount": "Enter an amount greater than 0",
+      "needTwoWallets": "You need at least two wallets to transfer",
+      "category": "Choose a category",
+      "dateFormat": "Date format: YYYY-MM-DD, e.g. 2026-11-20",
+      "dateFuture": "Date can't be in the future"
+    }
+  },
+  "transactions": {
+    "title": "Transactions",
+    "filterA11y": "Transaction type filter",
+    "filters": {
+      "ALL": "All",
+      "EXPENSE": "Expense",
+      "INCOME": "Income",
+      "TRANSFER": "Transfer"
+    },
+    "loadError": "Couldn't load transactions",
+    "empty": {
+      "title": "No transactions yet",
+      "body": "There are no transactions in the selected month.",
+      "filteredTitle": "No transactions for this filter",
+      "filteredBody": "Try changing the filter or picking another month.",
+      "showAll": "Show all"
+    },
+    "moreError": "Failed to load. Try again",
+    "allShown": "All transactions are shown"
+  },
+  "monthSummary": {
+    "loading": "Loading month summary",
+    "net": "Net this month",
+    "income": "Income",
+    "expense": "Expense"
+  },
+  "newWallet": {
+    "title": "Add wallet",
+    "subtitle": "In {{name}}",
+    "noPermission": "You don't have permission to add wallets in this space.",
+    "previewA11y": "Wallet preview",
+    "detail": "Details",
+    "typeLabel": "Wallet type",
+    "typeA11y": "Wallet type: {{type}}. Tap to change",
+    "nameLabel": "Wallet name",
+    "nameCashPlaceholder": "Cash",
+    "namePlaceholder": "e.g. Main BCA",
+    "institutionLabel": "Institution name (optional)",
+    "institutionEwalletPlaceholder": "e.g. GoPay",
+    "institutionPlaceholder": "e.g. BCA",
+    "balanceLabel": "Initial balance (optional)",
+    "debtLabel": "Current bill (optional)",
+    "pickerTitle": "Wallet type",
+    "pickerSubtitle": "Choose the type that fits best",
+    "errName": "Enter the wallet name"
+  },
+  "walletDetail": {
+    "currentBill": "Current bill",
+    "notFoundTitle": "Wallet not found",
+    "notFoundBody": "This wallet may have been archived or isn't in this space.",
+    "heroA11yBalance": "{{name}}, balance {{amount}}",
+    "heroA11yBill": "{{name}}, current bill {{amount}}",
+    "detail": "Details",
+    "institution": "Institution",
+    "number": "Number",
+    "billingDay": "Billing date",
+    "dueDay": "Due date",
+    "dayOfMonth": "Day {{day}}",
+    "creditLimit": "Credit limit",
+    "remainingLimit": "Remaining limit",
+    "limitUsage": "Limit usage",
+    "monthEmpty": "No transactions in this wallet for the selected month.",
+    "archiveButton": "Archive wallet"
+  },
+  "auth": {
+    "tabs": {
+      "login": "Log in",
+      "signup": "Sign up"
+    },
+    "title": "Get started",
+    "subtitle": "Create an account or log in to see your and your family's finances in one place.",
+    "name": {
+      "label": "Name",
+      "placeholder": "Your nickname"
+    },
+    "email": {
+      "label": "Email",
+      "placeholder": "name@email.com"
+    },
+    "password": {
+      "label": "Password",
+      "placeholderSignup": "At least 8 characters",
+      "placeholderLogin": "Enter your password",
+      "hint": "At least 8 characters"
+    },
+    "remember": "Remember me",
+    "forgot": "Forgot password?",
+    "submitLogin": "Log in",
+    "submitSignup": "Create account",
+    "or": "or",
+    "errors": {
+      "nameRequired": "Enter your name",
+      "nameTooLong": "Name must be 100 characters or fewer",
+      "emailInvalid": "Enter a valid email, e.g. name@email.com",
+      "passwordMin": "Password must be at least 8 characters",
+      "passwordMax": "Password must be 72 characters or fewer",
+      "passwordRequired": "Enter your password",
+      "emailTaken": "This email is already registered. Try logging in with it.",
+      "googleNoToken": "Google token is not available"
+    }
+  },
+  "budgets": {
+    "title": "Budgets",
+    "add": "Add budget",
+    "allExpenses": "All expenses",
+    "period": {
+      "WEEKLY": "Weekly",
+      "MONTHLY": "Monthly",
+      "YEARLY": "Yearly"
+    },
+    "cardA11y": "{{title}}, {{pct}} percent used",
+    "deleteA11y": "Delete budget {{title}}",
+    "ofAmount": "of {{amount}}",
+    "used": "{{pct}}% used",
+    "overBy": "Over by {{amount}}",
+    "remaining": "{{amount}} left",
+    "loadError": "Couldn't load budgets",
+    "empty": {
+      "title": "No budgets yet",
+      "bodyManage": "Limit spending per category or overall, then track your usage here.",
+      "bodyView": "The owner or an admin of this space hasn't created any budgets yet."
+    },
+    "confirmTitle": "Delete budget?",
+    "confirmBody": "The budget {{name}} will be deleted. Your transactions aren't affected.",
+    "confirmAction": "Delete",
+    "failTitle": "Couldn't delete"
+  },
+  "newBudget": {
+    "title": "Add budget",
+    "subtitle": "In {{name}}",
+    "noPermission": "Only owners and admins can create budgets.",
+    "detail": "Details",
+    "category": "Category",
+    "categoryA11y": "Choose budget category",
+    "period": "Period",
+    "amount": "Budget limit",
+    "threshold": "Alert when used (%)",
+    "errAmount": "Enter the budget amount",
+    "errThreshold": "Enter a value from 1 to 100",
+    "pickerTitle": "Category",
+    "pickerSubtitle": "Choose an expense category, or all"
+  },
+  "goals": {
+    "title": "Savings goals",
+    "add": "Add goal",
+    "status": {
+      "achieved": "Achieved",
+      "paused": "Paused",
+      "active": "In progress"
+    },
+    "cardA11y": "{{name}}, {{pct}} percent saved",
+    "deleteA11y": "Delete goal {{name}}",
+    "ofAmount": "of {{amount}}",
+    "saved": "{{pct}}% saved",
+    "done": "Done",
+    "remaining": "{{amount}} to go",
+    "saveA11y": "Save to {{name}}",
+    "saveButton": "Save up",
+    "loadError": "Couldn't load goals",
+    "empty": {
+      "title": "No goals yet",
+      "bodyManage": "Create a goal like an emergency fund or a vacation, then save a little at a time.",
+      "bodyView": "The owner or an admin of this space hasn't created any savings goals yet."
+    },
+    "confirmTitle": "Delete goal?",
+    "confirmBody": "The goal {{name}} and its savings history will be deleted. Your transactions aren't affected.",
+    "confirmAction": "Delete",
+    "failTitle": "Couldn't delete",
+    "sheetTitle": "Save up",
+    "amount": "Amount",
+    "errAmount": "Enter the amount to save"
+  },
+  "newGoal": {
+    "title": "Add goal",
+    "subtitle": "In {{name}}",
+    "noPermission": "Only owners and admins can create savings goals.",
+    "detail": "Details",
+    "iconHint": "The icon follows your goal name, e.g. vacation, house, or car.",
+    "name": "Goal name",
+    "namePlaceholder": "Emergency fund, Vacation, ...",
+    "amount": "Target amount",
+    "errName": "Enter a goal name",
+    "errAmount": "Enter the target amount"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "{{total}} unread",
+    "markAllRead": "Mark all as read",
+    "emptyTitle": "No notifications yet",
+    "emptyBody": "Invitations, budget alerts, and reached goals will show up here.",
+    "time": {
+      "justNow": "Just now",
+      "minutesAgo_one": "{{count}} minute ago",
+      "minutesAgo_other": "{{count}} minutes ago",
+      "hoursAgo_one": "{{count}} hour ago",
+      "hoursAgo_other": "{{count}} hours ago",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago"
+    }
+  },
+  "debts": {
+    "title": "Debts & loans",
+    "add": "Add record",
+    "loadError": "Couldn't load debts",
+    "empty": {
+      "title": "No debts or loans yet",
+      "body": "Record debts you owe or money you've lent, then track repayments here."
+    },
+    "type": {
+      "DEBT": "Debt",
+      "RECEIVABLE": "Receivable"
+    },
+    "status": {
+      "paid": "Paid off",
+      "forgiven": "Forgiven",
+      "overdue": "Overdue",
+      "due": "Due {{date}}",
+      "active": "Active"
+    },
+    "totalDebt": "Total debt",
+    "totalReceivable": "Total receivable",
+    "cardA11y": "{{name}}, {{type}}, {{pct}} percent settled",
+    "deleteA11y": "Delete {{name}}",
+    "remainingOf": "left of {{amount}}",
+    "progressPaid": "{{pct}}% paid",
+    "progressReceived": "{{pct}}% received",
+    "installment": "Installment {{amount}}",
+    "payA11y": "Pay {{name}}",
+    "receiveA11y": "Record payment from {{name}}",
+    "payButton": "Pay",
+    "receiveButton": "Record payment",
+    "payTitle": "Pay debt",
+    "receiveTitle": "Receive payment",
+    "sheetSubtitle": "{{name}} · {{amount}} left",
+    "fromWallet": "From wallet",
+    "toWallet": "To wallet",
+    "amount": "Amount",
+    "interest": "Of which interest (optional)",
+    "errWallet": "Choose a wallet",
+    "errAmount": "Enter an amount greater than 0",
+    "errInterest": "Interest must be less than the amount",
+    "errExceeds": "The principal portion exceeds the remaining balance",
+    "confirmTitle": "Delete {{type}}?",
+    "confirmBody": "The record for {{name}} and its payment history will be deleted.",
+    "confirmAction": "Delete",
+    "failTitle": "Couldn't delete"
+  },
+  "newDebt": {
+    "title": "Add record",
+    "subtitle": "In {{name}}",
+    "noPermission": "You don't have permission to add debts in this space.",
+    "detail": "Details",
+    "type": "Type",
+    "nameLabelDebt": "Lender name",
+    "nameLabelReceivable": "Borrower name",
+    "namePlaceholder": "e.g. Budi",
+    "principal": "Total amount",
+    "remaining": "Remaining amount (optional)",
+    "remainingPlaceholder": "Same as total",
+    "due": "Due date (optional, YYYY-MM-DD)",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. Cash loan for rent",
+    "errName": "Enter a name",
+    "errPrincipal": "Enter an amount greater than 0",
+    "errRemaining": "Remaining amount can't exceed the total",
+    "errDate": "Date format: YYYY-MM-DD, e.g. 2026-12-31"
+  },
+
+  "editProfile": {
+    "title": "Edit profile",
+    "name": {
+      "label": "Name",
+      "placeholder": "Your nickname"
+    },
+    "username": {
+      "label": "Username",
+      "hint": "3–20 characters: lowercase letters, numbers, or _",
+      "hintLimited": "3–20 characters: lowercase letters, numbers, or _. Can only be changed once every 30 days."
+    },
+    "errName": "Enter your name",
+    "errNameTooLong": "Name must be 100 characters or fewer",
+    "errUsername": "Username must be 3–20 characters: lowercase letters, numbers, or _",
+    "errUsernameTaken": "That username is already taken, try another one",
+    "confirmTitle": "Change username?",
+    "confirmBody": "Once changed, your new username can only be changed again after 30 days.",
+    "confirmAction": "Change"
+  },
+  "changePassword": {
+    "title": "Change password",
+    "save": "Save password",
+    "current": "Current password",
+    "new": "New password",
+    "newHint": "At least 8 characters",
+    "confirm": "Repeat new password",
+    "errCurrent": "Enter your current password",
+    "errMin": "Password must be at least 8 characters",
+    "errMax": "Password must be 72 characters or fewer",
+    "errSame": "The new password must be different",
+    "errMismatch": "Password confirmation doesn't match",
+    "successTitle": "Success",
+    "successBody": "Your password has been changed."
+  },
+  "onboardingProfile": {
+    "logoutTitle": "Log out?",
+    "logoutBody": "You'll be logged out of this account.",
+    "title": "About you",
+    "subtitle": "Choose your gender and username. Your username is used to invite you to shared spaces.",
+    "next": "Continue",
+    "errGender": "Choose your gender"
+  },
+  "genderPicker": {
+    "label": "Gender",
+    "MALE": "Male",
+    "FEMALE": "Female"
+  },
+  "apiErrors": {
+    "INVITE_INVALID_DATA": "Invalid data",
+    "INVITE_PERSONAL_SPACE": "Personal spaces can't have other members",
+    "INVITE_ADMIN_OWNER_ONLY": "Only the owner can invite someone as admin",
+    "INVITE_SELF": "You can't invite yourself",
+    "INVITE_USER_NOT_FOUND": "Username not found or can't receive invitations",
+    "INVITE_ALREADY_MEMBER": "This user is already a member of this space",
+    "INVITE_PENDING_EXISTS": "An invitation for this user is still awaiting a reply",
+    "INVITATION_NOT_FOUND": "Invitation not found",
+    "INVITATION_INACTIVE": "This invitation is no longer valid",
+    "INVITATION_EXPIRED": "This invitation has expired",
+    "INVITATION_ALREADY_MEMBER": "You're already a member of this space"
+  },
+  "notificationTypes": {
+    "INVITATION_RECEIVED": {
+      "title": "Invitation to {{spaceName}}",
+      "body": "{{inviterName}} (@{{inviterUsername}}) invited you to join."
+    },
+    "INVITATION_ACCEPTED": {
+      "title": "{{name}} joined",
+      "body": "@{{username}} accepted the invitation to {{spaceName}}."
+    },
+    "INVITATION_DECLINED": {
+      "title": "Invitation declined",
+      "body": "@{{username}} declined the invitation to {{spaceName}}."
+    }
+  },
+  "resetPin": {
+    "title": "Reset PIN",
+    "subtitle": "Enter your account password to create a new PIN.",
+    "next": "Continue"
+  },
+  "verifyPin": {
+    "title": "Enter your PIN",
+    "subtitle": "This account already has a PIN. Enter it to turn on the app lock on this phone."
+  },
+  "appLock": {
+    "verifyTitle": "Verify PIN",
+    "help": "Help",
+    "enterPin": "Enter your PIN",
+    "tooMany": "Too many attempts. Try again at {{time}}",
+    "wrongPin": "Wrong PIN. Attempts left: {{remaining}}",
+    "usePin": "Use PIN",
+    "fingerprint": "Fingerprint",
+    "face": "Face",
+    "a11yBiometric": "Biometrics",
+    "a11yDelete": "Delete",
+    "createTitle": "Create a 6-digit PIN",
+    "createSubtitle": "Your PIN is used to unlock the app",
+    "confirmTitle": "Confirm PIN",
+    "confirmSubtitle": "Enter the same PIN once more",
+    "weakPin": "That PIN is too easy to guess, try another combination",
+    "mismatch": "PINs don't match, start over",
+    "saveFailed": "Couldn't save your PIN, try again",
+    "bioTitle": "Enable {{label}}?",
+    "bioSubtitle": "Open the app faster. You can still use your PIN anytime.",
+    "bioEnable": "Enable {{label}}",
+    "later": "Maybe later"
+  },
+  "editSpace": {
+    "title": "Edit space info",
+    "subtitle": "In {{name}}",
+    "noPermission": "Only owners and admins can edit space info.",
+    "info": "Info",
+    "name": {
+      "label": "Name",
+      "placeholder": "Space name"
+    },
+    "description": {
+      "label": "Description (optional)",
+      "placeholder": "What this space is used for"
+    },
+    "errName": "Enter the space name",
+    "save": "Save changes"
+  },
+  "onboardingAvatar": {
+    "title": "Choose an avatar",
+    "subtitle": "Pick the avatar that suits you best."
+  },
+  "txDetail": {
+    "title": "Transaction details",
+    "notFound": "Transaction not found. It may have been deleted or belongs to another space.",
+    "amountA11y": "Amount",
+    "fee": "Admin fee",
+    "createdBy": "Recorded by",
+    "visibleTo": "Visible to",
+    "onlyYou": "Only you",
+    "allMembers": "All members",
+    "note": "Note",
+    "deleteButton": "Delete transaction",
+    "deleteTitle": "Delete transaction?",
+    "deleteBody": "Wallet balances will be recalculated without this transaction.",
+    "deleteAction": "Delete",
+    "deleteFail": "Couldn't delete"
   }
 }

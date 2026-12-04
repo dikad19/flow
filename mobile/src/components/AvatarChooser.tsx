@@ -1,7 +1,12 @@
 import { useEffect, useRef } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { AVATAR_KEYS, AVATARS_BY_GENDER, type Gender } from "../lib/avatars";
+import {
+  AVATAR_KEYS,
+  AVATARS_BY_GENDER,
+  SECRET_AVATARS,
+  type Gender,
+} from "../lib/avatars";
 import { Avatar } from "./Avatar";
 import { authColors } from "./authTheme";
 
@@ -12,13 +17,20 @@ type Props = {
   name?: string;
   /** kalau diisi, hanya avatar untuk gender ini yang ditampilkan */
   gender?: Gender | null;
+  /** level user saat ini; menentukan avatar secret mana yang terbuka (default 1) */
+  level?: number;
 };
 
 /** Preview avatar besar di atas, grid pilihan di bawahnya. */
-export function AvatarChooser({ value, onChange, name, gender }: Props) {
+export function AvatarChooser({
+  value,
+  onChange,
+  name,
+  gender,
+  level = 1,
+}: Props) {
   const keys = gender ? AVATARS_BY_GENDER[gender] : AVATAR_KEYS;
 
-  // "pop" kecil pada preview setiap ganti avatar
   const pop = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
 
@@ -45,34 +57,75 @@ export function AvatarChooser({ value, onChange, name, gender }: Props) {
       </View>
 
       <View style={s.grid} accessibilityRole="radiogroup">
-        {keys.map((key) => {
-          const selected = key === value;
-          return (
-            <Pressable
-              key={key}
-              onPress={() => onChange(key)}
-              hitSlop={4}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-            >
-              <View style={[s.option, selected && s.optionOn]}>
-                <Avatar avatarKey={key} size={56} />
-                {selected && (
-                  <View style={s.check}>
-                    <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-                  </View>
-                )}
-              </View>
-            </Pressable>
-          );
-        })}
+        {keys.map((key) => (
+          <Option
+            key={key}
+            avatarKey={key}
+            selected={key === value}
+            onPress={() => onChange(key)}
+          />
+        ))}
+
+        {SECRET_AVATARS.map(({ key, level: need }) => (
+          <Option
+            key={key}
+            avatarKey={key}
+            selected={key === value}
+            lockedLevel={level < need ? need : undefined}
+            onPress={() => onChange(key)}
+          />
+        ))}
       </View>
     </View>
   );
 }
 
+function Option({
+  avatarKey,
+  selected,
+  lockedLevel,
+  onPress,
+}: {
+  avatarKey: string;
+  selected: boolean;
+  lockedLevel?: number;
+  onPress: () => void;
+}) {
+  const locked = lockedLevel !== undefined;
+  return (
+    <Pressable
+      onPress={locked ? undefined : onPress}
+      hitSlop={4}
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled: locked }}
+      accessibilityLabel={
+        locked ? `Terbuka di level ${lockedLevel}` : undefined
+      }
+    >
+      <View style={[s.option, selected && s.optionOn]}>
+        <View style={locked && s.lockedImg}>
+          <Avatar avatarKey={avatarKey} size={56} />
+        </View>
+
+        {locked && (
+          <View style={s.lockOverlay} pointerEvents="none">
+            <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
+            <Text style={s.lockText}>Lv {lockedLevel}</Text>
+          </View>
+        )}
+
+        {selected && !locked && (
+          <View style={s.check}>
+            <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
-  preview: { alignItems: "center", marginBottom: 20 },
+  preview: { alignItems: "center", marginBottom: 25 },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -86,6 +139,19 @@ const s = StyleSheet.create({
     borderColor: "transparent",
   },
   optionOn: { borderColor: authColors.primary },
+  lockedImg: { opacity: 0.35 },
+  lockOverlay: {
+    position: "absolute",
+    top: 3,
+    left: 3,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(26,8,14,0.55)",
+  },
+  lockText: { color: "#FFFFFF", fontSize: 10, fontWeight: "700", marginTop: 1 },
   check: {
     position: "absolute",
     right: -2,

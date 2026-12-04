@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
@@ -35,13 +36,21 @@ import { formErrorMessage } from "../../../lib/validation";
 
 const R = 4;
 
-function formatDue(iso: string) {
+/** Tanggal jatuh tempo mengikuti bahasa aktif. */
+function formatDue(iso: string, lang: string) {
   const d = new Date(iso);
-  return d.toLocaleDateString("id-ID", {
+  return d.toLocaleDateString(lang.startsWith("id") ? "id-ID" : "en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+}
+
+/** Label jenis mengikuti bahasa aktif; fallback ke label bawaan. */
+function useTypeLabel() {
+  const { t } = useTranslation();
+  return (type: Debt["type"]) =>
+    t(`debts.type.${type}`, { defaultValue: DEBT_TYPE_LABEL[type] });
 }
 
 function DebtCard({
@@ -57,6 +66,8 @@ function DebtCard({
   onPay: () => void;
   onDelete: () => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const typeLabel = useTypeLabel();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const isDebt = debt.type === "DEBT";
@@ -64,23 +75,33 @@ function DebtCard({
   const overdue = debt.status === "OVERDUE";
   const pct = Math.round(debt.ratio * 100);
   const color = overdue ? c.error : c.primary;
+  const nameOpts = {
+    name: debt.counterpartyName,
+    interpolation: { escapeValue: false },
+  };
 
   const statusText =
     debt.status === "PAID"
-      ? "Lunas"
+      ? t("debts.status.paid")
       : debt.status === "FORGIVEN"
-        ? "Dihapuskan"
+        ? t("debts.status.forgiven")
         : overdue
-          ? "Lewat jatuh tempo"
+          ? t("debts.status.overdue")
           : debt.dueDate
-            ? `Jatuh tempo ${formatDue(debt.dueDate)}`
-            : "Berjalan";
+            ? t("debts.status.due", {
+                date: formatDue(debt.dueDate, i18n.language ?? "id"),
+              })
+            : t("debts.status.active");
 
   return (
     <View
       style={styles.card}
       accessible
-      accessibilityLabel={`${DEBT_TYPE_LABEL[debt.type]} ${debt.counterpartyName}, terbayar ${pct} persen`}
+      accessibilityLabel={t("debts.cardA11y", {
+        ...nameOpts,
+        type: typeLabel(debt.type),
+        pct,
+      })}
     >
       <View style={styles.top}>
         <View style={styles.iconBox}>
@@ -98,7 +119,7 @@ function DebtCard({
             style={[styles.meta, overdue && { color: c.error }]}
             numberOfLines={1}
           >
-            {DEBT_TYPE_LABEL[debt.type]} · {statusText}
+            {typeLabel(debt.type)} · {statusText}
           </Text>
         </View>
         {canManage ? (
@@ -107,7 +128,7 @@ function DebtCard({
             disabled={deleting}
             onPress={onDelete}
             accessibilityRole="button"
-            accessibilityLabel={`Hapus ${debt.counterpartyName}`}
+            accessibilityLabel={t("debts.deleteA11y", nameOpts)}
             style={({ pressed }) => [
               styles.iconBtn,
               pressed && { opacity: 0.6 },
@@ -127,7 +148,7 @@ function DebtCard({
           {formatMoney(debt.remaining)}
         </Text>
         <Text style={styles.limit} numberOfLines={1}>
-          sisa dari {formatMoney(debt.principal)}
+          {t("debts.remainingOf", { amount: formatMoney(debt.principal) })}
         </Text>
       </View>
 
@@ -142,11 +163,15 @@ function DebtCard({
 
       <View style={styles.footRow}>
         <Text style={[styles.foot, { color }]}>
-          {pct}% {isDebt ? "terbayar" : "diterima"}
+          {isDebt
+            ? t("debts.progressPaid", { pct })
+            : t("debts.progressReceived", { pct })}
         </Text>
         {debt.installmentAmount ? (
           <Text style={styles.foot}>
-            Cicilan {formatMoney(debt.installmentAmount)}
+            {t("debts.installment", {
+              amount: formatMoney(debt.installmentAmount),
+            })}
           </Text>
         ) : null}
       </View>
@@ -155,7 +180,11 @@ function DebtCard({
         <Pressable
           onPress={onPay}
           accessibilityRole="button"
-          accessibilityLabel={`${isDebt ? "Bayar" : "Terima"} ${debt.counterpartyName}`}
+          accessibilityLabel={
+            isDebt
+              ? t("debts.payA11y", nameOpts)
+              : t("debts.receiveA11y", nameOpts)
+          }
           style={({ pressed }) => [
             styles.actionBtn,
             pressed && { opacity: 0.8 },
@@ -163,7 +192,7 @@ function DebtCard({
         >
           <Ionicons name="cash-outline" size={16} color={c.primary} />
           <Text style={styles.actionText}>
-            {isDebt ? "Bayar" : "Terima pembayaran"}
+            {isDebt ? t("debts.payButton") : t("debts.receiveButton")}
           </Text>
         </Pressable>
       ) : null}
@@ -172,6 +201,8 @@ function DebtCard({
 }
 
 export default function DebtsScreen() {
+  const { t } = useTranslation();
+  const typeLabel = useTypeLabel();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
@@ -223,13 +254,13 @@ export default function DebtsScreen() {
     const amount = Number(digitsOnly(amountText)) || 0;
     const interestPart = Number(digitsOnly(interestText)) || 0;
 
-    if (!walletId) return setPayError("Pilih dompet");
-    if (amount <= 0) return setPayError("Masukkan nominal");
+    if (!walletId) return setPayError(t("debts.errWallet"));
+    if (amount <= 0) return setPayError(t("debts.errAmount"));
     if (interestPart >= amount) {
-      return setPayError("Bunga harus lebih kecil dari nominal");
+      return setPayError(t("debts.errInterest"));
     }
     if (amount - interestPart > target.remaining) {
-      return setPayError("Melebihi sisa");
+      return setPayError(t("debts.errExceeds"));
     }
 
     setSubmitting(true);
@@ -252,9 +283,12 @@ export default function DebtsScreen() {
   async function remove(d: Debt) {
     if (!spaceId) return;
     const ok = await confirmAction(
-      `Hapus ${DEBT_TYPE_LABEL[d.type].toLowerCase()}?`,
-      `Catatan ${d.counterpartyName} dihapus. Transaksi pembayaran yang sudah tercatat tidak terpengaruh.`,
-      "Hapus",
+      t("debts.confirmTitle", { type: typeLabel(d.type).toLowerCase() }),
+      t("debts.confirmBody", {
+        name: d.counterpartyName,
+        interpolation: { escapeValue: false },
+      }),
+      t("debts.confirmAction"),
     );
     if (!ok) return;
     setDeleting(d.id);
@@ -262,7 +296,7 @@ export default function DebtsScreen() {
       await financeApi.deleteDebt(spaceId, d.id);
       reload();
     } catch (e) {
-      showMessage("Gagal menghapus", formErrorMessage(e));
+      showMessage(t("debts.failTitle"), formErrorMessage(e));
     } finally {
       setDeleting(null);
     }
@@ -277,34 +311,38 @@ export default function DebtsScreen() {
       footer={
         canCreate ? (
           <SaveButton
-            title="Tambah catatan"
+            title={t("debts.add")}
             onPress={() => router.push("/debts/new")}
           />
         ) : undefined
       }
     >
-      <ScreenHeader title="Utang & Piutang" subtitle={active?.name} />
+      <ScreenHeader title={t("debts.title")} subtitle={active?.name} />
 
       {loading ? (
         <Loading />
       ) : error && !data ? (
         <InlineState
           icon="cloud-offline-outline"
-          title="Gagal memuat data"
+          title={t("debts.loadError")}
           body={error.message}
-          action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+          action={{
+            label: t("common.retry"),
+            onPress: retry,
+            variant: "ghost",
+          }}
         />
       ) : items.length === 0 ? (
         <InlineState
           icon="swap-horizontal-outline"
-          title="Belum ada catatan"
-          body="Catat utang yang harus dibayar atau piutang yang akan diterima, lalu cicil dan pantau sisanya."
+          title={t("debts.empty.title")}
+          body={t("debts.empty.body")}
         />
       ) : (
         <>
           <View style={styles.summary}>
             <View style={styles.stat}>
-              <Text style={styles.statLabel}>Total utang</Text>
+              <Text style={styles.statLabel}>{t("debts.totalDebt")}</Text>
               <Text
                 style={[styles.statValue, { color: c.error }]}
                 numberOfLines={1}
@@ -315,7 +353,7 @@ export default function DebtsScreen() {
             </View>
             <View style={styles.statLine} />
             <View style={styles.stat}>
-              <Text style={styles.statLabel}>Total piutang</Text>
+              <Text style={styles.statLabel}>{t("debts.totalReceivable")}</Text>
               <Text
                 style={styles.statValue}
                 numberOfLines={1}
@@ -344,15 +382,19 @@ export default function DebtsScreen() {
       <BottomSheet
         visible={!!target}
         onClose={closeSheet}
-        title={isDebtTarget ? "Bayar utang" : "Terima pembayaran"}
+        title={isDebtTarget ? t("debts.payTitle") : t("debts.receiveTitle")}
         subtitle={
           target
-            ? `${target.counterpartyName} · sisa ${formatMoney(target.remaining)}`
+            ? t("debts.sheetSubtitle", {
+                name: target.counterpartyName,
+                amount: formatMoney(target.remaining),
+                interpolation: { escapeValue: false },
+              })
             : undefined
         }
       >
         <Text style={styles.sheetLabel}>
-          {isDebtTarget ? "Bayar dari dompet" : "Masuk ke dompet"}
+          {isDebtTarget ? t("debts.fromWallet") : t("debts.toWallet")}
         </Text>
         <View style={styles.walletList} accessibilityRole="radiogroup">
           {walletList.map((w) => {
@@ -398,7 +440,7 @@ export default function DebtsScreen() {
         </View>
 
         <InputField
-          label="Nominal"
+          label={t("debts.amount")}
           prefix="Rp"
           placeholder="0"
           value={groupThousands(digitsOnly(amountText))}
@@ -412,7 +454,7 @@ export default function DebtsScreen() {
           maxLength={16}
         />
         <InputField
-          label="Termasuk bunga (opsional)"
+          label={t("debts.interest")}
           prefix="Rp"
           placeholder="0"
           value={groupThousands(digitsOnly(interestText))}
@@ -425,7 +467,7 @@ export default function DebtsScreen() {
           maxLength={16}
         />
         <SaveButton
-          title="Simpan"
+          title={t("common.save")}
           onPress={submitPayment}
           loading={submitting}
         />

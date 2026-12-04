@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
 import {
   space,
@@ -9,8 +10,7 @@ import {
   type Colors,
 } from "../lib/theme";
 import type { Progress, Quest, Quests } from "../lib/progress";
-import { useStateStyles, TYPE_LABEL, formatRp } from "./QuestCard";
-
+import { useStateStyles, formatRp } from "./QuestCard";
 // Sama dengan /wallets/new
 const R = 6;
 
@@ -28,6 +28,7 @@ function pickQuests(all: Quest[]) {
 function QuestRow({ quest }: { quest: Quest }) {
   const s = useThemedStyles(createStyles);
   const STATE_STYLE = useStateStyles();
+  const { t } = useTranslation();
   const st = STATE_STYLE[quest.state];
   const isLog = quest.kind === "LOG";
   const hasBar = isLog
@@ -41,7 +42,10 @@ function QuestRow({ quest }: { quest: Quest }) {
   const detail = isLog
     ? `${quest.progress}/${quest.goal}`
     : hasBar
-      ? `${formatRp(quest.spent)} dari ${formatRp(quest.target!)}`
+      ? t("quest.widget.spentOf", {
+          spent: formatRp(quest.spent),
+          target: formatRp(quest.target!),
+        })
       : null;
 
   return (
@@ -68,10 +72,12 @@ function QuestRow({ quest }: { quest: Quest }) {
 
       <View style={s.questBottom}>
         <Text style={s.questMeta} numberOfLines={1}>
-          {TYPE_LABEL[quest.type]}
+          {t(`quest.type.${quest.type}`)}
           {detail ? ` · ${detail}` : ""}
         </Text>
-        <Text style={[s.questState, { color: st.color }]}>{st.label}</Text>
+        <Text style={[s.questState, { color: st.color }]}>
+          {t(`quest.state.${quest.state}`)}
+        </Text>
       </View>
     </View>
   );
@@ -87,6 +93,7 @@ export function QuestWidget({
   onPress: () => void;
 }) {
   // Hook harus dipanggil sebelum early return
+  const { t } = useTranslation();
   const c = useColors();
   const s = useThemedStyles(createStyles);
 
@@ -100,7 +107,7 @@ export function QuestWidget({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Buka progres dan quest"
+      accessibilityLabel={t("quest.widget.open")}
       style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
     >
       {progress ? (
@@ -125,7 +132,7 @@ export function QuestWidget({
                 ]}
               >
                 <Text style={[s.levelPillText, { color }]}>
-                  Lv {progress.level}
+                  {t("quest.widget.levelShort", { level: progress.level })}
                 </Text>
               </View>
             </View>
@@ -145,8 +152,10 @@ export function QuestWidget({
               </Text>
               <Text style={s.levelMeta}>
                 {progress.nextLevelExp !== null
-                  ? `${progress.nextLevelExp.toLocaleString("id-ID")} berikutnya`
-                  : "Level maksimum"}
+                  ? t("quest.widget.next", {
+                      exp: progress.nextLevelExp.toLocaleString("id-ID"),
+                    })
+                  : t("quest.widget.maxLevel")}
               </Text>
             </View>
           </View>
@@ -227,8 +236,6 @@ const createStyles = (c: Colors) =>
       overflow: "hidden",
     },
     fill: { height: 6, borderRadius: 3 },
-
-    levelNum: { fontSize: 12, color: c.muted },
 
     /* daftar quest */
     questList: { gap: 8 },

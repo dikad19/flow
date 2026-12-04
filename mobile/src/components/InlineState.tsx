@@ -88,7 +88,7 @@ const createStyles = (c: Colors) =>
       marginTop: space.sm,
       height: BTN_H,
       paddingHorizontal: space.md,
-      borderRadius: R,
+      borderRadius: 4,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: c.primary,

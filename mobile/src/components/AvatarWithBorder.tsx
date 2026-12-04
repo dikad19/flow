@@ -11,8 +11,8 @@ type Props = {
   avatarKey?: string | null;
   avatarUrl?: string | null;
   name?: string | null;
-  level: number; // 1..9, border ditentukan otomatis dari level
-  size?: number; // diameter AVATAR (bukan total dengan border)
+  level: number;
+  size?: number;
   showLevel?: boolean;
 };
 
@@ -21,7 +21,7 @@ export function AvatarWithBorder({
   avatarUrl,
   name,
   level,
-  size = 64,
+  size = 74,
   showLevel = false,
 }: Props) {
   const color = levelColor(level);
@@ -78,7 +78,7 @@ export function AvatarWithBorder({
         </View>
       )}
 
-      {showLevel && (
+      {/* {showLevel && (
         <View
           style={{
             position: "absolute",
@@ -105,7 +105,7 @@ export function AvatarWithBorder({
             {level}
           </Text>
         </View>
-      )}
+      )} */}
     </View>
   );
 }

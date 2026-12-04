@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useLayout } from "../lib/layout";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { AuthButton } from "./AuthButton";
@@ -46,6 +47,7 @@ export function OnboardingLayout({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const { contentMax, padH } = useLayout();
   const hasSteps = !!current;
   const index = current ? Math.max(0, STEPS.indexOf(current)) : 0;
 
@@ -57,11 +59,16 @@ export function OnboardingLayout({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top, paddingBottom: insets.bottom + 20 },
+          {
+            paddingTop: insets.top + 20,
+            paddingBottom: insets.bottom + 20,
+            paddingHorizontal: padH,
+          },
         ]}
       >
-        {(hasSteps || onBack) && (
-          <View style={styles.topRow}>
+        {/* kolom konten: dibatasi lebarnya dan di-center di tablet/desktop */}
+        <View style={[styles.column, { maxWidth: contentMax }]}>
+          <View style={styles.titleRow}>
             {onBack ? (
               <Pressable
                 onPress={onBack}
@@ -70,51 +77,53 @@ export function OnboardingLayout({
                 accessibilityRole="button"
                 accessibilityLabel="Kembali"
               >
-                <Ionicons name="chevron-back" size={20} color={colors.ink} />
+                <Ionicons name="chevron-back" size={22} color={colors.ink} />
               </Pressable>
             ) : (
               <View style={styles.back} />
             )}
+
+            <View style={styles.titleBlock}>
+              <Text style={styles.title} accessibilityRole="header">
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text style={styles.subtitle}>{subtitle}</Text>
+              ) : null}
+            </View>
+
+            {/* penyeimbang di kanan, selebar tombol back */}
+            <View style={styles.back} />
           </View>
-        )}
 
-        {hasSteps && <StepBar index={index} total={TOTAL} />}
+          {hasSteps && <StepBar index={index} total={TOTAL} />}
 
-        <View
-          style={[
-            styles.header,
-            { marginTop: hasSteps ? 24 : onBack ? 12 : 32 },
-          ]}
-        >
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <View style={styles.body}>{children}</View>
+
+          {footer && (
+            <>
+              <View style={styles.spacer} />
+              <FormError message={error} />
+              <AuthButton
+                title={footer.label}
+                onPress={footer.onPress}
+                loading={footer.loading}
+                disabled={footer.disabled}
+              />
+              {secondary && (
+                <View style={styles.gap}>
+                  <AuthButton
+                    variant="ghost"
+                    title={secondary.label}
+                    onPress={secondary.onPress}
+                    loading={secondary.loading}
+                    disabled={secondary.disabled}
+                  />
+                </View>
+              )}
+            </>
+          )}
         </View>
-
-        {children}
-
-        {footer && (
-          <>
-            <View style={styles.spacer} />
-            <FormError message={error} />
-            <AuthButton
-              title={footer.label}
-              onPress={footer.onPress}
-              loading={footer.loading}
-              disabled={footer.disabled}
-            />
-            {secondary && (
-              <View style={styles.gap}>
-                <AuthButton
-                  variant="ghost"
-                  title={secondary.label}
-                  onPress={secondary.onPress}
-                  loading={secondary.loading}
-                  disabled={secondary.disabled}
-                />
-              </View>
-            )}
-          </>
-        )}
       </KeyboardAwareScrollView>
     </View>
   );
@@ -158,23 +167,46 @@ function StepBar({ index, total }: { index: number; total: number }) {
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: c.surface },
-    content: { flexGrow: 1, paddingHorizontal: 15 },
+    content: { flexGrow: 1 },
 
-    topRow: {
+    column: {
+      flex: 1,
+      width: "100%",
+      alignSelf: "center",
+    },
+
+    titleRow: {
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-start",
       justifyContent: "space-between",
-      marginBottom: 12,
     },
     back: {
-      width: 40,
-      height: 40,
+      width: 20,
+      height: 20,
+      marginTop: 6,
+      marginLeft: -4,
       alignItems: "center",
       justifyContent: "center",
     },
-    stepText: { fontSize: 12, color: c.muted },
+    titleBlock: { flex: 1, alignItems: "center", paddingHorizontal: 8 },
+    title: {
+      fontSize: 16,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+      textAlign: "center",
+      paddingTop: 4,
+    },
+    subtitle: {
+      marginTop: 4,
+      fontSize: 13,
+      marginBottom: 14,
+      color: c.muted,
+      maxWidth: "85%",
+      textAlign: "center",
+    },
 
-    bar: { flexDirection: "row", gap: 6 },
+    bar: { flexDirection: "row", gap: 6, marginTop: 16, marginBottom: 10 },
     segment: {
       flex: 1,
       height: 4,
@@ -188,20 +220,7 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.primary,
     },
 
-    header: { marginBottom: 20 },
-    title: {
-      fontSize: 18,
-      lineHeight: 28,
-      fontWeight: "500",
-      letterSpacing: -0.3,
-      color: c.ink,
-    },
-    subtitle: {
-      marginTop: 6,
-      fontSize: 13,
-      lineHeight: 19,
-      color: c.muted,
-    },
+    body: { marginTop: 24 },
 
     spacer: { flex: 1, minHeight: 24 },
     gap: { marginTop: 12 },

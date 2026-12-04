@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { categoryLabel, WalletGlyph } from "../../../components/CategoryGlyph";
 import {
   CHART,
@@ -32,14 +33,7 @@ import { Screen } from "../../../components/SpaceUI";
 import { SectionHeader } from "../../../components/SectionHeader";
 import { InlineState } from "../../../components/InlineState";
 import { financeApi, Wallet, WALLET_TYPE_LABEL } from "../../../lib/finance";
-import {
-  formatMoney,
-  fullDay,
-  keyToDate,
-  monthLabel,
-  monthRange,
-  shortMonth,
-} from "../../../lib/format";
+import { formatMoney, keyToDate, monthRange } from "../../../lib/format";
 import { QuestWidget } from "../../../components/QuestWidget";
 import { useProgress, useQuests } from "../../../lib/progress";
 import { useSmoothLoading } from "../../../lib/useSmoothLoading";
@@ -61,6 +55,22 @@ const RECENT_LIMIT = 5;
 const R = 6;
 
 export default function DashboardScreen() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
+  const monthsLong = t("month.long", { returnObjects: true }) as string[];
+  const monthsShort = t("month.short", { returnObjects: true }) as string[];
+  // Pengganti monthLabel / shortMonth / fullDay dari lib/format supaya ikut bahasa
+  const monthLabel = (d: Date) =>
+    `${monthsLong[d.getMonth()]} ${d.getFullYear()}`;
+  const shortMonth = (d: Date) => monthsShort[d.getMonth()];
+  const fullDay = (d: Date) =>
+    d.toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+
   const styles = useThemedStyles(makeStyles);
   const { padH } = useLayout();
   const unread = useLoad(() =>
@@ -187,7 +197,7 @@ export default function DashboardScreen() {
   if (rest > 0)
     donutItems.push({
       key: "rest",
-      label: "Lainnya",
+      label: t("dashboard.others"),
       value: rest,
       color: CHART.palette[5],
     });
@@ -266,10 +276,10 @@ export default function DashboardScreen() {
         ) : spacesError && !active ? (
           <InlineState
             icon="cloud-offline-outline"
-            title="Gagal memuat space"
+            title={t("dashboard.spacesError")}
             body={spacesError}
             action={{
-              label: "Coba lagi",
+              label: t("common.retry"),
               onPress: reloadSpaces,
               variant: "ghost",
             }}
@@ -277,19 +287,23 @@ export default function DashboardScreen() {
         ) : !active ? (
           <InlineState
             icon="albums-outline"
-            title="Belum ada space"
-            body="Space adalah ruang keuangan Anda: sendiri, berdua, atau bersama keluarga."
+            title={t("dashboard.noSpace.title")}
+            body={t("dashboard.noSpace.body")}
             action={{
-              label: "Buat space",
+              label: t("dashboard.noSpace.action"),
               onPress: () => router.push("/spaces/new"),
             }}
           />
         ) : error && !data ? (
           <InlineState
             icon="cloud-offline-outline"
-            title="Gagal memuat dashboard"
+            title={t("dashboard.loadError")}
             body={error.message}
-            action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+            action={{
+              label: t("common.retry"),
+              onPress: retry,
+              variant: "ghost",
+            }}
           />
         ) : data ? (
           <FadeIn key={`${spaceId}-${offset}`} style={{ gap: 16 }}>
@@ -318,12 +332,12 @@ export default function DashboardScreen() {
               {data.wallets.length === 0 ? (
                 <InlineState
                   icon="wallet-outline"
-                  title="Belum ada dompet"
-                  body="Buat dompet dulu (misalnya Tunai atau rekening bank) supaya bisa mencatat transaksi."
+                  title={t("dashboard.noWallet.title")}
+                  body={t("dashboard.noWallet.body")}
                   action={
                     canAdd
                       ? {
-                          label: "Buat dompet",
+                          label: t("dashboard.noWallet.action"),
                           onPress: () => router.push("/wallets/new"),
                         }
                       : undefined
@@ -332,8 +346,8 @@ export default function DashboardScreen() {
               ) : (
                 <View style={styles.section}>
                   <SectionHeader
-                    title="Dompet"
-                    actionLabel="Kelola"
+                    title={t("dashboard.wallets")}
+                    actionLabel={t("dashboard.manage")}
                     onAction={() => router.navigate("/wallets")}
                   />
                   <ScrollView
@@ -377,21 +391,21 @@ export default function DashboardScreen() {
 
               <View style={styles.section}>
                 <SectionHeader
-                  title="Transaksi terakhir"
+                  title={t("dashboard.recent")}
                   actionLabel={
-                    data.recent.length > 0 ? "Lihat semua" : undefined
+                    data.recent.length > 0 ? t("dashboard.seeAll") : undefined
                   }
                   onAction={() => router.navigate("/transactions")}
                 />
                 {data.recent.length === 0 ? (
                   <InlineState
                     icon="receipt-outline"
-                    title="Belum ada transaksi"
-                    body="Ketuk tombol + untuk mencatat yang pertama."
+                    title={t("dashboard.noTx.title")}
+                    body={t("dashboard.noTx.body")}
                     action={
                       canAdd && data.wallets.length > 0
                         ? {
-                            label: "Catat transaksi",
+                            label: t("dashboard.noTx.action"),
                             onPress: () => router.push("/add"),
                           }
                         : undefined
@@ -444,6 +458,7 @@ function WalletCard({
   currency: string;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const negative = wallet.balance < 0;
@@ -460,7 +475,9 @@ function WalletCard({
           {wallet.name}
         </Text>
         <Text style={styles.walletType} numberOfLines={1}>
-          {WALLET_TYPE_LABEL[wallet.type]}
+          {t(`wallet.type.${wallet.type}`, {
+            defaultValue: WALLET_TYPE_LABEL[wallet.type],
+          })}
         </Text>
       </View>
       <Text
@@ -475,19 +492,20 @@ function WalletCard({
 }
 
 function AddWalletCard({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Tambah dompet"
+      accessibilityLabel={t("dashboard.addWallet")}
       style={({ pressed }) => [styles.addCard, pressed && { opacity: 0.7 }]}
     >
       <View style={styles.addIcon}>
         <Ionicons name="add" size={18} color={colors.primary} />
       </View>
-      <Text style={styles.addText}>Tambah dompet</Text>
+      <Text style={styles.addText}>{t("dashboard.addWallet")}</Text>
     </Pressable>
   );
 }

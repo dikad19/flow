@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { categoryLabel } from "../../../components/CategoryGlyph";
@@ -37,6 +38,7 @@ const TYPE_ICON: Record<string, IconName> = {
 };
 
 export default function TransactionDetailScreen() {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { transactionId } = useLocalSearchParams<{ transactionId: string }>();
@@ -61,7 +63,7 @@ export default function TransactionDetailScreen() {
   if (loading) {
     return (
       <Screen>
-        <ScreenHeader title="Detail transaksi" />
+        <ScreenHeader title={t("txDetail.title")} />
         <Loading />
       </Screen>
     );
@@ -69,12 +71,12 @@ export default function TransactionDetailScreen() {
   if (!tx || !spaceId) {
     return (
       <Screen>
-        <ScreenHeader title="Detail transaksi" />
+        <ScreenHeader title={t("txDetail.title")} />
         <ErrorState
           message={
             error?.status === 404
-              ? "Transaksi tidak ditemukan. Mungkin sudah dihapus atau milik space lain."
-              : (error?.message ?? "Gagal memuat transaksi.")
+              ? t("txDetail.notFound")
+              : (error?.message ?? t("transactions.loadError"))
           }
           onRetry={error?.status === 404 ? undefined : retry}
         />
@@ -98,9 +100,9 @@ export default function TransactionDetailScreen() {
 
   async function onDelete() {
     const ok = await confirmAction(
-      "Hapus transaksi?",
-      "Saldo dompet akan dihitung ulang tanpa transaksi ini.",
-      "Hapus",
+      t("txDetail.deleteTitle"),
+      t("txDetail.deleteBody"),
+      t("txDetail.deleteAction"),
     );
     if (!ok || !spaceId) return;
     setDeleting(true);
@@ -108,16 +110,21 @@ export default function TransactionDetailScreen() {
       await financeApi.deleteTransaction(spaceId, txId);
       router.back();
     } catch (e) {
-      showMessage("Gagal menghapus", formErrorMessage(e));
+      showMessage(t("txDetail.deleteFail"), formErrorMessage(e));
       setDeleting(false);
     }
   }
 
   const rows: [string, string][] = [];
-  if (tx.category) rows.push(["Kategori", categoryLabel(tx.category.name)]);
-  rows.push(["Tanggal", formatDateTime(tx.date)]);
-  if (tx.fee > 0) rows.push(["Biaya admin", formatMoney(tx.fee)]);
-  rows.push(["Dicatat oleh", tx.createdBy.name ?? `@${tx.createdBy.username}`]);
+  if (tx.category) {
+    rows.push([t("addTx.category"), categoryLabel(tx.category.name)]);
+  }
+  rows.push([t("addTx.date"), formatDateTime(tx.date)]);
+  if (tx.fee > 0) rows.push([t("txDetail.fee"), formatMoney(tx.fee)]);
+  rows.push([
+    t("txDetail.createdBy"),
+    tx.createdBy.name ?? `@${tx.createdBy.username}`,
+  ]);
 
   return (
     <Screen
@@ -125,7 +132,7 @@ export default function TransactionDetailScreen() {
       footer={
         canDelete ? (
           <DangerButton
-            title="Hapus transaksi"
+            title={t("txDetail.deleteButton")}
             onPress={onDelete}
             loading={deleting}
           />
@@ -145,8 +152,15 @@ export default function TransactionDetailScreen() {
             color={color}
           />
         </View>
-        <Text style={styles.typeLabel}>{TX_TYPE_LABEL[tx.type]}</Text>
-        <Text style={[styles.amount, { color }]} accessibilityLabel="Nominal">
+        <Text style={styles.typeLabel}>
+          {t(`addTx.types.${tx.type}`, {
+            defaultValue: TX_TYPE_LABEL[tx.type],
+          })}
+        </Text>
+        <Text
+          style={[styles.amount, { color }]}
+          accessibilityLabel={t("txDetail.amountA11y")}
+        >
           {sign}
           {formatMoney(tx.amount)}
         </Text>
@@ -182,17 +196,17 @@ export default function TransactionDetailScreen() {
         ))}
 
         <View style={styles.row}>
-          <Text style={styles.label}>Terlihat oleh</Text>
+          <Text style={styles.label}>{t("txDetail.visibleTo")}</Text>
           <View style={styles.visibility}>
             <Text style={styles.value}>
-              {isPrivate ? "Hanya Anda" : "Semua anggota"}
+              {isPrivate ? t("txDetail.onlyYou") : t("txDetail.allMembers")}
             </Text>
           </View>
         </View>
 
         {tx.note ? (
           <View style={styles.noteBlock}>
-            <Text style={styles.label}>Catatan</Text>
+            <Text style={styles.label}>{t("txDetail.note")}</Text>
             <Text style={styles.note}>{tx.note}</Text>
           </View>
         ) : null}

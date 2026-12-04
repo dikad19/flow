@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "../../../components/BottomSheet";
 import {
@@ -47,15 +48,16 @@ function CategoryField({
   category: Category | null;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>Kategori</Text>
+      <Text style={styles.fieldLabel}>{t("newBudget.category")}</Text>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel="Pilih kategori anggaran"
+        accessibilityLabel={t("newBudget.categoryA11y")}
         style={({ pressed }) => [styles.fieldBox, pressed && { opacity: 0.8 }]}
       >
         <Glyph
@@ -63,7 +65,7 @@ function CategoryField({
           size={26}
         />
         <Text style={styles.fieldValue} numberOfLines={1}>
-          {category ? categoryLabel(category.name) : "Semua pengeluaran"}
+          {category ? categoryLabel(category.name) : t("budgets.allExpenses")}
         </Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
@@ -119,10 +121,11 @@ function PeriodField({
   value: BudgetPeriod;
   onChange: (p: BudgetPeriod) => void;
 }) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>Periode</Text>
+      <Text style={styles.fieldLabel}>{t("newBudget.period")}</Text>
       <View style={styles.segments} accessibilityRole="radiogroup">
         {PERIODS.map((p) => {
           const selected = p === value;
@@ -141,7 +144,9 @@ function PeriodField({
               <Text
                 style={[styles.segmentText, selected && styles.segmentTextOn]}
               >
-                {BUDGET_PERIOD_LABEL[p]}
+                {t(`budgets.period.${p}`, {
+                  defaultValue: BUDGET_PERIOD_LABEL[p],
+                })}
               </Text>
             </Pressable>
           );
@@ -152,6 +157,7 @@ function PeriodField({
 }
 
 export default function NewBudgetScreen() {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
   const spaceId = active?.id ?? null;
@@ -177,8 +183,8 @@ export default function NewBudgetScreen() {
   if (!active || !hasRole(active.role, "ADMIN")) {
     return (
       <Screen>
-        <ScreenHeader title="Tambah anggaran" />
-        <ErrorState message="Hanya pemilik dan admin yang bisa membuat anggaran." />
+        <ScreenHeader title={t("newBudget.title")} />
+        <ErrorState message={t("newBudget.noPermission")} />
       </Screen>
     );
   }
@@ -189,10 +195,10 @@ export default function NewBudgetScreen() {
     const threshold = Number(digitsOnly(thresholdText)) || 0;
 
     setFormError(undefined);
-    if (amount <= 0) return setAmountError("Masukkan nominal anggaran");
+    if (amount <= 0) return setAmountError(t("newBudget.errAmount"));
     setAmountError(undefined);
     if (threshold < 1 || threshold > 100) {
-      return setThresholdError("Isi antara 1 sampai 100");
+      return setThresholdError(t("newBudget.errThreshold"));
     }
     setThresholdError(undefined);
 
@@ -219,14 +225,24 @@ export default function NewBudgetScreen() {
   return (
     <Screen
       footer={
-        <SaveButton title="Simpan" onPress={onSubmit} loading={submitting} />
+        <SaveButton
+          title={t("common.save")}
+          onPress={onSubmit}
+          loading={submitting}
+        />
       }
     >
-      <ScreenHeader title="Tambah anggaran" subtitle={`Di ${active.name}`} />
+      <ScreenHeader
+        title={t("newBudget.title")}
+        subtitle={t("newBudget.subtitle", {
+          name: active.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={formError} />
 
       <View style={styles.section}>
-        <SectionTitle>Detail</SectionTitle>
+        <SectionTitle>{t("newBudget.detail")}</SectionTitle>
         <View style={styles.card}>
           <CategoryField
             category={category}
@@ -235,7 +251,7 @@ export default function NewBudgetScreen() {
           <PeriodField value={period} onChange={setPeriod} />
 
           <InputField
-            label="Batas anggaran"
+            label={t("newBudget.amount")}
             prefix="Rp"
             placeholder="0"
             value={groupThousands(digitsOnly(amountText))}
@@ -250,7 +266,7 @@ export default function NewBudgetScreen() {
           />
 
           <InputField
-            label="Ingatkan saat terpakai (%)"
+            label={t("newBudget.threshold")}
             placeholder="80"
             value={thresholdText}
             onChangeText={(v) => {
@@ -268,12 +284,12 @@ export default function NewBudgetScreen() {
       <BottomSheet
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Kategori"
-        subtitle="Pilih kategori pengeluaran, atau semua"
+        title={t("newBudget.pickerTitle")}
+        subtitle={t("newBudget.pickerSubtitle")}
       >
         <View style={styles.list} accessibilityRole="radiogroup">
           <CategoryRow
-            label="Semua pengeluaran"
+            label={t("budgets.allExpenses")}
             icon="chart-donut"
             selected={category === null}
             onPress={() => {

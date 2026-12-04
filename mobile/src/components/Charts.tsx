@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { BarChart, LineChart, PieChart } from "react-native-gifted-charts";
+import { useTranslation } from "react-i18next";
 import { formatCompact, formatMoney } from "../lib/format";
 import {
   colors,
@@ -188,6 +189,7 @@ export function BarTrendChart({
   currency: string;
 }) {
   // Semua hook di atas, sebelum early return
+  const { t } = useTranslation();
   const c = useColors();
   const chart = useChart();
   const styles = useThemedStyles(createStyles);
@@ -200,12 +202,7 @@ export function BarTrendChart({
   const max = Math.max(0, ...points.flatMap((p) => [p.income, p.expense]));
 
   if (n === 0 || max === 0)
-    return (
-      <Empty
-        icon="bar-chart-outline"
-        text="Belum ada data untuk ditampilkan."
-      />
-    );
+    return <Empty icon="bar-chart-outline" text={t("charts.emptyData")} />;
 
   const plotW = Math.max(0, w - AXIS_W - 0);
   const gw = plotW / n;
@@ -248,14 +245,14 @@ export function BarTrendChart({
           <Stat
             icon="arrow-down"
             tint={chart.income}
-            label="Pemasukan"
+            label={t("charts.income")}
             value={formatMoney(current.income, currency)}
           />
           <View style={styles.statLine} />
           <Stat
             icon="arrow-up"
             tint={chart.expense}
-            label="Pengeluaran"
+            label={t("charts.expense")}
             value={formatMoney(current.expense, currency)}
           />
         </View>
@@ -306,6 +303,7 @@ export function AreaChart({
   /** Default: `primary` tema aktif */
   color?: string;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const [w, setW] = useState(0);
@@ -316,9 +314,7 @@ export function AreaChart({
   const max = Math.max(0, ...points.map((p) => p.value));
 
   if (n === 0 || max === 0)
-    return (
-      <Empty icon="pulse-outline" text="Belum ada pengeluaran bulan ini." />
-    );
+    return <Empty icon="pulse-outline" text={t("charts.emptyExpense")} />;
 
   const plotW = Math.max(0, w - AXIS_W - 8);
   const spacing = n > 1 ? plotW / (n - 1) : 0;
@@ -343,7 +339,7 @@ export function AreaChart({
           </Text>
           <Text style={styles.summaryTitle}>{caption}</Text>
         </View>
-        <Text style={styles.hint}>Geser grafik untuk detail</Text>
+        <Text style={styles.hint}>{t("charts.dragHint")}</Text>
       </View>
 
       <View
@@ -443,25 +439,26 @@ export type DonutItem = {
 export function DonutChart({
   items,
   currency,
-  centerLabel = "Total",
+  centerLabel,
 }: {
   items: DonutItem[];
   currency: string;
+  /** Default: `t("charts.total")` */
   centerLabel?: string;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const [sel, setSel] = useState<string | null>(null);
   const total = items.reduce((s, i) => s + i.value, 0);
   if (total <= 0)
-    return (
-      <Empty icon="pie-chart-outline" text="Belum ada pengeluaran bulan ini." />
-    );
+    return <Empty icon="pie-chart-outline" text={t("charts.emptyExpense")} />;
 
   const RADIUS = 78;
   const THICK = 18;
   const selected = items.find((i) => i.key === sel) ?? null;
   const toggle = (key: string) => setSel((cur) => (cur === key ? null : key));
+  const defaultCenter = centerLabel ?? t("charts.total");
 
   const data = items.map((item) => ({
     value: item.value,
@@ -489,7 +486,7 @@ export function DonutChart({
           centerLabelComponent={() => (
             <View style={styles.donutCenter}>
               <Text style={styles.donutLabel} numberOfLines={1}>
-                {selected ? selected.label : centerLabel}
+                {selected ? selected.label : defaultCenter}
               </Text>
               <Text
                 style={styles.donutValue}

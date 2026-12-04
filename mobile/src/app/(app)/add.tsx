@@ -14,15 +14,16 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { BottomSheet } from "../../components/BottomSheet";
 import {
   CategoryIconName,
   categoryLabel,
   Glyph,
 } from "../../components/CategoryGlyph";
+import { InlineState } from "../../components/InlineState";
 import {
   Card,
-  EmptyState,
   ErrorState,
   Loading,
   Screen,
@@ -74,22 +75,14 @@ type Errors = {
   form?: string;
 };
 
-const TYPE_TABS: { key: TxType; label: string; icon: IconName }[] = [
-  { key: "EXPENSE", label: TX_TYPE_LABEL.EXPENSE, icon: "arrow-up-outline" },
-  { key: "INCOME", label: TX_TYPE_LABEL.INCOME, icon: "arrow-down-outline" },
-  {
-    key: "TRANSFER",
-    label: TX_TYPE_LABEL.TRANSFER,
-    icon: "swap-horizontal-outline",
-  },
+// Label jenis diambil dari i18n: addTx.types.<key>
+const TYPE_TABS: { key: TxType; icon: IconName }[] = [
+  { key: "EXPENSE", icon: "arrow-up-outline" },
+  { key: "INCOME", icon: "arrow-down-outline" },
+  { key: "TRANSFER", icon: "swap-horizontal-outline" },
 ];
 
-const DAY_OPTIONS: { value: DayChoice; label: string }[] = [
-  { value: "0", label: "Hari ini" },
-  { value: "1", label: "Kemarin" },
-  { value: "2", label: "2 hari lalu" },
-  { value: "custom", label: "Tanggal lain" },
-];
+const DAY_KEYS: DayChoice[] = ["0", "1", "2", "custom"];
 
 /* ---------- Pemilih jenis transaksi ---------- */
 function TypeTabs({
@@ -99,20 +92,21 @@ function TypeTabs({
   value: TxType;
   onChange: (t: TxType) => void;
 }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
     <View
       style={styles.segment}
       accessibilityRole="radiogroup"
-      accessibilityLabel="Jenis transaksi"
+      accessibilityLabel={t("addTx.typeA11y")}
     >
-      {TYPE_TABS.map((t) => {
-        const selected = t.key === value;
+      {TYPE_TABS.map((tab) => {
+        const selected = tab.key === value;
         return (
           <Pressable
-            key={t.key}
-            onPress={() => onChange(t.key)}
+            key={tab.key}
+            onPress={() => onChange(tab.key)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             style={({ pressed }) => [
@@ -122,7 +116,7 @@ function TypeTabs({
             ]}
           >
             <Ionicons
-              name={t.icon}
+              name={tab.icon}
               size={16}
               color={selected ? "#FFFFFF" : colors.muted}
             />
@@ -130,7 +124,9 @@ function TypeTabs({
               style={[styles.segText, selected && styles.segTextActive]}
               numberOfLines={1}
             >
-              {t.label}
+              {t(`addTx.types.${tab.key}`, {
+                defaultValue: TX_TYPE_LABEL[tab.key],
+              })}
             </Text>
           </Pressable>
         );
@@ -223,6 +219,7 @@ function SelectField<T extends string>({
   error?: string;
   half?: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { height } = useWindowDimensions();
   const current = options.find((o) => o.value === value);
@@ -234,7 +231,11 @@ function SelectField<T extends string>({
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${current?.label ?? "belum dipilih"}. Ketuk untuk mengubah`}
+        accessibilityLabel={t("addTx.select.a11y", {
+          label,
+          value: current?.label ?? t("addTx.select.unselected"),
+          interpolation: { escapeValue: false },
+        })}
         style={({ pressed }) => [
           styles.fieldBox,
           !!error && { borderColor: colors.error },
@@ -242,7 +243,7 @@ function SelectField<T extends string>({
         ]}
       >
         <Text style={styles.selectValue} numberOfLines={1}>
-          {current?.label ?? "Pilih"}
+          {current?.label ?? t("addTx.select.choose")}
         </Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
@@ -311,6 +312,7 @@ function CategoryPicker({
   onChange: (id: string) => void;
   error?: string;
 }) {
+  const { t } = useTranslation();
   const [w, setW] = useState(0);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -321,7 +323,7 @@ function CategoryPicker({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   if (categories.length === 0) {
-    return <Text style={styles.hint}>Belum ada kategori untuk jenis ini.</Text>;
+    return <Text style={styles.hint}>{t("addTx.categories.empty")}</Text>;
   }
 
   const q = query.trim().toLowerCase();
@@ -354,20 +356,20 @@ function CategoryPicker({
             style={styles.fieldInput}
             value={query}
             onChangeText={setQuery}
-            placeholder="Cari kategori"
+            placeholder={t("addTx.categories.search")}
             placeholderTextColor={colors.muted}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             returnKeyType="search"
             autoCorrect={false}
-            accessibilityLabel="Cari kategori"
+            accessibilityLabel={t("addTx.categories.search")}
           />
           {query ? (
             <Pressable
               onPress={() => setQuery("")}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Hapus pencarian"
+              accessibilityLabel={t("addTx.categories.clearSearch")}
             >
               <Ionicons name="close-circle" size={18} color={colors.muted} />
             </Pressable>
@@ -379,7 +381,7 @@ function CategoryPicker({
         style={styles.catGrid}
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
         accessibilityRole="radiogroup"
-        accessibilityLabel="Kategori"
+        accessibilityLabel={t("addTx.category")}
       >
         {w > 0
           ? shown.map((c) => {
@@ -420,7 +422,7 @@ function CategoryPicker({
       </View>
 
       {searching && shown.length === 0 ? (
-        <Text style={styles.hint}>Tidak ada kategori yang cocok.</Text>
+        <Text style={styles.hint}>{t("addTx.categories.noMatch")}</Text>
       ) : null}
 
       {collapsible ? (
@@ -431,7 +433,9 @@ function CategoryPicker({
           style={styles.more}
         >
           <Text style={styles.moreText}>
-            {expanded ? "Ringkas" : `Lihat semua (${categories.length})`}
+            {expanded
+              ? t("addTx.categories.showLess")
+              : t("addTx.categories.showAll", { total: categories.length })}
           </Text>
         </Pressable>
       ) : null}
@@ -483,7 +487,6 @@ function SaveButton({
   onPress: () => void;
   loading?: boolean;
 }) {
-  const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
@@ -506,15 +509,17 @@ function SaveButton({
 
 /* ---------- Layar ---------- */
 function Shell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <Screen>
-      <ScreenHeader title="Catat transaksi" />
+      <ScreenHeader title={t("addTx.title")} />
       {children}
     </Screen>
   );
 }
 
 export default function AddScreen() {
+  const { t } = useTranslation();
   const { active, loading } = useSpaces();
 
   if (loading || !active) {
@@ -527,7 +532,7 @@ export default function AddScreen() {
   if (!hasRole(active.role, "MEMBER")) {
     return (
       <Shell>
-        <ErrorState message="Peran Anda di space ini hanya bisa melihat. Minta pemilik mengubah peran Anda untuk mencatat transaksi." />
+        <ErrorState message={t("addTx.viewerOnly")} />
       </Shell>
     );
   }
@@ -536,6 +541,7 @@ export default function AddScreen() {
 }
 
 function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
   const spaceId = spaceInfo.id;
   const isShared = spaceInfo.type !== "PERSONAL";
@@ -572,7 +578,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     return (
       <Shell>
         <ErrorState
-          message={refs.error?.message ?? "Gagal memuat data."}
+          message={refs.error?.message ?? t("common.loadError")}
           onRetry={refs.retry}
         />
       </Shell>
@@ -584,18 +590,20 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     (c) => c.type === type,
   );
 
+  // Dompet kosong: pakai InlineState (sama seperti layar lain) dengan satu
+  // tombol aksi utama, bukan tombol simpan selebar layar.
   if (wallets.length === 0) {
     return (
       <Shell>
-        <EmptyState
-          title="Buat dompet dulu"
-          body="Transaksi dicatat ke sebuah dompet, misalnya Tunai atau rekening bank."
-        >
-          <SaveButton
-            title="Buat dompet"
-            onPress={() => router.push("/wallets/new")}
-          />
-        </EmptyState>
+        <InlineState
+          icon="wallet-outline"
+          title={t("addTx.noWallet.title")}
+          body={t("addTx.noWallet.body")}
+          action={{
+            label: t("addTx.noWallet.action"),
+            onPress: () => router.push("/wallets/new"),
+          }}
+        />
       </Shell>
     );
   }
@@ -614,13 +622,12 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     const next: Errors = {};
 
     const amount = Number(digitsOnly(amountText));
-    if (!amount) next.amount = "Masukkan nominal lebih dari 0";
+    if (!amount) next.amount = t("addTx.errors.amount");
 
     if (type === "TRANSFER") {
-      if (!toWalletId)
-        next.toWallet = "Perlu minimal dua dompet untuk transfer";
+      if (!toWalletId) next.toWallet = t("addTx.errors.needTwoWallets");
     } else if (!categoryId) {
-      next.category = "Pilih kategori";
+      next.category = t("addTx.errors.category");
     }
 
     let date: Date | null = null;
@@ -628,9 +635,9 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     else if (day === "1" || day === "2") date = noonDaysAgo(Number(day));
     else {
       date = parseIsoDay(customDay);
-      if (!date) next.date = "Format tanggal: TTTT-BB-HH, contoh 2026-11-20";
+      if (!date) next.date = t("addTx.errors.dateFormat");
       else if (date.getTime() > Date.now())
-        next.date = "Tanggal tidak boleh di masa depan";
+        next.date = t("addTx.errors.dateFuture");
     }
 
     setErrors(next);
@@ -665,15 +672,19 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   }
 
   const walletOptions = wallets.map((w) => ({ value: w.id, label: w.name }));
+  const dayOptions = DAY_KEYS.map((k) => ({
+    value: k,
+    label: t(`addTx.days.${k}`),
+  }));
   const isTransfer = type === "TRANSFER";
 
   const dateSelect = (
     <SelectField<DayChoice>
       half={!isTransfer}
-      label="Tanggal"
-      sheetTitle="Pilih tanggal"
+      label={t("addTx.date")}
+      sheetTitle={t("addTx.dateSheet")}
       value={day}
-      options={DAY_OPTIONS}
+      options={dayOptions}
       onChange={(d) => {
         setDay(d);
         clear("date");
@@ -685,19 +696,25 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     <Screen
       footer={
         <SaveButton
-          title="Simpan transaksi"
+          title={t("addTx.save")}
           onPress={onSubmit}
           loading={submitting}
         />
       }
     >
-      <ScreenHeader title="Catat transaksi" subtitle={`Ke ${spaceInfo.name}`} />
+      <ScreenHeader
+        title={t("addTx.title")}
+        subtitle={t("addTx.subtitle", {
+          name: spaceInfo.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={errors.form} />
 
       <TypeTabs
         value={type}
-        onChange={(t) => {
-          setType(t);
+        onChange={(tx) => {
+          setType(tx);
           setCategoryId(null);
           setErrors({});
         }}
@@ -705,7 +722,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
       <InputField
         big
-        label="Nominal"
+        label={t("addTx.amount")}
         prefix="Rp"
         placeholder="0"
         value={groupThousands(digitsOnly(amountText))}
@@ -722,7 +739,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
       {!isTransfer ? (
         <View style={styles.section}>
-          <SectionTitle>Kategori</SectionTitle>
+          <SectionTitle>{t("addTx.category")}</SectionTitle>
           <CategoryPicker
             categories={categories}
             value={categoryId}
@@ -736,14 +753,14 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       ) : null}
 
       <View style={styles.section}>
-        <SectionTitle>Detail</SectionTitle>
+        <SectionTitle>{t("addTx.detail")}</SectionTitle>
         <Card style={{ gap: space.sm, borderRadius: R }}>
           {isTransfer ? (
             <>
               <View style={styles.pair}>
                 <SelectField
                   half
-                  label="Dari dompet"
+                  label={t("addTx.fromWallet")}
                   value={walletId}
                   options={walletOptions}
                   onChange={(id) => {
@@ -753,7 +770,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                 />
                 <SelectField
                   half
-                  label="Ke dompet"
+                  label={t("addTx.toWallet")}
                   value={toWalletId}
                   options={walletOptions.filter((o) => o.value !== walletId)}
                   onChange={(id) => {
@@ -764,7 +781,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                 />
               </View>
               <InputField
-                label="Biaya admin (opsional)"
+                label={t("addTx.fee")}
                 prefix="Rp"
                 placeholder="0"
                 value={groupThousands(digitsOnly(feeText))}
@@ -779,7 +796,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
             <View style={styles.pair}>
               <SelectField
                 half
-                label="Dompet"
+                label={t("addTx.wallet")}
                 value={walletId}
                 options={walletOptions}
                 onChange={(id) => {
@@ -793,8 +810,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
           {day === "custom" ? (
             <InputField
-              label="Tanggal (TTTT-BB-HH)"
-              placeholder="2026-11-20"
+              label={t("addTx.customDate")}
+              placeholder={t("addTx.customDatePlaceholder")}
               value={customDay}
               onChangeText={(v) => {
                 setCustomDay(v);
@@ -807,9 +824,11 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           ) : null}
 
           <InputField
-            label="Keterangan (opsional)"
+            label={t("addTx.note")}
             placeholder={
-              isTransfer ? "Contoh: Isi saldo e-wallet" : "Contoh: Makan siang"
+              isTransfer
+                ? t("addTx.notePlaceholderTransfer")
+                : t("addTx.notePlaceholderExpense")
             }
             value={title}
             onChangeText={setTitle}
@@ -821,8 +840,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
       {isShared ? (
         <ToggleRow
-          title="Hanya saya"
-          description="Transaksi ini tidak muncul di daftar anggota lain"
+          title={t("addTx.private.title")}
+          description={t("addTx.private.description")}
           value={visibility === "PRIVATE"}
           onValueChange={(on) => setVisibility(on ? "PRIVATE" : "SHARED")}
         />

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { InputField, SaveButton } from "../../../../components/FormKit";
 import {
@@ -20,6 +21,7 @@ import { formErrorMessage } from "../../../../lib/validation";
 const R = 6;
 
 export default function EditSpaceScreen() {
+  const { t } = useTranslation();
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { data, error, loading, retry } = useLoad(() => spacesApi.get(spaceId));
 
@@ -42,7 +44,7 @@ export default function EditSpaceScreen() {
   if (loading || (data && !loaded)) {
     return (
       <Screen>
-        <ScreenHeader title="Ubah info space" />
+        <ScreenHeader title={t("editSpace.title")} />
         <Loading />
       </Screen>
     );
@@ -50,9 +52,9 @@ export default function EditSpaceScreen() {
   if (!data) {
     return (
       <Screen>
-        <ScreenHeader title="Ubah info space" />
+        <ScreenHeader title={t("editSpace.title")} />
         <ErrorState
-          message={error?.message ?? "Gagal memuat space."}
+          message={error?.message ?? t("spaceDetail.loadFailed")}
           onRetry={retry}
         />
       </Screen>
@@ -61,8 +63,8 @@ export default function EditSpaceScreen() {
   if (!hasRole(data.myRole, "ADMIN")) {
     return (
       <Screen>
-        <ScreenHeader title="Ubah info space" />
-        <ErrorState message="Hanya pemilik dan admin yang bisa mengubah info space." />
+        <ScreenHeader title={t("editSpace.title")} />
+        <ErrorState message={t("editSpace.noPermission")} />
       </Screen>
     );
   }
@@ -70,7 +72,7 @@ export default function EditSpaceScreen() {
   async function onSubmit() {
     if (submitting) return;
     const trimmed = name.trim();
-    if (!trimmed) return setNameError("Masukkan nama space");
+    if (!trimmed) return setNameError(t("editSpace.errName"));
     setNameError(undefined);
     setFormError(undefined);
 
@@ -93,21 +95,27 @@ export default function EditSpaceScreen() {
     <Screen
       footer={
         <SaveButton
-          title="Simpan perubahan"
+          title={t("editSpace.save")}
           onPress={onSubmit}
           loading={submitting}
         />
       }
     >
-      <ScreenHeader title="Ubah info space" subtitle={`Di ${data.name}`} />
+      <ScreenHeader
+        title={t("editSpace.title")}
+        subtitle={t("editSpace.subtitle", {
+          name: data.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={formError} />
 
       <View style={{ gap: space.sm }}>
-        <SectionTitle>Info</SectionTitle>
+        <SectionTitle>{t("editSpace.info")}</SectionTitle>
         <Card style={{ gap: space.md, borderRadius: R }}>
           <InputField
-            label="Nama"
-            placeholder="Nama space"
+            label={t("editSpace.name.label")}
+            placeholder={t("editSpace.name.placeholder")}
             value={name}
             onChangeText={(v) => {
               setName(v);
@@ -118,8 +126,8 @@ export default function EditSpaceScreen() {
             returnKeyType="next"
           />
           <InputField
-            label="Deskripsi (opsional)"
-            placeholder="Untuk apa space ini dipakai"
+            label={t("editSpace.description.label")}
+            placeholder={t("editSpace.description.placeholder")}
             value={description}
             onChangeText={setDescription}
             maxLength={200}

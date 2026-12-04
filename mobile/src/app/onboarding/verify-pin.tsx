@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { PinKeypad, savePinLocally } from "../../components/AppLock";
@@ -10,6 +11,7 @@ import { formErrorMessage } from "../../lib/validation";
 // Login di HP baru / setelah logout: akun sudah punya PIN, tapi HP ini belum.
 // PIN dicek ke server, lalu disimpan lokal supaya kunci aplikasi aktif di HP ini.
 export default function VerifyPinScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [error, setError] = useState<string>();
   const busy = useRef(false);
@@ -31,25 +33,32 @@ export default function VerifyPinScreen() {
 
   return (
     <OnboardingLayout
-      title="Masukkan PIN Anda"
-      subtitle="Akun ini sudah punya PIN. Masukkan untuk mengaktifkan kunci di HP ini."
+      title={t("verifyPin.title")}
+      subtitle={t("verifyPin.subtitle")}
     >
       <View style={styles.center}>
-        <PinKeypad error={error} onComplete={onComplete} />
+        {/* "Lupa PIN?" lewat prop extra supaya muncul tepat di atas numpad */}
+        <PinKeypad
+          error={error}
+          onComplete={onComplete}
+          extra={
+            <Pressable
+              onPress={() => router.push("/onboarding/reset-pin")}
+              hitSlop={12}
+              accessibilityRole="button"
+              style={styles.forgot}
+            >
+              <Text style={styles.forgotText}>{t("lock.forgotTitle")}</Text>
+            </Pressable>
+          }
+        />
       </View>
-      <Pressable
-        onPress={() => router.push("/onboarding/reset-pin")}
-        hitSlop={12}
-        style={styles.forgot}
-      >
-        <Text style={styles.forgotText}>Lupa PIN?</Text>
-      </Pressable>
     </OnboardingLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  forgot: { alignSelf: "center", paddingVertical: 12 },
-  forgotText: { fontSize: 15, fontWeight: "600", color: authColors.primary },
+  center: { flex: 1, alignSelf: "stretch" },
+  forgot: { alignSelf: "center", paddingVertical: 12, marginBottom: 12 },
+  forgotText: { fontSize: 13, fontWeight: "700", color: authColors.primary },
 });

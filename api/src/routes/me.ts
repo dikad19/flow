@@ -2,11 +2,18 @@ import { Router, Response } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
-import { AVATAR_KEYS, AVATARS_BY_GENDER } from "../lib/avatars";
+import {
+  AVATAR_KEYS,
+  AVATARS_BY_GENDER,
+  SECRET_AVATAR_KEYS,
+  isSecretAvatar,
+  secretAvatarLevel,
+} from "../lib/avatars";
 import {
   getExpHistory,
   getProgressSummary,
   getQuestStatus,
+  normalizeLang,
 } from "../services/gamification.service";
 
 // Mount di app.ts:  app.use("/me", requireAuth, meRouter);
@@ -45,7 +52,7 @@ const newPin = z
 
 const profileSchema = z
   .object({
-    avatarKey: z.enum(AVATAR_KEYS).optional(),
+    avatarKey: z.enum([...AVATAR_KEYS, ...SECRET_AVATAR_KEYS]).optional(),
     gender: z.enum(["MALE", "FEMALE"]).optional(),
     name: z
       .string()
@@ -89,12 +96,28 @@ meRouter.patch("/profile", async (req, res) => {
         const finalGender = gender ?? current?.gender ?? null;
         let finalAvatar = avatarKey ?? current?.avatarKey ?? null;
 
+        // avatar secret: cek level, tidak terikat gender
+        const pickedSecret = !!avatarKey && isSecretAvatar(avatarKey);
+        if (pickedSecret) {
+          const progress = await tx.userProgress.findUnique({
+            where: { userId },
+            select: { level: true },
+          });
+          const need = secretAvatarLevel(avatarKey!)!;
+          if ((progress?.level ?? 1) < need)
+            throw new HttpError(403, `Avatar ini terbuka di level ${need}`);
+        }
+
         if (finalGender) {
           const allowed = AVATARS_BY_GENDER[finalGender] as readonly string[];
-          if (avatarKey && !allowed.includes(avatarKey))
+          if (avatarKey && !pickedSecret && !allowed.includes(avatarKey))
             throw new HttpError(400, "Avatar tidak sesuai jenis kelamin");
-          // hanya reset kalau sudah punya avatar yang tidak cocok dengan gender baru
-          if (finalAvatar && !allowed.includes(finalAvatar))
+          // avatar secret tidak ikut direset saat ganti gender
+          if (
+            finalAvatar &&
+            !isSecretAvatar(finalAvatar) &&
+            !allowed.includes(finalAvatar)
+          )
             finalAvatar = allowed[0] ?? null;
         }
 
@@ -361,15 +384,14 @@ meRouter.post("/password", async (req, res) => {
   res.json({ ok: true });
 });
 
-/* ------------------------------------------------------------------ */
-/* Level, EXP, badge (memanggil service yang sudah dibuat sebelumnya)   */
-/* ------------------------------------------------------------------ */
 meRouter.get("/progress", async (req, res) => {
-  res.json(await getProgressSummary(req.userId!));
+  const lang = normalizeLang(req.headers["accept-language"]);
+  res.json(await getProgressSummary(req.userId!, lang));
 });
 
 meRouter.get("/quests", async (req, res) => {
-  res.json(await getQuestStatus(req.userId!));
+  const lang = normalizeLang(req.headers["accept-language"]);
+  res.json(await getQuestStatus(req.userId!, new Date(), lang));
 });
 
 meRouter.get("/exp-history", async (req, res) => {

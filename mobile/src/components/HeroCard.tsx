@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { formatCompact, formatMoney } from "../lib/format";
 import type { BillItem } from "../lib/bills";
 import {
@@ -57,9 +58,11 @@ function BillsCard({
   currency: string;
   heading: string;
 }) {
+  const { t, i18n } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
 
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -79,12 +82,12 @@ function BillsCard({
         <View style={{ flex: 1 }}>
           <Text style={styles.billsTitle}>{heading}</Text>
           <Text style={styles.billsSub}>
-            {paidCount} dari {items.length} lunas
+            {t("hero.bills.paidOf", { paid: paidCount, total: items.length })}
           </Text>
         </View>
         <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
           <Text style={styles.billsSub}>
-            {unpaidTotal > 0 ? "Belum dibayar" : "Semua lunas"}
+            {unpaidTotal > 0 ? t("hero.bills.unpaid") : t("hero.bills.allPaid")}
           </Text>
           {unpaidTotal > 0 ? (
             <Text style={styles.billsUnpaid} numberOfLines={1}>
@@ -108,8 +111,12 @@ function BillsCard({
             ? "alert-circle-outline"
             : "circle-outline";
         const iconColor = it.paid ? c.positive : late ? c.error : c.muted;
-        const status = it.paid ? "Lunas" : late ? "Terlambat" : "Jatuh tempo";
-        const dateLabel = it.due.toLocaleDateString("id-ID", {
+        const status = it.paid
+          ? t("hero.bills.paid")
+          : late
+            ? t("hero.bills.late")
+            : t("hero.bills.due");
+        const dateLabel = it.due.toLocaleDateString(locale, {
           day: "numeric",
           month: "short",
         });
@@ -156,7 +163,9 @@ function BillsCard({
           style={({ pressed }) => [styles.moreRow, pressed && { opacity: 0.6 }]}
         >
           <Text style={styles.moreText}>
-            {expanded ? "Ringkas" : `Lihat ${hidden} lainnya`}
+            {expanded
+              ? t("hero.bills.collapse")
+              : t("hero.bills.more", { count: hidden })}
           </Text>
           <MaterialCommunityIcons
             name={expanded ? "chevron-up" : "chevron-down"}
@@ -180,7 +189,7 @@ export function HeroSummary({
   prevAvgDaily,
   daysLeft,
   isCurrentMonth = true,
-  periodLabel = "bulan ini",
+  periodLabel,
   bills = [],
 }: {
   currency: string;
@@ -193,14 +202,16 @@ export function HeroSummary({
   prevAvgDaily: number | null;
   daysLeft: number | null;
   isCurrentMonth?: boolean;
+  /** Label periode yang sudah diterjemahkan oleh pemanggil (mis. "Mei 2026"). */
   periodLabel?: string;
   /** Jatuh tempo tagihan di bulan yang sedang dilihat (lihat billsInMonth). */
   bills?: BillItem[];
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
 
-  const vs = isCurrentMonth ? "bln lalu" : "bln sebelumnya";
+  const vs = t(isCurrentMonth ? "hero.vsLastMonth" : "hero.vsPrevMonth");
   const CURRENCY_PREFIX: Record<string, string> = {
     IDR: "Rp",
     USD: "$",
@@ -208,13 +219,14 @@ export function HeroSummary({
   };
   const prefix = (cur: string) => CURRENCY_PREFIX[cur] ?? cur;
   const [head, tail] = splitTail(formatMoney(expense, currency));
-  const when = isCurrentMonth ? "bulan ini" : periodLabel;
+  const when =
+    isCurrentMonth || !periodLabel ? t("hero.thisMonth") : periodLabel;
   const monthNote =
     daysLeft === null
       ? null
       : daysLeft === 0
-        ? "Hari terakhir"
-        : `Sisa ${daysLeft} hari`;
+        ? t("hero.lastDay")
+        : t("hero.daysLeft", { days: daysLeft });
   const ratio = income > 0 ? expense / income : null;
   const over = ratio !== null && ratio > 1;
   let delta: { text: string; color: string } | null = null;
@@ -222,9 +234,12 @@ export function HeroSummary({
     const pct = Math.round(((avgDaily - prevAvgDaily) / prevAvgDaily) * 100);
     delta =
       pct === 0
-        ? { text: `Sama seperti ${vs}`, color: c.muted }
+        ? { text: t("hero.sameAs", { vs }), color: c.muted }
         : {
-            text: `${pct > 0 ? "+" : ""}${pct}% vs ${vs}`,
+            text: t("hero.deltaVs", {
+              pct: `${pct > 0 ? "+" : ""}${pct}`,
+              vs,
+            }),
             color: pct < 0 ? c.positive : c.warning,
           };
   }
@@ -234,7 +249,11 @@ export function HeroSummary({
       <View
         style={styles.summaryTop}
         accessible
-        accessibilityLabel={`Pengeluaran ${when} ${formatMoney(expense, currency)}. Total saldo ${formatMoney(totalBalance, currency)}.`}
+        accessibilityLabel={t("hero.a11ySummary", {
+          when,
+          expense: formatMoney(expense, currency),
+          balance: formatMoney(totalBalance, currency),
+        })}
       >
         <View style={styles.labelRow}>
           <View style={styles.labelIcon}>
@@ -244,7 +263,7 @@ export function HeroSummary({
               color={c.primary}
             />
           </View>
-          <Text style={styles.label}>Pengeluaran {when}</Text>
+          <Text style={styles.label}>{t("hero.expenseLabel", { when })}</Text>
         </View>
 
         <Text style={styles.amount} adjustsFontSizeToFit numberOfLines={1}>
@@ -252,7 +271,7 @@ export function HeroSummary({
           {tail ? <Text style={styles.amountTail}>{tail}</Text> : null}
         </Text>
         <View style={styles.balanceChip}>
-          <Text style={styles.balanceLabel}>Total saldo</Text>
+          <Text style={styles.balanceLabel}>{t("hero.totalBalance")}</Text>
           <Text style={styles.balanceValue} numberOfLines={1}>
             {formatMoney(totalBalance, currency)}
           </Text>
@@ -272,7 +291,7 @@ export function HeroSummary({
             </View>
             <View style={styles.ratioLabels}>
               <Text style={[styles.ratioPct, over && { color: c.warning }]}>
-                {Math.round(ratio * 100)}% dari pemasukan
+                {t("hero.ofIncome", { pct: Math.round(ratio * 100) })}
               </Text>
               <Text style={styles.ratioIncome} numberOfLines={1}>
                 {formatMoney(income, currency)}
@@ -285,7 +304,7 @@ export function HeroSummary({
       <View style={styles.card}>
         <View style={styles.stats}>
           <Stat
-            label="Rata-rata harian"
+            label={t("hero.avgDaily")}
             value={`${prefix(currency)} ${formatCompact(avgDaily)}`}
           >
             {delta ? (
@@ -295,14 +314,14 @@ export function HeroSummary({
             ) : null}
           </Stat>
           <View style={styles.divider} />
-          <Stat label="Transaksi" value={String(count)}>
+          <Stat label={t("hero.transactions")} value={String(count)}>
             {monthNote ? (
               <Text style={styles.statNote}>{monthNote}</Text>
             ) : null}
           </Stat>
           <View style={styles.divider} />
           <Stat
-            label="Terbesar"
+            label={t("hero.largest")}
             value={
               largestExpense
                 ? `${prefix(currency)} ${formatCompact(largestExpense.amount)}`
@@ -310,7 +329,7 @@ export function HeroSummary({
             }
           >
             <Text style={styles.statNote} numberOfLines={1}>
-              {largestExpense?.title ?? "belum ada"}
+              {largestExpense?.title ?? t("hero.none")}
             </Text>
           </Stat>
         </View>
@@ -320,7 +339,7 @@ export function HeroSummary({
         <BillsCard
           items={bills}
           currency={currency}
-          heading={`Tagihan ${when}`}
+          heading={t("hero.bills.heading", { when })}
         />
       ) : null}
     </View>
@@ -328,13 +347,14 @@ export function HeroSummary({
 }
 
 export function HeroSummarySkeleton() {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
 
   return (
     <View
       style={styles.summary}
       accessible
-      accessibilityLabel="Memuat ringkasan"
+      accessibilityLabel={t("hero.loading")}
     >
       <View style={styles.summaryTop}>
         <Skeleton width={110} height={12} />

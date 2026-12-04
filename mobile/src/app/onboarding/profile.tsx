@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { AuthField } from "../../components/AuthField";
 import { GenderPicker } from "../../components/GenderPicker";
@@ -7,7 +9,6 @@ import { type Gender } from "../../lib/avatars";
 import { useAuth } from "../../lib/auth";
 import { api, ApiError } from "../../lib/api";
 import { formErrorMessage } from "../../lib/validation";
-import { Alert } from "react-native";
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 const sanitize = (v: string) =>
@@ -15,15 +16,11 @@ const sanitize = (v: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9_]/g, "")
     .slice(0, 20);
-const { user, refreshUser, logout } = useAuth();
-function onBack() {
-  Alert.alert("Keluar?", "Anda akan keluar dari akun ini.", [
-    { text: "Batal", style: "cancel" },
-    { text: "Keluar", style: "destructive", onPress: () => logout() },
-  ]);
-}
+
+// Onboarding langkah 1: gender + username
 export default function ProfileScreen() {
-  const { user, refreshUser } = useAuth();
+  const { t } = useTranslation();
+  const { user, refreshUser, logout } = useAuth();
   const router = useRouter();
 
   const [gender, setGender] = useState<Gender | null>(user?.gender ?? null);
@@ -32,14 +29,29 @@ export default function ProfileScreen() {
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
 
+  function onBack() {
+    Alert.alert(
+      t("onboardingProfile.logoutTitle"),
+      t("onboardingProfile.logoutBody"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("account.logout"),
+          style: "destructive",
+          onPress: () => logout(),
+        },
+      ],
+    );
+  }
+
   async function onNext() {
     if (saving) return;
     if (!gender) {
-      setError("Pilih jenis kelamin");
+      setError(t("onboardingProfile.errGender"));
       return;
     }
     if (!USERNAME_RE.test(username)) {
-      setUsernameError("Username 3-20 karakter: huruf kecil, angka, atau _");
+      setUsernameError(t("editProfile.errUsername"));
       return;
     }
     setSaving(true);
@@ -56,7 +68,7 @@ export default function ProfileScreen() {
       router.replace("/onboarding/avatar");
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setUsernameError("Username sudah dipakai, coba yang lain");
+        setUsernameError(t("editProfile.errUsernameTaken"));
       } else {
         setError(formErrorMessage(e));
       }
@@ -69,10 +81,14 @@ export default function ProfileScreen() {
     <OnboardingLayout
       current="profile"
       onBack={onBack}
-      title="Data diri"
-      subtitle="Pilih jenis kelamin dan username. Username dipakai untuk mengundang Anda ke ruang bersama."
+      title={t("onboardingProfile.title")}
+      subtitle={t("onboardingProfile.subtitle")}
       error={error}
-      footer={{ label: "Lanjut", onPress: onNext, loading: saving }}
+      footer={{
+        label: t("onboardingProfile.next"),
+        onPress: onNext,
+        loading: saving,
+      }}
     >
       <GenderPicker
         value={gender}
@@ -83,7 +99,7 @@ export default function ProfileScreen() {
       />
 
       <AuthField
-        label="Username"
+        label={t("editProfile.username.label")}
         value={username}
         onChangeText={(v) => {
           setUsername(sanitize(v));
@@ -91,7 +107,7 @@ export default function ProfileScreen() {
           setError(undefined);
         }}
         error={usernameError}
-        hint="3-20 karakter: huruf kecil, angka, atau _"
+        hint={t("editProfile.username.hint")}
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={20}

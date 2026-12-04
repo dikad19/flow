@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { monthLabel } from "../lib/format";
+import { useTranslation } from "react-i18next";
 import {
   radius,
   space,
@@ -12,20 +12,6 @@ import {
 } from "../lib/theme";
 import { BottomSheet } from "./BottomSheet";
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
 const MIN_YEAR_SPAN = 10; // batas mundur (tahun)
 
 export function MonthPicker({
@@ -39,9 +25,14 @@ export function MonthPicker({
   offset: number;
   onChange: (offset: number) => void;
 }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
+
+  const monthsShort = t("month.short", { returnObjects: true }) as string[];
+  const monthsLong = t("month.long", { returnObjects: true }) as string[];
+  const selectedLabel = `${monthsLong[from.getMonth()]} ${from.getFullYear()}`;
 
   const now = new Date();
   const nowIdx = now.getFullYear() * 12 + now.getMonth();
@@ -72,7 +63,7 @@ export function MonthPicker({
           onPress={() => onChange(offset - 1)}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Bulan sebelumnya"
+          accessibilityLabel={t("monthPicker.prevMonth")}
           style={styles.arrow}
         >
           <Ionicons name="chevron-back" size={16} color={colors.onPrimary} />
@@ -81,10 +72,12 @@ export function MonthPicker({
         <Pressable
           onPress={() => setOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel={`Bulan dipilih ${monthLabel(from)}. Ketuk untuk ganti.`}
+          accessibilityLabel={t("monthPicker.selectedA11y", {
+            month: selectedLabel,
+          })}
           style={styles.pill}
         >
-          <Text style={styles.pillText}>{monthLabel(from)}</Text>
+          <Text style={styles.pillText}>{selectedLabel}</Text>
           <Ionicons
             name="chevron-down"
             size={14}
@@ -97,7 +90,7 @@ export function MonthPicker({
           disabled={!canNext}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Bulan berikutnya"
+          accessibilityLabel={t("monthPicker.nextMonth")}
           style={[styles.arrow, !canNext && { opacity: 0.3 }]}
         >
           <Ionicons name="chevron-forward" size={16} color={colors.onPrimary} />
@@ -107,8 +100,8 @@ export function MonthPicker({
       <BottomSheet
         visible={open}
         onClose={() => setOpen(false)}
-        title="Pilih Bulan"
-        subtitle="Lihat ringkasan untuk bulan lain"
+        title={t("monthPicker.title")}
+        subtitle={t("monthPicker.subtitle")}
       >
         <View style={styles.yearRow}>
           <Pressable
@@ -116,7 +109,7 @@ export function MonthPicker({
             disabled={!canYearPrev}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Tahun sebelumnya"
+            accessibilityLabel={t("monthPicker.prevYear")}
             style={[styles.yearBtn, !canYearPrev && { opacity: 0.3 }]}
           >
             <Ionicons name="chevron-back" size={16} color={colors.primary} />
@@ -127,7 +120,7 @@ export function MonthPicker({
             disabled={!canYearNext}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Tahun berikutnya"
+            accessibilityLabel={t("monthPicker.nextYear")}
             style={[styles.yearBtn, !canYearNext && { opacity: 0.3 }]}
           >
             <Ionicons name="chevron-forward" size={16} color={colors.primary} />
@@ -135,14 +128,14 @@ export function MonthPicker({
         </View>
 
         <View style={styles.grid}>
-          {MONTHS.map((label, m) => {
+          {monthsShort.map((label, m) => {
             const idx = year * 12 + m;
             const future = idx > nowIdx;
             const selected = idx === selIdx;
             const current = idx === nowIdx;
             return (
               <Pressable
-                key={label}
+                key={m}
                 onPress={() => pick(m)}
                 disabled={future}
                 accessibilityRole="radio"
@@ -176,7 +169,7 @@ export function MonthPicker({
           accessibilityRole="button"
           style={[styles.todayBtn, offset === 0 && { opacity: 0.4 }]}
         >
-          <Text style={styles.todayText}>Kembali ke bulan ini</Text>
+          <Text style={styles.todayText}>{t("monthPicker.backToCurrent")}</Text>
         </Pressable>
       </BottomSheet>
     </>
@@ -247,8 +240,9 @@ const createStyles = (c: Colors) =>
     todayBtn: {
       flexDirection: "row",
       gap: 8,
-      minHeight: 48,
-      borderRadius: radius.button,
+      minHeight: 40,
+      borderRadius: 6,
+      marginTop: 10,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: c.paper,

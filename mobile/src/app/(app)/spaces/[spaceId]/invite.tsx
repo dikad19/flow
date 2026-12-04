@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { Button } from "../../../../components/Button";
 import { InlineState } from "../../../../components/InlineState";
 import {
@@ -52,11 +53,12 @@ function RolePicker({
   options: AssignableRole[];
   onChange: (r: AssignableRole) => void;
 }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.roleWrap}>
-      <Text style={styles.fieldLabel}>Peran</Text>
+      <Text style={styles.fieldLabel}>{t("invite.role")}</Text>
       <View style={styles.roleList} accessibilityRole="radiogroup">
         {options.map((r) => {
           const selected = r === value;
@@ -79,9 +81,11 @@ function RolePicker({
                     selected && { color: colors.primary },
                   ]}
                 >
-                  {ROLE_LABEL[r]}
+                  {t(`spaces.roles.${r}`, { defaultValue: ROLE_LABEL[r] })}
                 </Text>
-                <Text style={styles.roleHint}>{ROLE_HINT[r]}</Text>
+                <Text style={styles.roleHint}>
+                  {t(`spaces.roleHints.${r}`, { defaultValue: ROLE_HINT[r] })}
+                </Text>
               </View>
               <Ionicons
                 name={selected ? "checkmark-circle" : "ellipse-outline"}
@@ -97,6 +101,7 @@ function RolePicker({
 }
 
 export default function InviteScreen() {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
@@ -119,7 +124,7 @@ export default function InviteScreen() {
   if (detail.loading) {
     return (
       <Screen padH={15}>
-        <ScreenHeader title="Undang anggota" />
+        <ScreenHeader title={t("invite.title")} />
         <Loading />
       </Screen>
     );
@@ -127,9 +132,9 @@ export default function InviteScreen() {
   if (!detail.data) {
     return (
       <Screen padH={15}>
-        <ScreenHeader title="Undang anggota" />
+        <ScreenHeader title={t("invite.title")} />
         <ErrorState
-          message={detail.error?.message ?? "Gagal memuat space."}
+          message={detail.error?.message ?? t("spaceDetail.loadFailed")}
           onRetry={detail.retry}
         />
       </Screen>
@@ -140,16 +145,16 @@ export default function InviteScreen() {
   if (s.type === "PERSONAL") {
     return (
       <Screen padH={15}>
-        <ScreenHeader title="Undang anggota" />
-        <ErrorState message="Space pribadi tidak bisa memiliki anggota lain." />
+        <ScreenHeader title={t("invite.title")} />
+        <ErrorState message={t("invite.personalBlocked")} />
       </Screen>
     );
   }
   if (!hasRole(s.myRole, "ADMIN")) {
     return (
       <Screen padH={15}>
-        <ScreenHeader title="Undang anggota" />
-        <ErrorState message="Hanya pemilik dan admin yang bisa mengundang anggota." />
+        <ScreenHeader title={t("invite.title")} />
+        <ErrorState message={t("invite.adminOnly")} />
       </Screen>
     );
   }
@@ -164,9 +169,7 @@ export default function InviteScreen() {
 
     const clean = username.trim().replace(/^@/, "").toLowerCase();
     if (!USERNAME_RE.test(clean)) {
-      return setUsernameError(
-        "Username 3–20 karakter: huruf kecil, angka, atau garis bawah",
-      );
+      return setUsernameError(t("invite.usernameError"));
     }
     setUsernameError(undefined);
 
@@ -177,7 +180,7 @@ export default function InviteScreen() {
         role,
         ...(message.trim() ? { message: message.trim() } : {}),
       });
-      setSuccess(`Undangan untuk @${clean} sudah dikirim. Berlaku 7 hari.`);
+      setSuccess(t("invite.success", { username: clean }));
       setUsername("");
       setMessage("");
       pending.reload();
@@ -190,16 +193,16 @@ export default function InviteScreen() {
 
   async function onCancel(id: string, who: string) {
     const ok = await confirmAction(
-      "Batalkan undangan?",
-      `Undangan untuk @${who} akan dibatalkan.`,
-      "Batalkan",
+      t("invite.cancelConfirmTitle"),
+      t("invite.cancelConfirmBody", { username: who }),
+      t("invite.cancelConfirmAction"),
     );
     if (!ok) return;
     setCancelling(id);
     try {
       await invitationsApi.cancel(spaceId, id);
     } catch (e) {
-      showMessage("Gagal membatalkan", formErrorMessage(e));
+      showMessage(t("invite.cancelFailTitle"), formErrorMessage(e));
     } finally {
       setCancelling(null);
       pending.reload();
@@ -213,13 +216,19 @@ export default function InviteScreen() {
       onRefresh={pending.refresh}
       footer={
         <Button
-          title="Kirim undangan"
+          title={t("invite.send")}
           onPress={onSubmit}
           loading={submitting}
         />
       }
     >
-      <ScreenHeader title="Undang anggota" subtitle={`Ke ${s.name}`} />
+      <ScreenHeader
+        title={t("invite.title")}
+        subtitle={t("invite.subtitle", {
+          name: s.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
 
       {success ? (
         <View style={styles.success} accessibilityLiveRegion="polite">
@@ -230,8 +239,8 @@ export default function InviteScreen() {
       <FormError message={formError} />
 
       <TextField
-        label="Username"
-        placeholder="username"
+        label={t("invite.username")}
+        placeholder={t("invite.usernamePlaceholder")}
         value={username}
         onChangeText={(v) => {
           setUsername(v);
@@ -248,22 +257,22 @@ export default function InviteScreen() {
       <RolePicker value={role} options={roleOptions} onChange={setRole} />
 
       <TextField
-        label="Pesan (opsional)"
-        placeholder="Tulis pesan singkat untuk penerima"
+        label={t("invite.messageLabel")}
+        placeholder={t("invite.messagePlaceholder")}
         value={message}
         onChangeText={setMessage}
         maxLength={200}
       />
 
       <View style={styles.section}>
-        <SectionTitle>Menunggu jawaban</SectionTitle>
+        <SectionTitle>{t("invite.pendingTitle")}</SectionTitle>
         {pending.loading ? (
           <Loading />
         ) : !pending.data || pending.data.length === 0 ? (
           <InlineState
             icon="mail-outline"
-            title="Belum ada undangan"
-            body="Undangan yang belum dijawab akan muncul di sini."
+            title={t("invite.emptyTitle")}
+            body={t("invite.emptyBody")}
           />
         ) : (
           <View style={styles.list}>
@@ -281,8 +290,11 @@ export default function InviteScreen() {
                     {i.inviteeName ?? `@${i.inviteeUsername}`}
                   </Text>
                   <Text style={styles.meta} numberOfLines={1}>
-                    @{i.inviteeUsername} · {ROLE_LABEL[i.role]} · sisa{" "}
-                    {daysLeft(i.expiresAt)} hari
+                    @{i.inviteeUsername} ·{" "}
+                    {t(`spaces.roles.${i.role}`, {
+                      defaultValue: ROLE_LABEL[i.role],
+                    })}{" "}
+                    · {t("invite.daysLeft", { count: daysLeft(i.expiresAt) })}
                   </Text>
                   {i.message ? (
                     <Text style={styles.meta} numberOfLines={2}>
@@ -295,7 +307,9 @@ export default function InviteScreen() {
                   disabled={cancelling === i.id}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={`Batalkan undangan @${i.inviteeUsername}`}
+                  accessibilityLabel={t("invite.cancelA11y", {
+                    username: i.inviteeUsername,
+                  })}
                   style={({ pressed }) => [
                     styles.cancelBtn,
                     pressed && { opacity: 0.6 },
@@ -304,7 +318,9 @@ export default function InviteScreen() {
                   {cancelling === i.id ? (
                     <ActivityIndicator size="small" color={colors.error} />
                   ) : (
-                    <Text style={styles.cancelText}>Batalkan</Text>
+                    <Text style={styles.cancelText}>
+                      {t("invite.cancelButton")}
+                    </Text>
                   )}
                 </Pressable>
               </View>

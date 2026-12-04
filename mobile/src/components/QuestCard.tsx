@@ -1,4 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { Quest, QuestState } from "../lib/progress";
 import {
   useColors,
@@ -6,7 +9,6 @@ import {
   withAlpha,
   type Colors,
 } from "../lib/theme";
-import { useMemo } from "react";
 
 export function useStateStyles() {
   const colors = useColors();
@@ -17,47 +19,44 @@ const R = 6;
 export const formatRp = (n: number) =>
   "Rp" + Math.round(n).toLocaleString("id-ID");
 
-export const TYPE_LABEL = {
-  DAILY: "Harian",
-  WEEKLY: "Mingguan",
-  MONTHLY: "Bulanan",
-} as const;
-
-const SETTLE_NOTE = {
-  DAILY: "Status sementara. EXP dihitung setelah tengah malam.",
-  WEEKLY: "Status sementara. EXP dihitung saat minggu berakhir (Senin 00:00).",
-  MONTHLY: "Status sementara. EXP dihitung saat pergantian bulan.",
-} as const;
-
-function message(q: Quest): string {
+function message(q: Quest, t: TFunction): string {
   if (q.kind === "LOG") {
     if (q.state === "DONE")
       return q.type === "WEEKLY"
-        ? "Target minggu ini sudah tercapai. EXP masuk saat minggu berakhir."
-        : "Mantap, target hari ini tercapai. EXP masuk setelah tengah malam.";
-    if (q.state === "MISSED")
-      return "Hari tercatat minggu ini tidak akan cukup lagi. Coba lagi minggu depan.";
+        ? t("quest.msg.weeklyDone")
+        : t("quest.msg.dailyDone");
+    if (q.state === "MISSED") return t("quest.msg.missed");
     return q.type === "WEEKLY"
-      ? `Tercatat ${q.progress} dari ${q.goal} hari. Sisa ${q.daysLeft} hari minggu ini.`
-      : `Tinggal ${q.goal - q.progress} transaksi lagi.`;
+      ? t("quest.msg.weeklyProgress", {
+          progress: q.progress,
+          goal: q.goal,
+          left: q.daysLeft,
+        })
+      : t("quest.msg.logLeft", { count: q.goal - q.progress });
   }
 
   const daily = q.type === "DAILY";
-  const base = daily ? "kemarin" : "bulan lalu";
+  const base = t(daily ? "quest.base.yesterday" : "quest.base.lastMonth");
 
   switch (q.state) {
     case "NO_BASELINE":
       return daily
-        ? "Kemarin belum ada catatan, jadi belum ada pembanding. Catat transaksi harianmu mulai sekarang."
-        : `Catatan bulan lalu kurang dari ${q.requiredDays} hari, jadi belum ada pembanding bulan ini.`;
+        ? t("quest.msg.noBaselineDaily")
+        : t("quest.msg.noBaselineMonthly", { days: q.requiredDays });
     case "NEEDS_LOG":
       return daily
-        ? `Catat transaksi hari ini supaya quest terhitung. Usahakan pengeluaran di bawah ${formatRp(q.target ?? 0)}.`
-        : `Hari tercatat bulan ini tidak akan mencapai ${q.requiredDays} hari, jadi EXP bulan ini tidak bisa didapat. Bulan depan coba lagi.`;
+        ? t("quest.msg.needsLogDaily", { target: formatRp(q.target ?? 0) })
+        : t("quest.msg.needsLogMonthly", { days: q.requiredDays });
     case "ON_TRACK":
-      return `Bagus! Masih di bawah ${base}. Sisa ruang ${formatRp((q.target ?? 0) - q.spent)}.`;
+      return t("quest.msg.onTrack", {
+        base,
+        room: formatRp((q.target ?? 0) - q.spent),
+      });
     default:
-      return `Pengeluaran sudah menyamai atau melebihi ${base}. ${daily ? "Besok coba lagi." : "Tahan sisa bulan ini supaya tidak bertambah."}`;
+      return t("quest.msg.over", {
+        base,
+        hint: t(daily ? "quest.msg.overDaily" : "quest.msg.overMonthly"),
+      });
   }
 }
 
@@ -66,7 +65,6 @@ export type StateStyle = {
   bg: string;
   border: string;
   bar: string;
-  label: string;
 };
 
 /** Gaya per status quest, dihitung dari palet aktif supaya ikut tema. */
@@ -97,17 +95,18 @@ export function stateStyleFor(c: Colors): Record<QuestState, StateStyle> {
   };
 
   return {
-    DONE: { ...SOLID, label: "Tercapai" },
-    ON_TRACK: { ...OUTLINE, label: "Sedang hemat" },
-    IN_PROGRESS: { ...OUTLINE, label: "Berjalan" },
-    OVER: { ...DANGER, label: "Melebihi" },
-    NEEDS_LOG: { ...MUTED, label: "Perlu dicatat" },
-    NO_BASELINE: { ...MUTED, label: "Belum ada pembanding" },
-    MISSED: { ...MUTED, label: "Terlewat" },
+    DONE: SOLID,
+    ON_TRACK: OUTLINE,
+    IN_PROGRESS: OUTLINE,
+    OVER: DANGER,
+    NEEDS_LOG: MUTED,
+    NO_BASELINE: MUTED,
+    MISSED: MUTED,
   };
 }
 
 export function QuestCard({ quest }: { quest: Quest }) {
+  const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const st = stateStyleFor(colors)[quest.state];
@@ -127,7 +126,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.title}>{quest.title}</Text>
           <Text style={styles.sub}>
-            {TYPE_LABEL[quest.type]} · {quest.subtitle}
+            {t(`quest.type.${quest.type}`)} · {quest.subtitle}
           </Text>
         </View>
         <View style={styles.expChip}>
@@ -144,14 +143,16 @@ export function QuestCard({ quest }: { quest: Quest }) {
                   {quest.progress}/{quest.goal}
                 </Text>
                 <Text style={styles.barSoft}>
-                  {quest.type === "WEEKLY" ? "hari" : "transaksi"}
+                  {quest.type === "WEEKLY"
+                    ? t("quest.unit.days")
+                    : t("quest.unit.tx")}
                 </Text>
               </>
             ) : (
               <>
                 <Text style={styles.barStrong}>{formatRp(quest.spent)}</Text>
                 <Text style={styles.barSoft}>
-                  batas {formatRp(quest.target!)}
+                  {t("quest.limit", { amount: formatRp(quest.target!) })}
                 </Text>
               </>
             )}
@@ -173,19 +174,24 @@ export function QuestCard({ quest }: { quest: Quest }) {
           { backgroundColor: st.bg, borderColor: st.border },
         ]}
       >
-        <Text style={[styles.badgeText, { color: st.color }]}>{st.label}</Text>
+        <Text style={[styles.badgeText, { color: st.color }]}>
+          {t(`quest.state.${quest.state}`)}
+        </Text>
       </View>
 
-      <Text style={styles.message}>{message(quest)}</Text>
+      <Text style={styles.message}>{message(quest, t)}</Text>
 
       {quest.type === "MONTHLY" && quest.loggedDays !== undefined && (
         <Text style={styles.sub}>
-          Hari tercatat: {quest.loggedDays}/{quest.requiredDays} · sisa{" "}
-          {quest.daysLeft} hari
+          {t("quest.loggedDays", {
+            logged: quest.loggedDays,
+            required: quest.requiredDays,
+            left: quest.daysLeft,
+          })}
         </Text>
       )}
 
-      <Text style={styles.note}>{SETTLE_NOTE[quest.type]}</Text>
+      <Text style={styles.note}>{t(`quest.settle.${quest.type}`)}</Text>
     </View>
   );
 }
@@ -201,7 +207,7 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.surface,
     },
     head: { flexDirection: "row", alignItems: "center", gap: 12 },
-    title: { fontSize: 15, fontWeight: "600", color: c.ink },
+    title: { fontSize: 14, fontWeight: "600", color: c.ink },
     sub: { fontSize: 12, color: c.muted },
     expChip: {
       paddingHorizontal: 8,

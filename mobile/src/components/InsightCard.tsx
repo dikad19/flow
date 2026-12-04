@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import {
   AreaChart,
@@ -18,30 +19,11 @@ const TAB_H = 32;
 
 type Tab = "cashflow" | "daily" | "category";
 
-const TABS: {
-  key: Tab;
-  label: string;
-  subtitle: string;
-  icon: keyof typeof Ionicons.glyphMap;
-}[] = [
-  {
-    key: "cashflow",
-    label: "Arus kas",
-    subtitle: "Pemasukan dan pengeluaran 6 bulan terakhir",
-    icon: "stats-chart-outline",
-  },
-  {
-    key: "daily",
-    label: "Harian",
-    subtitle: "Pengeluaran per hari",
-    icon: "pulse-outline",
-  },
-  {
-    key: "category",
-    label: "Kategori",
-    subtitle: "Ke mana uang Anda pergi",
-    icon: "pie-chart-outline",
-  },
+// Teks label & subtitle diambil dari i18n: insight.tabs.<key>.label / .subtitle
+const TABS: { key: Tab; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: "cashflow", icon: "stats-chart-outline" },
+  { key: "daily", icon: "pulse-outline" },
+  { key: "category", icon: "pie-chart-outline" },
 ];
 
 export function InsightCard({
@@ -57,20 +39,23 @@ export function InsightCard({
   days: DayPoint[];
   categories: DonutItem[];
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<Tab>("category");
-  const current = TABS.find((t) => t.key === tab)!;
 
   return (
-    <ChartCard title={`Insight · ${monthTitle}`} subtitle={current.subtitle}>
+    <ChartCard
+      title={t("insight.title", { month: monthTitle })}
+      subtitle={t(`insight.tabs.${tab}.subtitle`)}
+    >
       <View style={styles.segment} accessibilityRole="tablist">
-        {TABS.map((t) => {
-          const active = t.key === tab;
+        {TABS.map((tb) => {
+          const active = tb.key === tab;
           return (
             <Pressable
-              key={t.key}
-              onPress={() => setTab(t.key)}
+              key={tb.key}
+              onPress={() => setTab(tb.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               style={({ pressed }) => [
@@ -80,7 +65,7 @@ export function InsightCard({
               ]}
             >
               <Ionicons
-                name={t.icon}
+                name={tb.icon}
                 size={14}
                 color={active ? c.onPrimary : c.muted}
               />
@@ -88,7 +73,7 @@ export function InsightCard({
                 style={[styles.text, active && styles.textActive]}
                 numberOfLines={1}
               >
-                {t.label}
+                {t(`insight.tabs.${tb.key}.label`)}
               </Text>
             </Pressable>
           );
@@ -102,14 +87,14 @@ export function InsightCard({
         <AreaChart
           points={days}
           currency={currency}
-          caption="Total pengeluaran bulan ini"
+          caption={t("insight.dailyCaption")}
         />
       ) : null}
       {tab === "category" ? (
         <DonutChart
           items={categories}
           currency={currency}
-          centerLabel="Pengeluaran"
+          centerLabel={t("insight.centerLabel")}
         />
       ) : null}
     </ChartCard>

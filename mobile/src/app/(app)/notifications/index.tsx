@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { categoryLabel } from "../../../components/CategoryGlyph";
 import { InlineState } from "../../../components/InlineState";
 import {
@@ -33,13 +35,16 @@ const ICON: Record<NotificationType, keyof typeof Ionicons.glyphMap> = {
   SYSTEM: "notifications-outline",
 };
 
-function timeAgo(iso: string) {
+function timeAgo(iso: string, t: TFunction, locale: string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "Baru saja";
-  if (s < 3600) return `${Math.floor(s / 60)} menit lalu`;
-  if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)} hari lalu`;
-  return new Date(iso).toLocaleDateString("id-ID", {
+  if (s < 60) return t("notifications.time.justNow");
+  if (s < 3600)
+    return t("notifications.time.minutesAgo", { count: Math.floor(s / 60) });
+  if (s < 86400)
+    return t("notifications.time.hoursAgo", { count: Math.floor(s / 3600) });
+  if (s < 7 * 86400)
+    return t("notifications.time.daysAgo", { count: Math.floor(s / 86400) });
+  return new Date(iso).toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
   });
@@ -73,6 +78,8 @@ function open(n: AppNotification) {
 }
 
 export default function NotificationsScreen() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language?.startsWith("id") ? "id-ID" : "en-US";
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(
@@ -112,8 +119,10 @@ export default function NotificationsScreen() {
   return (
     <Screen padH={15} refreshing={refreshing} onRefresh={refresh}>
       <ScreenHeader
-        title="Notifikasi"
-        subtitle={unread > 0 ? `${unread} belum dibaca` : undefined}
+        title={t("notifications.title")}
+        subtitle={
+          unread > 0 ? t("notifications.unread", { total: unread }) : undefined
+        }
       />
 
       {unread > 0 ? (
@@ -123,7 +132,9 @@ export default function NotificationsScreen() {
           accessibilityRole="button"
           style={({ pressed }) => [styles.readAll, pressed && { opacity: 0.6 }]}
         >
-          <Text style={styles.readAllText}>Tandai semua dibaca</Text>
+          <Text style={styles.readAllText}>
+            {t("notifications.markAllRead")}
+          </Text>
         </Pressable>
       ) : null}
 
@@ -134,8 +145,8 @@ export default function NotificationsScreen() {
       ) : items.length === 0 ? (
         <InlineState
           icon="notifications-outline"
-          title="Belum ada notifikasi"
-          body="Undangan, peringatan anggaran, dan target yang tercapai akan muncul di sini."
+          title={t("notifications.emptyTitle")}
+          body={t("notifications.emptyBody")}
         />
       ) : (
         <View style={styles.list}>
@@ -162,7 +173,9 @@ export default function NotificationsScreen() {
                     {bodyOf(n)}
                   </Text>
                 ) : null}
-                <Text style={styles.time}>{timeAgo(n.createdAt)}</Text>
+                <Text style={styles.time}>
+                  {timeAgo(n.createdAt, t, locale)}
+                </Text>
               </View>
               {!n.isRead ? <View style={styles.dot} /> : null}
             </Pressable>

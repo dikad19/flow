@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { formatMoney } from "../lib/format";
 import {
   useColors,
@@ -22,6 +23,7 @@ export function MonthSummary({
   data?: Data | null;
   loading?: boolean;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const s = useThemedStyles(createStyles);
 
@@ -29,7 +31,7 @@ export function MonthSummary({
     if (!loading) return null;
     return (
       <Pulse>
-        <View style={s.card} accessibilityLabel="Memuat ringkasan bulan">
+        <View style={s.card} accessibilityLabel={t("monthSummary.loading")}>
           <View style={[s.bar, { width: 100, height: 10 }]} />
           <View style={[s.bar, { width: 150, height: 22, marginTop: 8 }]} />
           <View style={s.divider} />
@@ -49,7 +51,7 @@ export function MonthSummary({
 
   return (
     <View style={s.card}>
-      <Text style={s.label}>Selisih bulan ini</Text>
+      <Text style={s.label}>{t("monthSummary.net")}</Text>
       <Text
         style={[s.net, { color: netColor }]}
         numberOfLines={1}
@@ -65,14 +67,14 @@ export function MonthSummary({
         <Stat
           icon="arrow-down"
           tint={c.positive}
-          label="Pemasukan"
+          label={t("monthSummary.income")}
           value={formatMoney(income, currency)}
         />
         <View style={s.vline} />
         <Stat
           icon="arrow-up"
           tint={c.error}
-          label="Pengeluaran"
+          label={t("monthSummary.expense")}
           value={formatMoney(expense, currency)}
         />
       </View>

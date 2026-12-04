@@ -193,11 +193,7 @@ const createStyles = (c: Colors) =>
       paddingHorizontal: space.lg,
       gap: space.sm,
     },
-    sheetTablet: {
-      marginBottom: 16,
-      borderBottomLeftRadius: 20,
-      borderBottomRightRadius: 20,
-    },
+    sheetTablet: {},
     dragArea: {
       alignItems: "center",
       paddingTop: space.md,

@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
@@ -47,7 +48,14 @@ const TYPE_ICON: Record<string, McIcon> = {
   INVESTMENT: "chart-line",
   OTHER: "wallet-outline",
 };
-const iconFor = (t: WalletType): McIcon => TYPE_ICON[t] ?? "wallet-outline";
+const iconFor = (wt: WalletType): McIcon => TYPE_ICON[wt] ?? "wallet-outline";
+
+/** Label jenis dompet mengikuti bahasa aktif; fallback ke label bawaan. */
+function useTypeLabel() {
+  const { t } = useTranslation();
+  return (type: WalletType) =>
+    t(`wallet.type.${type}`, { defaultValue: WALLET_TYPE_LABEL[type] });
+}
 
 /* ---------- Pilihan jenis dompet ---------- */
 function TypeField({
@@ -57,15 +65,20 @@ function TypeField({
   type: WalletType;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
+  const typeLabel = useTypeLabel();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>Jenis dompet</Text>
+      <Text style={styles.fieldLabel}>{t("newWallet.typeLabel")}</Text>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Jenis dompet: ${WALLET_TYPE_LABEL[type]}. Ketuk untuk mengubah`}
+        accessibilityLabel={t("newWallet.typeA11y", {
+          type: typeLabel(type),
+          interpolation: { escapeValue: false },
+        })}
         style={({ pressed }) => [styles.fieldBox, pressed && { opacity: 0.8 }]}
       >
         <MaterialCommunityIcons
@@ -74,7 +87,7 @@ function TypeField({
           color={colors.ink}
         />
         <Text style={styles.typeFieldValue} numberOfLines={1}>
-          {WALLET_TYPE_LABEL[type]}
+          {typeLabel(type)}
         </Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
@@ -91,6 +104,7 @@ function TypeRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const typeLabel = useTypeLabel();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
@@ -114,7 +128,7 @@ function TypeRow({
         style={[styles.typeRowLabel, selected && { color: colors.primary }]}
         numberOfLines={1}
       >
-        {WALLET_TYPE_LABEL[type]}
+        {typeLabel(type)}
       </Text>
       <Ionicons
         name={selected ? "checkmark-circle" : "ellipse-outline"}
@@ -126,6 +140,8 @@ function TypeRow({
 }
 
 export default function NewWalletScreen() {
+  const { t } = useTranslation();
+  const typeLabel = useTypeLabel();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
@@ -141,8 +157,8 @@ export default function NewWalletScreen() {
   if (!active || !hasRole(active.role, "MEMBER")) {
     return (
       <Screen>
-        <ScreenHeader title="Tambah dompet" />
-        <ErrorState message="Anda tidak punya izin menambah dompet di space ini." />
+        <ScreenHeader title={t("newWallet.title")} />
+        <ErrorState message={t("newWallet.noPermission")} />
       </Screen>
     );
   }
@@ -156,7 +172,7 @@ export default function NewWalletScreen() {
   async function onSubmit() {
     if (submitting || !active) return;
     const trimmed = name.trim();
-    if (!trimmed) return setNameError("Masukkan nama dompet");
+    if (!trimmed) return setNameError(t("newWallet.errName"));
     setNameError(undefined);
     setFormError(undefined);
 
@@ -179,17 +195,27 @@ export default function NewWalletScreen() {
   return (
     <Screen
       footer={
-        <SaveButton title="Simpan" onPress={onSubmit} loading={submitting} />
+        <SaveButton
+          title={t("common.save")}
+          onPress={onSubmit}
+          loading={submitting}
+        />
       }
     >
-      <ScreenHeader title="Tambah dompet" subtitle={`Di ${active.name}`} />
+      <ScreenHeader
+        title={t("newWallet.title")}
+        subtitle={t("newWallet.subtitle", {
+          name: active.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={formError} />
 
       {/* Pratinjau: gaya sama dengan kartu utama detail dompet */}
       <View
         style={styles.hero}
         accessible
-        accessibilityLabel="Pratinjau dompet"
+        accessibilityLabel={t("newWallet.previewA11y")}
       >
         <View style={styles.heroTop}>
           <View style={styles.heroBadge}>
@@ -199,17 +225,17 @@ export default function NewWalletScreen() {
               color={colors.onPrimary}
             />
             <Text style={styles.heroBadgeText} numberOfLines={1}>
-              {institution.trim() || WALLET_TYPE_LABEL[type]}
+              {institution.trim() || typeLabel(type)}
             </Text>
           </View>
           <Text style={styles.heroNote}>
-            {isDebtType ? "Tagihan saat ini" : "Saldo"}
+            {isDebtType ? t("walletDetail.currentBill") : t("wallets.balance")}
           </Text>
         </View>
 
         <View style={{ gap: 2 }}>
           <Text style={styles.heroLabel} numberOfLines={1}>
-            {name.trim() || "Nama dompet"}
+            {name.trim() || t("newWallet.nameLabel")}
           </Text>
           <Text
             style={styles.heroBalance}
@@ -223,13 +249,17 @@ export default function NewWalletScreen() {
 
       {/* Detail */}
       <View style={styles.section}>
-        <SectionTitle>Detail</SectionTitle>
+        <SectionTitle>{t("newWallet.detail")}</SectionTitle>
         <View style={styles.card}>
           <TypeField type={type} onPress={() => setPickerOpen(true)} />
 
           <InputField
-            label="Nama dompet"
-            placeholder={type === "CASH" ? "Tunai" : "Contoh: BCA Utama"}
+            label={t("newWallet.nameLabel")}
+            placeholder={
+              type === "CASH"
+                ? t("newWallet.nameCashPlaceholder")
+                : t("newWallet.namePlaceholder")
+            }
             value={name}
             onChangeText={(v) => {
               setName(v);
@@ -241,8 +271,12 @@ export default function NewWalletScreen() {
 
           {showInstitution ? (
             <InputField
-              label="Nama institusi (opsional)"
-              placeholder={type === "EWALLET" ? "Contoh: GoPay" : "Contoh: BCA"}
+              label={t("newWallet.institutionLabel")}
+              placeholder={
+                type === "EWALLET"
+                  ? t("newWallet.institutionEwalletPlaceholder")
+                  : t("newWallet.institutionPlaceholder")
+              }
               value={institution}
               onChangeText={setInstitution}
               maxLength={40}
@@ -252,8 +286,8 @@ export default function NewWalletScreen() {
           <InputField
             label={
               isDebtType
-                ? "Tagihan saat ini (opsional)"
-                : "Saldo awal (opsional)"
+                ? t("newWallet.debtLabel")
+                : t("newWallet.balanceLabel")
             }
             prefix="Rp"
             placeholder="0"
@@ -269,17 +303,17 @@ export default function NewWalletScreen() {
       <BottomSheet
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Jenis Dompet"
-        subtitle="Pilih jenis yang paling sesuai"
+        title={t("newWallet.pickerTitle")}
+        subtitle={t("newWallet.pickerSubtitle")}
       >
         <View style={styles.typeList} accessibilityRole="radiogroup">
-          {TYPES.map((t) => (
+          {TYPES.map((wt) => (
             <TypeRow
-              key={t}
-              type={t}
-              selected={t === type}
+              key={wt}
+              type={wt}
+              selected={wt === type}
               onPress={() => {
-                setType(t);
+                setType(wt);
                 setPickerOpen(false);
               }}
             />

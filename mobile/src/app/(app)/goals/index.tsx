@@ -1,6 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,6 +21,7 @@ import {
 } from "../../../components/SpaceUI";
 import { financeApi, type Goal } from "../../../lib/finance";
 import { digitsOnly, formatMoney, groupThousands } from "../../../lib/format";
+import { goalIcon } from "../../../lib/goalIcon";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
 import {
@@ -48,20 +50,26 @@ function GoalCard({
   onSave: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const pct = Math.round(goal.ratio * 100);
   const done = goal.status === "ACHIEVED";
+  const a11yOpts = { name: goal.name, interpolation: { escapeValue: false } };
 
   return (
     <View
       style={styles.card}
       accessible
-      accessibilityLabel={`${goal.name}, terkumpul ${pct} persen`}
+      accessibilityLabel={t("goals.cardA11y", { ...a11yOpts, pct })}
     >
       <View style={styles.top}>
-        <View style={styles.emojiBox}>
-          <Text style={{ fontSize: 22 }}>{goal.emoji || "🎯"}</Text>
+        <View style={styles.iconBox}>
+          <MaterialCommunityIcons
+            name={goalIcon(goal.name)}
+            size={22}
+            color={c.primary}
+          />
         </View>
         <View style={styles.body}>
           <Text style={styles.name} numberOfLines={1}>
@@ -69,10 +77,10 @@ function GoalCard({
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
             {done
-              ? "Tercapai 🎉"
+              ? t("goals.status.achieved")
               : goal.status === "PAUSED"
-                ? "Dijeda"
-                : "Sedang berjalan"}
+                ? t("goals.status.paused")
+                : t("goals.status.active")}
           </Text>
         </View>
         {canManage ? (
@@ -81,7 +89,7 @@ function GoalCard({
             disabled={deleting}
             onPress={onDelete}
             accessibilityRole="button"
-            accessibilityLabel={`Hapus target ${goal.name}`}
+            accessibilityLabel={t("goals.deleteA11y", a11yOpts)}
             style={({ pressed }) => [
               styles.iconBtn,
               pressed && { opacity: 0.6 },
@@ -101,7 +109,7 @@ function GoalCard({
           {formatMoney(goal.currentAmount)}
         </Text>
         <Text style={styles.limit} numberOfLines={1}>
-          dari {formatMoney(goal.targetAmount)}
+          {t("goals.ofAmount", { amount: formatMoney(goal.targetAmount) })}
         </Text>
       </View>
 
@@ -116,10 +124,12 @@ function GoalCard({
 
       <View style={styles.footRow}>
         <Text style={[styles.foot, { color: c.primary }]}>
-          {pct}% terkumpul
+          {t("goals.saved", { pct })}
         </Text>
         <Text style={styles.foot}>
-          {done ? "Selesai" : `Kurang ${formatMoney(goal.remaining)}`}
+          {done
+            ? t("goals.done")
+            : t("goals.remaining", { amount: formatMoney(goal.remaining) })}
         </Text>
       </View>
 
@@ -127,11 +137,11 @@ function GoalCard({
         <Pressable
           onPress={onSave}
           accessibilityRole="button"
-          accessibilityLabel={`Tabung ke ${goal.name}`}
+          accessibilityLabel={t("goals.saveA11y", a11yOpts)}
           style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.8 }]}
         >
           <Ionicons name="add" size={16} color={c.primary} />
-          <Text style={styles.saveBtnText}>Tabung</Text>
+          <Text style={styles.saveBtnText}>{t("goals.saveButton")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -139,6 +149,7 @@ function GoalCard({
 }
 
 export default function GoalsScreen() {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
   const spaceId = active?.id ?? null;
@@ -167,7 +178,7 @@ export default function GoalsScreen() {
   async function submitContribution() {
     if (!spaceId || !target || submitting) return;
     const amount = Number(digitsOnly(amountText)) || 0;
-    if (amount <= 0) return setAmountError("Masukkan nominal tabungan");
+    if (amount <= 0) return setAmountError(t("goals.errAmount"));
 
     setSubmitting(true);
     try {
@@ -184,9 +195,12 @@ export default function GoalsScreen() {
   async function remove(g: Goal) {
     if (!spaceId) return;
     const ok = await confirmAction(
-      "Hapus target?",
-      `Target ${g.name} beserta riwayat tabungannya akan dihapus. Transaksi tidak terpengaruh.`,
-      "Hapus",
+      t("goals.confirmTitle"),
+      t("goals.confirmBody", {
+        name: g.name,
+        interpolation: { escapeValue: false },
+      }),
+      t("goals.confirmAction"),
     );
     if (!ok) return;
     setDeleting(g.id);
@@ -194,7 +208,7 @@ export default function GoalsScreen() {
       await financeApi.deleteGoal(spaceId, g.id);
       reload();
     } catch (e) {
-      showMessage("Gagal menghapus", formErrorMessage(e));
+      showMessage(t("goals.failTitle"), formErrorMessage(e));
     } finally {
       setDeleting(null);
     }
@@ -207,31 +221,33 @@ export default function GoalsScreen() {
       footer={
         canManage ? (
           <SaveButton
-            title="Tambah target"
+            title={t("goals.add")}
             onPress={() => router.push("/goals/new")}
           />
         ) : undefined
       }
     >
-      <ScreenHeader title="Target tabungan" subtitle={active?.name} />
+      <ScreenHeader title={t("goals.title")} subtitle={active?.name} />
 
       {loading ? (
         <Loading />
       ) : error && !data ? (
         <InlineState
           icon="cloud-offline-outline"
-          title="Gagal memuat target"
+          title={t("goals.loadError")}
           body={error.message}
-          action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+          action={{
+            label: t("common.retry"),
+            onPress: retry,
+            variant: "ghost",
+          }}
         />
       ) : goals.length === 0 ? (
         <InlineState
           icon="flag-outline"
-          title="Belum ada target"
+          title={t("goals.empty.title")}
           body={
-            canManage
-              ? "Buat target seperti dana darurat atau liburan, lalu cicil sedikit demi sedikit."
-              : "Pemilik atau admin space ini belum membuat target tabungan."
+            canManage ? t("goals.empty.bodyManage") : t("goals.empty.bodyView")
           }
         />
       ) : (
@@ -253,11 +269,11 @@ export default function GoalsScreen() {
       <BottomSheet
         visible={!!target}
         onClose={closeSheet}
-        title="Tabung"
+        title={t("goals.sheetTitle")}
         subtitle={target?.name}
       >
         <InputField
-          label="Nominal"
+          label={t("goals.amount")}
           prefix="Rp"
           placeholder="0"
           value={groupThousands(digitsOnly(amountText))}
@@ -271,7 +287,7 @@ export default function GoalsScreen() {
           maxLength={16}
         />
         <SaveButton
-          title="Simpan"
+          title={t("common.save")}
           onPress={submitContribution}
           loading={submitting}
         />
@@ -292,7 +308,7 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.surface,
     },
     top: { flexDirection: "row", alignItems: "center", gap: space.md - 2 },
-    emojiBox: {
+    iconBox: {
       width: 40,
       height: 40,
       borderRadius: 6,

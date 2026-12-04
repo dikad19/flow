@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
@@ -55,6 +56,7 @@ function BudgetCard({
   deleting: boolean;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
 
@@ -68,12 +70,20 @@ function BudgetCard({
   const over = budget.remaining < 0;
   const title = budget.category
     ? categoryLabel(budget.category.name)
-    : "Semua pengeluaran";
+    : t("budgets.allExpenses");
+  // Label periode mengikuti bahasa aktif; fallback ke label bawaan
+  const periodLabel = t(`budgets.period.${budget.period}`, {
+    defaultValue: BUDGET_PERIOD_LABEL[budget.period],
+  });
   return (
     <View
       style={styles.card}
       accessible
-      accessibilityLabel={`${title}, terpakai ${pct} persen`}
+      accessibilityLabel={t("budgets.cardA11y", {
+        title,
+        pct,
+        interpolation: { escapeValue: false },
+      })}
     >
       <View style={styles.top}>
         <Glyph
@@ -89,7 +99,7 @@ function BudgetCard({
             {title}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
-            {BUDGET_PERIOD_LABEL[budget.period]}
+            {periodLabel}
           </Text>
         </View>
         {canManage ? (
@@ -98,7 +108,10 @@ function BudgetCard({
             disabled={deleting}
             onPress={onDelete}
             accessibilityRole="button"
-            accessibilityLabel={`Hapus anggaran ${title}`}
+            accessibilityLabel={t("budgets.deleteA11y", {
+              title,
+              interpolation: { escapeValue: false },
+            })}
             style={({ pressed }) => [
               styles.iconBtn,
               pressed && { opacity: 0.6 },
@@ -118,7 +131,7 @@ function BudgetCard({
           {formatMoney(budget.spent)}
         </Text>
         <Text style={styles.limit} numberOfLines={1}>
-          dari {formatMoney(budget.amount)}
+          {t("budgets.ofAmount", { amount: formatMoney(budget.amount) })}
         </Text>
       </View>
 
@@ -135,11 +148,15 @@ function BudgetCard({
       </View>
 
       <View style={styles.footRow}>
-        <Text style={[styles.foot, { color }]}>{pct}% terpakai</Text>
+        <Text style={[styles.foot, { color }]}>
+          {t("budgets.used", { pct })}
+        </Text>
         <Text style={[styles.foot, over && { color: c.error }]}>
           {over
-            ? `Melebihi ${formatMoney(-budget.remaining)}`
-            : `Sisa ${formatMoney(budget.remaining)}`}
+            ? t("budgets.overBy", { amount: formatMoney(-budget.remaining) })
+            : t("budgets.remaining", {
+                amount: formatMoney(budget.remaining),
+              })}
         </Text>
       </View>
     </View>
@@ -147,6 +164,7 @@ function BudgetCard({
 }
 
 export default function BudgetsScreen() {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
   const spaceId = active?.id ?? null;
@@ -163,9 +181,12 @@ export default function BudgetsScreen() {
   async function remove(b: Budget) {
     if (!spaceId) return;
     const ok = await confirmAction(
-      "Hapus anggaran?",
-      `Anggaran ${b.name} akan dihapus. Transaksi tidak terpengaruh.`,
-      "Hapus",
+      t("budgets.confirmTitle"),
+      t("budgets.confirmBody", {
+        name: b.name,
+        interpolation: { escapeValue: false },
+      }),
+      t("budgets.confirmAction"),
     );
     if (!ok) return;
     setDeleting(b.id);
@@ -173,7 +194,7 @@ export default function BudgetsScreen() {
       await financeApi.deleteBudget(spaceId, b.id);
       reload();
     } catch (e) {
-      showMessage("Gagal menghapus", formErrorMessage(e));
+      showMessage(t("budgets.failTitle"), formErrorMessage(e));
     } finally {
       setDeleting(null);
     }
@@ -186,31 +207,35 @@ export default function BudgetsScreen() {
       footer={
         canManage ? (
           <SaveButton
-            title="Tambah anggaran"
+            title={t("budgets.add")}
             onPress={() => router.push("/budgets/new")}
           />
         ) : undefined
       }
     >
-      <ScreenHeader title="Anggaran" subtitle={active?.name} />
+      <ScreenHeader title={t("budgets.title")} subtitle={active?.name} />
 
       {loading ? (
         <Loading />
       ) : error && !data ? (
         <InlineState
           icon="cloud-offline-outline"
-          title="Gagal memuat anggaran"
+          title={t("budgets.loadError")}
           body={error.message}
-          action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+          action={{
+            label: t("common.retry"),
+            onPress: retry,
+            variant: "ghost",
+          }}
         />
       ) : budgets.length === 0 ? (
         <InlineState
           icon="pie-chart-outline"
-          title="Belum ada anggaran"
+          title={t("budgets.empty.title")}
           body={
             canManage
-              ? "Batasi pengeluaran per kategori atau secara total, lalu pantau pemakaiannya di sini."
-              : "Pemilik atau admin space ini belum membuat anggaran."
+              ? t("budgets.empty.bodyManage")
+              : t("budgets.empty.bodyView")
           }
         />
       ) : (

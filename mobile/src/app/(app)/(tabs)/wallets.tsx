@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useTranslation } from "react-i18next";
 import { WalletGlyph } from "../../../components/CategoryGlyph";
 import { SpaceSwitcher } from "../../../components/FinanceUI";
 import { InlineState } from "../../../components/InlineState";
@@ -36,13 +37,14 @@ const R = 4;
 const BTN_H = 28;
 
 function AddButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Tambah dompet"
+      accessibilityLabel={t("wallets.addA11y")}
       hitSlop={6}
       style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
     >
@@ -52,13 +54,14 @@ function AddButton({ onPress }: { onPress: () => void }) {
 }
 
 function MoreButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Menu keuangan"
+      accessibilityLabel={t("wallets.menuA11y")}
       hitSlop={6}
       style={({ pressed }) => [styles.outlineBtn, pressed && { opacity: 0.7 }]}
     >
@@ -132,6 +135,7 @@ function Stat({
 }
 
 export default function WalletsScreen() {
+  const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
@@ -161,9 +165,12 @@ export default function WalletsScreen() {
   async function archive(id: string, name: string) {
     if (!spaceId) return;
     const ok = await confirmAction(
-      "Arsipkan dompet?",
-      `${name} disembunyikan dari daftar. Riwayat transaksinya tetap tersimpan.`,
-      "Arsipkan",
+      t("wallets.archive.confirmTitle"),
+      t("wallets.archive.confirmBody", {
+        name,
+        interpolation: { escapeValue: false },
+      }),
+      t("wallets.archive.confirmAction"),
     );
     if (!ok) return;
     setArchiving(id);
@@ -171,7 +178,7 @@ export default function WalletsScreen() {
       await financeApi.archiveWallet(spaceId, id);
       reload();
     } catch (e) {
-      showMessage("Gagal mengarsipkan", formErrorMessage(e));
+      showMessage(t("wallets.archive.failTitle"), formErrorMessage(e));
     } finally {
       setArchiving(null);
     }
@@ -185,7 +192,7 @@ export default function WalletsScreen() {
       stickyHeader={
         <View style={styles.headerRow}>
           <Text style={styles.title} accessibilityRole="header">
-            Dompet
+            {t("wallets.title")}
           </Text>
           <View style={styles.headerActions}>
             <SpaceSwitcher variant="pill" />
@@ -202,19 +209,23 @@ export default function WalletsScreen() {
       ) : error && !data ? (
         <InlineState
           icon="cloud-offline-outline"
-          title="Gagal memuat dompet"
+          title={t("wallets.loadError")}
           body={error.message}
-          action={{ label: "Coba lagi", onPress: retry, variant: "ghost" }}
+          action={{
+            label: t("common.retry"),
+            onPress: retry,
+            variant: "ghost",
+          }}
         />
       ) : wallets.length === 0 ? (
         <InlineState
           icon="wallet-outline"
-          title="Belum ada dompet"
-          body="Tambahkan tempat uang Anda: tunai, rekening bank, e-wallet, atau kartu kredit."
+          title={t("wallets.empty.title")}
+          body={t("wallets.empty.body")}
           action={
             canCreate
               ? {
-                  label: "Tambah dompet",
+                  label: t("wallets.empty.action"),
                   onPress: () => router.push("/wallets/new"),
                 }
               : undefined
@@ -224,24 +235,26 @@ export default function WalletsScreen() {
         <>
           <View style={styles.summary}>
             <Stat
-              label="Total saldo"
+              label={t("wallets.stats.totalBalance")}
               value={formatMoney(total)}
-              sub={`Dari total ${counted.length} dompet`}
+              sub={t("wallets.stats.totalSub", { count: counted.length })}
               tone={total < 0 ? c.error : undefined}
             />
             <View style={styles.statLine} />
             <Stat
-              label="Dompet"
+              label={t("wallets.stats.wallets")}
               value={String(wallets.length)}
               sub={
                 wallets.length > counted.length
-                  ? `${wallets.length - counted.length} di luar total`
-                  : "Total"
+                  ? t("wallets.stats.excluded", {
+                      count: wallets.length - counted.length,
+                    })
+                  : t("wallets.stats.total")
               }
             />
             <View style={styles.statLine} />
             <Stat
-              label="Terbesar"
+              label={t("wallets.stats.biggest")}
               value={biggest ? formatMoney(biggest.balance) : "-"}
               sub={biggest?.name ?? "-"}
             />
@@ -280,12 +293,14 @@ export default function WalletsScreen() {
                         {w.name}
                       </Text>
                       <Text style={styles.meta} numberOfLines={1}>
-                        {WALLET_TYPE_LABEL[w.type]}
+                        {t(`wallet.type.${w.type}`, {
+                          defaultValue: WALLET_TYPE_LABEL[w.type],
+                        })}
                         {w.institution ? ` · ${w.institution}` : ""}
                       </Text>
                     </View>
                     {!w.includeInTotal ? (
-                      <Text style={styles.tag}>Di luar total</Text>
+                      <Text style={styles.tag}>{t("wallets.tagExcluded")}</Text>
                     ) : null}
                     {canManage ? (
                       <Pressable
@@ -293,7 +308,10 @@ export default function WalletsScreen() {
                         disabled={isArchiving}
                         onPress={() => archive(w.id, w.name)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Arsipkan ${w.name}`}
+                        accessibilityLabel={t("wallets.archive.a11y", {
+                          name: w.name,
+                          interpolation: { escapeValue: false },
+                        })}
                         style={({ pressed }) => [
                           styles.iconBtn,
                           pressed && { opacity: 0.6 },
@@ -313,7 +331,9 @@ export default function WalletsScreen() {
                   </View>
 
                   <View>
-                    <Text style={styles.balanceLabel}>Saldo</Text>
+                    <Text style={styles.balanceLabel}>
+                      {t("wallets.balance")}
+                    </Text>
                     <Text
                       style={[styles.balance, negative && { color: c.error }]}
                       numberOfLines={1}
@@ -331,7 +351,9 @@ export default function WalletsScreen() {
                         />
                       </View>
                       <Text style={styles.shareText}>
-                        {Math.round(share * 100)}% dari total
+                        {t("wallets.share", {
+                          percent: Math.round(share * 100),
+                        })}
                       </Text>
                     </View>
                   ) : null}
@@ -344,26 +366,26 @@ export default function WalletsScreen() {
       <BottomSheet
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
-        title="Keuangan"
-        subtitle="Kelola anggaran, target, dan utang"
+        title={t("wallets.menu.title")}
+        subtitle={t("wallets.menu.subtitle")}
       >
         <View style={styles.menuList}>
           <MenuRow
             icon="pie-chart-outline"
-            title="Anggaran"
-            subtitle="Batasi pengeluaran per kategori"
+            title={t("wallets.menu.budgets.title")}
+            subtitle={t("wallets.menu.budgets.subtitle")}
             onPress={() => go("/budgets")}
           />
           <MenuRow
             icon="flag-outline"
-            title="Target tabungan"
-            subtitle="Kumpulkan dana untuk tujuanmu"
+            title={t("wallets.menu.goals.title")}
+            subtitle={t("wallets.menu.goals.subtitle")}
             onPress={() => go("/goals")}
           />
           <MenuRow
             icon="swap-horizontal-outline"
-            title="Utang & piutang"
-            subtitle="Catat dan cicil sisa pembayaran"
+            title={t("wallets.menu.debts.title")}
+            subtitle={t("wallets.menu.debts.subtitle")}
             onPress={() => go("/debts")}
           />
         </View>

@@ -1,11 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useThemedStyles, type Colors } from "../lib/theme";
 import type { Gender } from "../lib/avatars";
 
-const OPTIONS: { key: Gender; label: string }[] = [
-  { key: "MALE", label: "Laki-laki" },
-  { key: "FEMALE", label: "Perempuan" },
-];
+const OPTIONS: Gender[] = ["MALE", "FEMALE"];
 
 type Props = {
   value: Gender | null;
@@ -13,24 +11,25 @@ type Props = {
 };
 
 export function GenderPicker({ value, onChange }: Props) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Jenis kelamin</Text>
+      <Text style={styles.label}>{t("genderPicker.label")}</Text>
       <View style={styles.row} accessibilityRole="radiogroup">
-        {OPTIONS.map((o) => {
-          const active = value === o.key;
+        {OPTIONS.map((key) => {
+          const active = value === key;
           return (
             <Pressable
-              key={o.key}
+              key={key}
               style={[styles.chip, active && styles.chipOn]}
-              onPress={() => onChange(o.key)}
+              onPress={() => onChange(key)}
               accessibilityRole="radio"
               accessibilityState={{ selected: active }}
             >
               <Text style={[styles.text, active && styles.textOn]}>
-                {o.label}
+                {t(`genderPicker.${key}`)}
               </Text>
             </Pressable>
           );
@@ -53,8 +52,8 @@ const createStyles = (c: Colors) =>
     chip: {
       flex: 1,
       alignItems: "center",
-      paddingVertical: 12,
-      borderRadius: 10,
+      paddingVertical: 8,
+      borderRadius: 5,
       borderWidth: 1,
       borderColor: c.line,
     },

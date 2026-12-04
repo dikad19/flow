@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { InputField, SaveButton } from "../../../components/FormKit";
 import {
@@ -26,6 +27,7 @@ const TYPES = Object.keys(DEBT_TYPE_LABEL) as DebtType[];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function NewDebtScreen() {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
 
@@ -45,8 +47,8 @@ export default function NewDebtScreen() {
   if (!active || !hasRole(active.role, "MEMBER")) {
     return (
       <Screen>
-        <ScreenHeader title="Tambah catatan" />
-        <ErrorState message="Anda tidak punya izin membuat catatan di space ini." />
+        <ScreenHeader title={t("newDebt.title")} />
+        <ErrorState message={t("newDebt.noPermission")} />
       </Screen>
     );
   }
@@ -59,16 +61,16 @@ export default function NewDebtScreen() {
       : undefined;
 
     setFormError(undefined);
-    if (!name.trim()) return setNameError("Isi nama pihak terkait");
+    if (!name.trim()) return setNameError(t("newDebt.errName"));
     setNameError(undefined);
-    if (principal <= 0) return setPrincipalError("Masukkan nominal pokok");
+    if (principal <= 0) return setPrincipalError(t("newDebt.errPrincipal"));
     setPrincipalError(undefined);
     if (remaining !== undefined && remaining > principal) {
-      return setRemainingError("Sisa tidak boleh melebihi pokok");
+      return setRemainingError(t("newDebt.errRemaining"));
     }
     setRemainingError(undefined);
     if (dueText && !DATE_RE.test(dueText)) {
-      return setDueError("Format TTTT-BB-HH, mis. 2026-12-31");
+      return setDueError(t("newDebt.errDate"));
     }
     setDueError(undefined);
 
@@ -96,24 +98,34 @@ export default function NewDebtScreen() {
   return (
     <Screen
       footer={
-        <SaveButton title="Simpan" onPress={onSubmit} loading={submitting} />
+        <SaveButton
+          title={t("common.save")}
+          onPress={onSubmit}
+          loading={submitting}
+        />
       }
     >
-      <ScreenHeader title="Tambah catatan" subtitle={`Di ${active.name}`} />
+      <ScreenHeader
+        title={t("newDebt.title")}
+        subtitle={t("newDebt.subtitle", {
+          name: active.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={formError} />
 
       <View style={styles.section}>
-        <SectionTitle>Detail</SectionTitle>
+        <SectionTitle>{t("newDebt.detail")}</SectionTitle>
         <View style={styles.card}>
           <View style={{ gap: 6 }}>
-            <Text style={styles.fieldLabel}>Jenis</Text>
+            <Text style={styles.fieldLabel}>{t("newDebt.type")}</Text>
             <View style={styles.segments} accessibilityRole="radiogroup">
-              {TYPES.map((t) => {
-                const selected = t === type;
+              {TYPES.map((dt) => {
+                const selected = dt === type;
                 return (
                   <Pressable
-                    key={t}
-                    onPress={() => setType(t)}
+                    key={dt}
+                    onPress={() => setType(dt)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
                     style={({ pressed }) => [
@@ -128,7 +140,9 @@ export default function NewDebtScreen() {
                         selected && styles.segmentTextOn,
                       ]}
                     >
-                      {DEBT_TYPE_LABEL[t]}
+                      {t(`debts.type.${dt}`, {
+                        defaultValue: DEBT_TYPE_LABEL[dt],
+                      })}
                     </Text>
                   </Pressable>
                 );
@@ -137,8 +151,12 @@ export default function NewDebtScreen() {
           </View>
 
           <InputField
-            label={type === "DEBT" ? "Berutang kepada" : "Piutang dari"}
-            placeholder="Nama orang atau lembaga"
+            label={
+              type === "DEBT"
+                ? t("newDebt.nameLabelDebt")
+                : t("newDebt.nameLabelReceivable")
+            }
+            placeholder={t("newDebt.namePlaceholder")}
             value={name}
             onChangeText={(v) => {
               setName(v);
@@ -148,7 +166,7 @@ export default function NewDebtScreen() {
             maxLength={80}
           />
           <InputField
-            label="Nominal pokok"
+            label={t("newDebt.principal")}
             prefix="Rp"
             placeholder="0"
             value={groupThousands(digitsOnly(principalText))}
@@ -162,9 +180,9 @@ export default function NewDebtScreen() {
             maxLength={16}
           />
           <InputField
-            label="Sisa saat ini (opsional)"
+            label={t("newDebt.remaining")}
             prefix="Rp"
-            placeholder="Kosongkan jika belum dibayar sama sekali"
+            placeholder={t("newDebt.remainingPlaceholder")}
             value={groupThousands(digitsOnly(remainingText))}
             onChangeText={(v) => {
               setRemainingText(digitsOnly(v));
@@ -176,7 +194,7 @@ export default function NewDebtScreen() {
             maxLength={16}
           />
           <InputField
-            label="Jatuh tempo (opsional)"
+            label={t("newDebt.due")}
             placeholder="2026-12-31"
             value={dueText}
             onChangeText={(v) => {
@@ -187,8 +205,8 @@ export default function NewDebtScreen() {
             maxLength={10}
           />
           <InputField
-            label="Catatan (opsional)"
-            placeholder="Mis. cicilan motor"
+            label={t("newDebt.note")}
+            placeholder={t("newDebt.notePlaceholder")}
             value={note}
             onChangeText={setNote}
             maxLength={300}
