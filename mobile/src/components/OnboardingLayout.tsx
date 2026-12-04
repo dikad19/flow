@@ -3,20 +3,18 @@ import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useLayout } from "../lib/layout";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
-import { AuthBackground } from "./AuthBackground";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { AuthButton } from "./AuthButton";
-import { authColors } from "./authTheme";
 import { FormError } from "./TextField";
 
-export type OnboardingStep = "profile" | "pin";
+export type OnboardingStep = "profile" | "avatar" | "pin";
 
-// Langkah 1 (Akun) selalu sudah selesai karena user baru saja daftar.
-// Langkah PIN hanya ada kalau perangkat mendukung kunci aplikasi.
 const STEPS: OnboardingStep[] = LOCK_SUPPORTED
-  ? ["profile", "pin"]
-  : ["profile"];
-const TOTAL = 1 + STEPS.length;
+  ? ["profile", "avatar", "pin"]
+  : ["profile", "avatar"];
+const TOTAL = STEPS.length;
 
 type Action = {
   label: string;
@@ -26,17 +24,12 @@ type Action = {
 };
 
 type Props = {
-  /** langkah onboarding saat ini; kosongkan untuk layar tanpa indikator langkah */
   current?: OnboardingStep;
   title: string;
   subtitle?: string;
-  /** error di atas tombol (hanya tampil kalau ada footer) */
   error?: string;
-  /** tombol utama di bawah; kosongkan untuk layar yang submit otomatis (PIN) */
   footer?: Action;
-  /** tombol kedua (ghost) di bawah tombol utama */
   secondary?: Action;
-  /** tampilkan tombol kembali kalau ada */
   onBack?: () => void;
   children: ReactNode;
 };
@@ -51,24 +44,31 @@ export function OnboardingLayout({
   onBack,
   children,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const { contentMax, padH } = useLayout();
   const hasSteps = !!current;
-  const index = current ? 1 + Math.max(0, STEPS.indexOf(current)) : 0; // 0 = Akun
+  const index = current ? Math.max(0, STEPS.indexOf(current)) : 0;
 
   return (
     <View style={styles.root}>
-      <AuthBackground />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 },
+          {
+            paddingTop: insets.top + 20,
+            paddingBottom: insets.bottom + 20,
+            paddingHorizontal: padH,
+          },
         ]}
       >
-        {(hasSteps || onBack) && (
-          <View style={styles.topRow}>
+        {/* kolom konten: dibatasi lebarnya dan di-center di tablet/desktop */}
+        <View style={[styles.column, { maxWidth: contentMax }]}>
+          <View style={styles.titleRow}>
             {onBack ? (
               <Pressable
                 onPress={onBack}
@@ -77,69 +77,62 @@ export function OnboardingLayout({
                 accessibilityRole="button"
                 accessibilityLabel="Kembali"
               >
-                <Ionicons
-                  name="chevron-back"
-                  size={20}
-                  color={authColors.text}
-                />
+                <Ionicons name="chevron-back" size={22} color={colors.ink} />
               </Pressable>
             ) : (
               <View style={styles.back} />
             )}
-            {hasSteps && (
-              <Text style={styles.stepText}>
-                Langkah {index + 1} dari {TOTAL}
+
+            <View style={styles.titleBlock}>
+              <Text style={styles.title} accessibilityRole="header">
+                {title}
               </Text>
-            )}
+              {subtitle ? (
+                <Text style={styles.subtitle}>{subtitle}</Text>
+              ) : null}
+            </View>
+
+            {/* penyeimbang di kanan, selebar tombol back */}
+            <View style={styles.back} />
           </View>
-        )}
 
-        {hasSteps && <StepBar index={index} total={TOTAL} />}
+          {hasSteps && <StepBar index={index} total={TOTAL} />}
 
-        <View
-          style={[
-            styles.header,
-            { marginTop: hasSteps ? 28 : onBack ? 12 : 40 },
-          ]}
-        >
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <View style={styles.body}>{children}</View>
+
+          {footer && (
+            <>
+              <View style={styles.spacer} />
+              <FormError message={error} />
+              <AuthButton
+                title={footer.label}
+                onPress={footer.onPress}
+                loading={footer.loading}
+                disabled={footer.disabled}
+              />
+              {secondary && (
+                <View style={styles.gap}>
+                  <AuthButton
+                    variant="ghost"
+                    title={secondary.label}
+                    onPress={secondary.onPress}
+                    loading={secondary.loading}
+                    disabled={secondary.disabled}
+                  />
+                </View>
+              )}
+            </>
+          )}
         </View>
-
-        {children}
-
-        {footer && (
-          <>
-            <View style={styles.spacer} />
-            <FormError message={error} />
-            <AuthButton
-              title={footer.label}
-              onPress={footer.onPress}
-              loading={footer.loading}
-              disabled={footer.disabled}
-            />
-            {secondary && (
-              <View style={styles.gap}>
-                <AuthButton
-                  variant="ghost"
-                  title={secondary.label}
-                  onPress={secondary.onPress}
-                  loading={secondary.loading}
-                  disabled={secondary.disabled}
-                />
-              </View>
-            )}
-          </>
-        )}
       </KeyboardAwareScrollView>
     </View>
   );
 }
 
 function StepBar({ index, total }: { index: number; total: number }) {
+  const styles = useThemedStyles(createStyles);
   const fill = useRef(new Animated.Value(0)).current;
 
-  // segmen langkah aktif terisi pelan saat layar muncul
   useEffect(() => {
     Animated.timing(fill, {
       toValue: 1,
@@ -171,53 +164,64 @@ function StepBar({ index, total }: { index: number; total: number }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: authColors.surface },
-  content: { flexGrow: 1, paddingHorizontal: 24 },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.surface },
+    content: { flexGrow: 1 },
 
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  back: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepText: { fontSize: 13, color: authColors.muted },
+    column: {
+      flex: 1,
+      width: "100%",
+      alignSelf: "center",
+    },
 
-  bar: { flexDirection: "row", gap: 6 },
-  segment: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    overflow: "hidden",
-    backgroundColor: authColors.border,
-  },
-  segmentFull: {
-    width: "100%",
-    height: "100%",
-    backgroundColor: authColors.primary,
-  },
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
+    },
+    back: {
+      width: 20,
+      height: 20,
+      marginTop: 6,
+      marginLeft: -4,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    titleBlock: { flex: 1, alignItems: "center", paddingHorizontal: 8 },
+    title: {
+      fontSize: 16,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+      textAlign: "center",
+      paddingTop: 4,
+    },
+    subtitle: {
+      marginTop: 4,
+      fontSize: 13,
+      marginBottom: 14,
+      color: c.muted,
+      maxWidth: "85%",
+      textAlign: "center",
+    },
 
-  header: { marginBottom: 24 },
-  title: {
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    color: authColors.text,
-  },
-  subtitle: {
-    marginTop: 10,
-    fontSize: 14,
-    lineHeight: 20,
-    color: authColors.muted,
-  },
+    bar: { flexDirection: "row", gap: 6, marginTop: 16, marginBottom: 10 },
+    segment: {
+      flex: 1,
+      height: 4,
+      borderRadius: 2,
+      overflow: "hidden",
+      backgroundColor: c.line,
+    },
+    segmentFull: {
+      width: "100%",
+      height: "100%",
+      backgroundColor: c.primary,
+    },
 
-  spacer: { flex: 1, minHeight: 24 },
-  gap: { marginTop: 12 },
-});
+    body: { marginTop: 24 },
+
+    spacer: { flex: 1, minHeight: 24 },
+    gap: { marginTop: 12 },
+  });

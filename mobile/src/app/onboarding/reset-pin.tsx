@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { PinSetupScreen } from "../../components/AppLock";
@@ -10,6 +11,7 @@ import { formErrorMessage } from "../../lib/validation";
 
 // Lupa / ganti PIN: konfirmasi password dulu, baru buat PIN baru.
 export default function ResetPinScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { refreshUser } = useAuth();
   const passwordRef = useRef<TextInput>(null);
@@ -21,7 +23,7 @@ export default function ResetPinScreen() {
 
   async function checkPassword() {
     if (loading) return;
-    if (!password) return setError("Masukkan password Anda");
+    if (!password) return setError(t("auth.errors.passwordRequired"));
     setLoading(true);
     setError(undefined);
     try {
@@ -55,14 +57,14 @@ export default function ResetPinScreen() {
 
   return (
     <OnboardingLayout
-      title="Atur ulang PIN"
-      subtitle="Masukkan password akun Anda untuk membuat PIN baru."
+      title={t("resetPin.title")}
+      subtitle={t("resetPin.subtitle")}
       onBack={() => router.back()}
-      footer={{ label: "Lanjut", onPress: checkPassword, loading }}
+      footer={{ label: t("resetPin.next"), onPress: checkPassword, loading }}
     >
       <AuthField
         ref={passwordRef}
-        label="Password"
+        label={t("auth.password.label")}
         value={password}
         onChangeText={(v) => {
           setPassword(v);

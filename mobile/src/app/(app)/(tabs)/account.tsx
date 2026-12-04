@@ -18,18 +18,42 @@ import { SettingsRow, SettingsSection } from "../../../components/SettingsList";
 import { confirmAction, Screen, SpaceEmoji } from "../../../components/SpaceUI";
 import { AVATAR_KEYS } from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
+// ASUMSI: sesuaikan nama modul/fungsi dengan API notifikasi yang sudah ada.
+// Harus mengembalikan jumlah notifikasi yang belum dibaca (number).
+import { notificationsApi } from "../../../lib/notifications";
 import { useSpaces } from "../../../lib/SpaceContext";
-import { invitationsApi, ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
-import { colors, withAlpha } from "../../../lib/theme";
+import { ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../lib/theme";
+import { useThemeMode, type ThemeMode } from "../../../lib/themeMode";
 import { useLoad } from "../../../lib/useLoad";
 import { setLanguage } from "../../../i18n";
-
+import { HeroHeader } from "../../../components/HeroCard";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+const R = 6;
 type Lang = "en" | "id";
 const LANGS: { key: Lang; label: string }[] = [
   { key: "en", label: "EN" },
   { key: "id", label: "ID" },
 ];
-
+// Label tema diambil dari i18n: account.theme.<key>
+const THEME_MODES: {
+  key: ThemeMode;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { key: "light", icon: "sunny-outline" },
+  { key: "dark", icon: "moon-outline" },
+];
 /** Status biometrik: tersedia di perangkat atau tidak, dan sudah diaktifkan atau belum. */
 function useBiometricSetting() {
   const [info, setInfo] = useState<BiometricInfo>();
@@ -67,7 +91,18 @@ function useBiometricSetting() {
   return { info, enabled, toggle };
 }
 
+function ProfileStat({ value, label }: { value: number; label: string }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.pStat}>
+      <Text style={styles.pStatValue}>{value}</Text>
+      <Text style={styles.pStatLabel}>{label}</Text>
+    </View>
+  );
+}
+
 function SpaceSkeleton() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pulse>
       {[0, 1].map((i) => (
@@ -82,14 +117,79 @@ function SpaceSkeleton() {
     </Pulse>
   );
 }
+const TOGGLE_W = 36;
+const TOGGLE_H = 28;
+const TOGGLE_PAD = 2;
 
+function ThemeToggle({
+  value,
+  onChange,
+}: {
+  value: ThemeMode;
+  onChange: (m: ThemeMode) => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const index = Math.max(
+    0,
+    THEME_MODES.findIndex((m) => m.key === value),
+  );
+  const x = useSharedValue(index * TOGGLE_W);
+
+  useEffect(() => {
+    x.value = withTiming(index * TOGGLE_W, {
+      duration: 220,
+      easing: Easing.inOut(Easing.quad),
+    });
+  }, [index, x]);
+
+  const thumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.value }],
+  }));
+
+  return (
+    <View style={styles.themeSwitch} accessibilityRole="radiogroup">
+      <Animated.View style={[styles.themeThumb, thumbStyle]} />
+      {THEME_MODES.map((m) => {
+        const selected = m.key === value;
+        return (
+          <Pressable
+            key={m.key}
+            onPress={() => onChange(m.key)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={t(`account.theme.${m.key}`)}
+            style={styles.themeBtn}
+          >
+            <Ionicons
+              name={m.icon}
+              size={16}
+              color={selected ? colors.onPrimary : colors.muted}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 export default function AccountScreen() {
   const { t, i18n } = useTranslation();
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const theme = useThemeMode();
   const { user, logout } = useAuth();
   const { spaces, active, setActiveId, loading, error, reload } = useSpaces();
-  // Failing to load invitations must not block the space list
-  const invites = useLoad(() => invitationsApi.inbox().catch(() => []));
-  const pending = invites.data?.length ?? 0;
+  // Gagal memuat notifikasi tidak boleh memblokir daftar space
+  const notifs = useLoad(() => notificationsApi.unreadCount().catch(() => 0));
+  // API bisa mengembalikan angka atau objek { count }: normalkan ke angka
+  const rawUnread = notifs.data as
+    | number
+    | { count: number }
+    | null
+    | undefined;
+  const unread =
+    typeof rawUnread === "number" ? rawUnread : (rawUnread?.count ?? 0);
   const bio = useBiometricSetting();
 
   useFocusEffect(
@@ -101,12 +201,15 @@ export default function AccountScreen() {
   const displayName = user?.name ?? user?.username ?? "";
   const lang: Lang = i18n.language?.startsWith("id") ? "id" : "en";
 
+  const roleLabel = (role: keyof typeof ROLE_LABEL) =>
+    t(`spaces.roles.${role}`, { defaultValue: ROLE_LABEL[role] });
+  const typeLabel = (type: keyof typeof TYPE_LABEL) =>
+    t(`spaces.types.${type}`, { defaultValue: TYPE_LABEL[type] });
+
   async function onLogout() {
     const ok = await confirmAction(
-      t("account.logoutConfirmTitle", { defaultValue: "Keluar dari akun?" }),
-      t("account.logoutConfirmBody", {
-        defaultValue: "Anda perlu masuk lagi untuk mengakses data Anda.",
-      }),
+      t("account.logoutConfirmTitle"),
+      t("account.logoutConfirmBody"),
       t("account.logout"),
     );
     if (ok) await logout();
@@ -114,67 +217,118 @@ export default function AccountScreen() {
 
   return (
     <Screen
-      edges={["top"]}
-      padH={20}
-      refreshing={invites.refreshing}
+      edges={[]}
+      padH={15}
+      refreshing={notifs.refreshing}
       onRefresh={() => {
         reload();
-        return invites.refresh();
+        return notifs.refresh();
       }}
-    >
-      <Text style={styles.screenTitle} accessibilityRole="header">
-        {t("account.title", { defaultValue: "Akun" })}
-      </Text>
+      header={
+        <HeroHeader>
+          <Text style={styles.screenTitle} accessibilityRole="header">
+            {t("account.title")}
+          </Text>
 
-      {/* Kartu profil: ketuk untuk edit */}
-      <Pressable
-        onPress={() => router.push("/profile/edit")}
-        accessibilityRole="button"
-        accessibilityLabel={t("account.editProfile", {
-          defaultValue: "Edit profil",
-        })}
-        style={({ pressed }) => [styles.profile, pressed && { opacity: 0.85 }]}
-      >
-        <View>
-          <Avatar
-            avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
-            name={displayName}
-            size={72}
-          />
-          <View style={styles.editBadge}>
-            <Ionicons name="pencil" size={12} color="#FFFFFF" />
+          {/* Avatar, nama, handle */}
+          <View style={styles.hero}>
+            <Pressable
+              onPress={() => router.push("/profile/edit")}
+              accessibilityRole="button"
+              accessibilityLabel={t("account.editProfile")}
+              style={({ pressed }) => pressed && { opacity: 0.85 }}
+            >
+              <Avatar
+                circle
+                avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
+                name={displayName}
+                size={88}
+              />
+              <View style={styles.editBadge}>
+                <Ionicons name="pencil" size={12} color={colors.onPrimary} />
+              </View>
+            </Pressable>
+            <Text style={styles.name} numberOfLines={1}>
+              {displayName}
+            </Text>
+            <Text style={styles.handle} numberOfLines={1}>
+              @{user?.username}
+            </Text>
           </View>
-        </View>
-        <View style={styles.profileText}>
-          <Text style={styles.name} numberOfLines={1}>
-            {displayName}
-          </Text>
-          <Text style={styles.username} numberOfLines={1}>
-            @{user?.username}
-          </Text>
-          <Text style={styles.email} numberOfLines={1}>
-            {user?.email}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.placeholder} />
-      </Pressable>
 
-      {pending > 0 ? (
+          {/* Statistik: kartu sama seperti di HeroSummary */}
+          <View style={styles.statsCard}>
+            <ProfileStat
+              value={spaces.length}
+              label={t("account.stats.spaces")}
+            />
+            <View style={styles.statLine} />
+            <ProfileStat
+              value={active?.memberCount ?? 0}
+              label={t("account.stats.members")}
+            />
+            <View style={styles.statLine} />
+            <ProfileStat value={unread} label={t("ui.notifications")} />
+          </View>
+
+          {/* Banner: space aktif */}
+          {active ? (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/spaces/[spaceId]",
+                  params: { spaceId: active.id },
+                })
+              }
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.dark,
+                pressed && { opacity: 0.9 },
+              ]}
+            >
+              <View style={styles.darkIcon}>
+                <Ionicons
+                  name="wallet-outline"
+                  size={18}
+                  color={colors.onPrimary}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.darkTitle} numberOfLines={1}>
+                  {active.name}
+                </Text>
+                <Text style={styles.darkSub} numberOfLines={1}>
+                  {t("account.activeSpaceRole", {
+                    role: roleLabel(active.role),
+                  })}
+                </Text>
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={16}
+                color={withAlpha(colors.onPrimary, 0.7)}
+              />
+            </Pressable>
+          ) : null}
+        </HeroHeader>
+      }
+    >
+      {unread > 0 ? (
         <Pressable
-          onPress={() => router.push("/invitations")}
+          onPress={() => router.push("/notifications")}
           accessibilityRole="button"
           style={({ pressed }) => [styles.banner, pressed && { opacity: 0.85 }]}
         >
           <View style={styles.bannerIcon}>
             <Ionicons
-              name="mail-unread-outline"
+              name="notifications-outline"
               size={20}
               color={colors.primary}
             />
           </View>
           <View style={styles.bannerText}>
             <Text style={styles.bannerTitle}>
-              {t("account.pendingInvites", { count: pending })}
+              {t("notifications.unread", { total: unread })}
             </Text>
             <Text style={styles.bannerHint}>
               {t("account.pendingInvitesHint")}
@@ -194,9 +348,7 @@ export default function AccountScreen() {
         ) : error && spaces.length === 0 ? (
           <SettingsRow
             icon="cloud-offline-outline"
-            title={t("account.loadSpacesFailed", {
-              defaultValue: "Gagal memuat space",
-            })}
+            title={t("account.loadSpacesFailed")}
             subtitle={error}
             onPress={reload}
           />
@@ -212,13 +364,11 @@ export default function AccountScreen() {
             return (
               <SettingsRow
                 key={s.id}
-                leading={<SpaceEmoji emoji={s.emoji} size={40} />}
+                leading={<SpaceEmoji type={s.type} size={32} />}
                 title={s.name}
-                subtitle={`${t(`spaces.types.${s.type}`, {
-                  defaultValue: TYPE_LABEL[s.type],
-                })} · ${t("account.members", { count: s.memberCount })} · ${
-                  ROLE_LABEL[s.role]
-                }`}
+                subtitle={`${typeLabel(s.type)} - ${t("account.members", {
+                  count: s.memberCount,
+                })} - ${roleLabel(s.role)}`}
                 onPress={() =>
                   router.push({
                     pathname: "/spaces/[spaceId]",
@@ -226,25 +376,50 @@ export default function AccountScreen() {
                   })
                 }
                 right={
-                  isActive ? (
-                    <View style={styles.activeChip}>
-                      <Text style={styles.activeChipText}>
-                        {t("account.active")}
-                      </Text>
-                    </View>
-                  ) : (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    {isActive ? (
+                      <View style={styles.activeChip}>
+                        <Text style={styles.activeChipText}>
+                          {t("account.active")}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Pressable
+                        onPress={() => setActiveId(s.id)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("account.useThisSpace")}
+                        style={styles.useChip}
+                      >
+                        <Text style={styles.useChipText}>
+                          {t("account.use")}
+                        </Text>
+                      </Pressable>
+                    )}
                     <Pressable
-                      onPress={() => setActiveId(s.id)}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/spaces/[spaceId]",
+                          params: { spaceId: s.id },
+                        })
+                      }
                       hitSlop={8}
                       accessibilityRole="button"
-                      accessibilityLabel={t("account.useThisSpace")}
-                      style={styles.useChip}
+                      accessibilityLabel={t("account.openSpaceDetail")}
                     >
-                      <Text style={styles.useChipText}>
-                        {t("account.use", { defaultValue: "Pakai" })}
-                      </Text>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={colors.placeholder}
+                      />
                     </Pressable>
-                  )
+                  </View>
                 }
               />
             );
@@ -256,27 +431,23 @@ export default function AccountScreen() {
           onPress={() => router.push("/spaces/new")}
         />
         <SettingsRow
-          icon="mail-outline"
-          title={t("account.myInvites")}
-          badge={pending}
-          onPress={() => router.push("/invitations")}
+          icon="notifications-outline"
+          title={t("notifications.title")}
+          badge={unread}
+          onPress={() => router.push("/notifications")}
         />
       </SettingsSection>
 
-      <SettingsSection
-        title={t("account.security", { defaultValue: "Keamanan" })}
-      >
+      <SettingsSection title={t("account.security")}>
         <SettingsRow
           icon="key-outline"
-          title={t("account.changePassword", {
-            defaultValue: "Ubah password",
-          })}
+          title={t("account.changePassword")}
           onPress={() => router.push("/profile/password")}
         />
         {LOCK_SUPPORTED ? (
           <SettingsRow
             icon="keypad-outline"
-            title={t("account.changePin", { defaultValue: "Ubah PIN" })}
+            title={t("account.changePin")}
             onPress={() => router.push("/onboarding/reset-pin")}
           />
         ) : null}
@@ -285,7 +456,7 @@ export default function AccountScreen() {
             icon={bio.info.icon}
             title={t("account.biometricUnlock", {
               label: bio.info.label,
-              defaultValue: "Buka dengan {{label}}",
+              interpolation: { escapeValue: false },
             })}
             right={
               <Switch
@@ -300,9 +471,7 @@ export default function AccountScreen() {
         ) : null}
       </SettingsSection>
 
-      <SettingsSection
-        title={t("account.preferences", { defaultValue: "Preferensi" })}
-      >
+      <SettingsSection title={t("account.preferences")}>
         <SettingsRow
           icon="language-outline"
           title={t("account.language")}
@@ -316,6 +485,11 @@ export default function AccountScreen() {
               />
             </View>
           }
+        />
+        <SettingsRow
+          icon="contrast-outline"
+          title={t("account.appearance")}
+          right={<ThemeToggle value={theme.mode} onChange={theme.setMode} />}
         />
       </SettingsSection>
 
@@ -331,103 +505,155 @@ export default function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screenTitle: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    color: colors.ink,
-  },
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    screenTitle: {
+      fontSize: 16,
+      lineHeight: 28,
+      fontWeight: "500",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    themeSwitch: {
+      flexDirection: "row",
+      padding: TOGGLE_PAD,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    themeThumb: {
+      position: "absolute",
+      top: TOGGLE_PAD,
+      left: TOGGLE_PAD,
+      width: TOGGLE_W,
+      height: TOGGLE_H,
+      borderRadius: R - 2,
+      backgroundColor: c.primary,
+    },
+    themeBtn: {
+      width: TOGGLE_W,
+      height: TOGGLE_H,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    hero: { alignItems: "center", gap: 4, paddingTop: 8 },
+    editBadge: {
+      position: "absolute",
+      right: 0,
+      bottom: 0,
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+      borderWidth: 2,
+      borderColor: c.paper, // menyatu dengan latar header
+    },
+    statsCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 14,
+      marginTop: space.sm,
+      borderRadius: R,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.line,
+    },
 
-  profile: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  editBadge: {
-    position: "absolute",
-    right: -2,
-    bottom: -2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.surface,
-  },
-  profileText: { flex: 1, gap: 2 },
-  name: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-    color: colors.ink,
-  },
-  username: { fontSize: 14, color: colors.muted },
-  email: { fontSize: 13, color: colors.placeholder },
+    themeBtnActive: { backgroundColor: c.primary },
+    name: {
+      marginTop: 8,
+      fontSize: 20,
+      fontWeight: "600",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    handle: { fontSize: 13, color: c.muted, maxWidth: "100%" },
 
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: withAlpha(colors.primary, 0.2),
-    backgroundColor: colors.primarySoft,
-  },
-  bannerIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-  },
-  bannerText: { flex: 1 },
-  bannerTitle: { fontSize: 15, fontWeight: "700", color: colors.ink },
-  bannerHint: { marginTop: 2, fontSize: 12.5, color: colors.muted },
+    statLine: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      backgroundColor: c.line,
+    },
+    useChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: R - 2,
+      backgroundColor: c.track,
+    },
+    pStat: { flex: 1, alignItems: "center", gap: 2 },
+    pStatValue: { fontSize: 18, fontWeight: "700", color: c.ink },
+    pStatLabel: { fontSize: 12, color: c.muted },
 
-  activeChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: colors.primarySoft,
-  },
-  activeChipText: { fontSize: 12, fontWeight: "700", color: colors.primary },
-  useChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  useChipText: { fontSize: 12, fontWeight: "700", color: colors.ink },
+    dark: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 10,
+      borderRadius: R,
+      backgroundColor: c.primary,
+    },
+    darkIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: withAlpha(c.onPrimary, 0.14),
+    },
+    darkTitle: { fontSize: 14, fontWeight: "600", color: c.onPrimary },
+    darkSub: { marginTop: 1, fontSize: 12, color: withAlpha(c.onPrimary, 0.7) },
 
-  langTabs: { width: 116 },
+    banner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 12,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: withAlpha(c.primary, 0.2),
+      backgroundColor: c.primarySoft,
+    },
+    bannerIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.surface,
+    },
+    bannerText: { flex: 1 },
+    bannerTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
+    bannerHint: { marginTop: 2, fontSize: 12, color: c.muted },
 
-  skelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  skelAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: colors.track,
-  },
-  skelTexts: { flex: 1, gap: 8 },
-  skelBar: { height: 12, borderRadius: 6, backgroundColor: colors.track },
-});
+    activeChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+      backgroundColor: c.primarySoft,
+    },
+    activeChipText: { fontSize: 11, fontWeight: "600", color: c.primary },
+
+    useChipText: { fontSize: 11, fontWeight: "600", color: c.ink },
+
+    langTabs: { width: 104 },
+    themeTabs: { width: 190 },
+
+    skelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    skelAvatar: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      backgroundColor: c.track,
+    },
+    skelTexts: { flex: 1, gap: 8 },
+    skelBar: { height: 12, borderRadius: 4, backgroundColor: c.track },
+  });

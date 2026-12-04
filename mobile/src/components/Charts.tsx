@@ -1,16 +1,35 @@
-import { ReactNode, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { ReactNode, useMemo, useState } from "react";
 import {
-  GestureResponderEvent,
   LayoutChangeEvent,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import { BarChart, LineChart, PieChart } from "react-native-gifted-charts";
+import { useTranslation } from "react-i18next";
 import { formatCompact, formatMoney } from "../lib/format";
-import { colors, radius, space } from "../lib/theme";
+import {
+  colors,
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
+import { useResolvedScheme } from "../lib/themeMode";
 
+// Sama dengan /wallets/new
+const R = 6;
+// Satu tinggi untuk semua grafik supaya pindah tab tidak melompat
+const CHART_H = 140;
+const LABEL_H = 18;
+const CHART_BOX = CHART_H + 40;
+// Lebar kolom label sumbu Y
+const AXIS_W = 40;
+
+/** @deprecated Statis (selalu light). Di komponen pakai `useChart()`. */
 export const CHART = {
   income: "#12B76A",
   incomeTop: "#6CE9A6",
@@ -20,6 +39,66 @@ export const CHART = {
   highlight: "#F7F8FA",
   palette: ["#1F3A5F", "#F5B335", "#12B76A", "#E5509A", "#7A5AF8", "#98A2B3"],
 };
+
+const PALETTE_LIGHT = CHART.palette;
+// Warna pertama dulu navy gelap (#1F3A5F): hilang di atas surface gelap
+const PALETTE_DARK = [
+  "#8FAAE0",
+  "#F5B335",
+  "#34D399",
+  "#F472B6",
+  "#A78BFA",
+  "#98A2B3",
+];
+
+/** Warna grafik yang ikut tema. Pakai ini juga untuk `DonutItem.color` di pemanggil. */
+export function useChart() {
+  const c = useColors();
+  const scheme = useResolvedScheme();
+  return useMemo(
+    () => ({
+      income: "#12B76A",
+      incomeTop: "#6CE9A6",
+      expense: c.primary,
+      expenseTop: "#5C84BA",
+      track: c.track,
+      highlight: c.paper,
+      palette: scheme === "dark" ? PALETTE_DARK : PALETTE_LIGHT,
+    }),
+    [c, scheme],
+  );
+}
+
+/** Bulatkan batas atas ke angka "bulat" agar label sumbu Y rapi. */
+function niceCeil(x: number) {
+  if (x <= 0) return 1;
+  const exp = Math.pow(10, Math.floor(Math.log10(x)));
+  const f = x / exp;
+  const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+  return nf * exp;
+}
+
+const SECTIONS = 2;
+const niceMax = (max: number) => SECTIONS * niceCeil(max / SECTIONS);
+
+/* Properti sumbu & garis bantu yang dipakai semua grafik */
+const makeAxisProps = (c: Colors) => ({
+  noOfSections: SECTIONS,
+  yAxisThickness: 0,
+  yAxisLabelWidth: AXIS_W,
+  yAxisTextStyle: { fontSize: 10, color: c.muted },
+  formatYLabel: (label: string) => {
+    const n = Number(label);
+    return n > 0 ? formatCompact(n) : "0";
+  },
+  xAxisThickness: 1,
+  xAxisColor: c.line,
+  rulesType: "dashed" as const,
+  rulesColor: c.line,
+  dashWidth: 3,
+  dashGap: 5,
+  disableScroll: true,
+});
 
 /* ---------- Pembungkus kartu ---------- */
 
@@ -32,6 +111,7 @@ export function ChartCard({
   subtitle?: string;
   children: ReactNode;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <View style={{ gap: 2 }}>
@@ -43,8 +123,52 @@ export function ChartCard({
   );
 }
 
-function Empty({ text }: { text: string }) {
-  return <Text style={styles.empty}>{text}</Text>;
+function Empty({
+  icon,
+  text,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  text: string;
+}) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.empty}>
+      <Ionicons name={icon} size={20} color={c.muted} />
+      <Text style={styles.emptyText}>{text}</Text>
+    </View>
+  );
+}
+
+/* ---------- Ringkasan dua angka (legenda sekaligus) ---------- */
+
+function Stat({
+  icon,
+  tint,
+  label,
+  value,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  tint: string;
+  label: string;
+  value: string;
+}) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.stat}>
+      <View
+        style={[styles.statIcon, { backgroundColor: withAlpha(tint, 0.12) }]}
+      >
+        <Ionicons name={icon} size={14} color={tint} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.statLabel}>{label}</Text>
+        <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+        </Text>
+      </View>
+    </View>
+  );
 }
 
 /* ---------- 1. Bar: pemasukan vs pengeluaran per bulan ---------- */
@@ -57,7 +181,18 @@ export type TrendPoint = {
   expense: number;
 };
 
-export function BarTrendChart({ points, currency }: { points: TrendPoint[]; currency: string }) {
+export function BarTrendChart({
+  points,
+  currency,
+}: {
+  points: TrendPoint[];
+  currency: string;
+}) {
+  // Semua hook di atas, sebelum early return
+  const { t } = useTranslation();
+  const c = useColors();
+  const chart = useChart();
+  const styles = useThemedStyles(createStyles);
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
 
@@ -66,248 +201,227 @@ export function BarTrendChart({ points, currency }: { points: TrendPoint[]; curr
   const current = points[idx];
   const max = Math.max(0, ...points.flatMap((p) => [p.income, p.expense]));
 
-  if (n === 0 || max === 0) return <Empty text="Belum ada data untuk ditampilkan." />;
+  if (n === 0 || max === 0)
+    return <Empty icon="bar-chart-outline" text={t("charts.emptyData")} />;
 
-  const H = 170;
-  const TOP = 6;
-  const gw = w / n;
-  const bw = Math.max(8, Math.min(16, gw * 0.26));
-  const gap = 4;
-  const barH = (v: number) => (v <= 0 ? 0 : Math.max(8, (v / max) * (H - TOP)));
+  const plotW = Math.max(0, w - AXIS_W - 0);
+  const gw = plotW / n;
+  const bw = Math.max(8, Math.min(14, gw * 0.5));
+  const inner = 3;
+  const groupW = bw * 2 + inner;
+  const between = Math.max(4, gw - groupW);
+
+  const data = points.flatMap((p, i) => {
+    const active = i === idx;
+    const pick = () => setSel(i);
+    return [
+      {
+        value: p.income,
+        label: p.label,
+        labelWidth: groupW,
+        labelTextStyle: {
+          fontSize: 11,
+          color: active ? c.ink : c.muted,
+          fontWeight: active ? ("500" as const) : ("400" as const),
+        },
+        spacing: inner,
+        frontColor: active ? chart.income : withAlpha(chart.income, 0.4),
+        onPress: pick,
+      },
+      {
+        value: p.expense,
+        spacing: between,
+        frontColor: active ? chart.expense : withAlpha(chart.expense, 0.4),
+        onPress: pick,
+      },
+    ];
+  });
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={styles.summaryRow} accessibilityLiveRegion="polite">
-        <View style={{ flex: 1 }}>
-          <Text style={styles.summaryTitle}>{current.title}</Text>
-          <Text style={[styles.summaryValue, { color: CHART.income }]}>
-            +{formatMoney(current.income, currency)}
-          </Text>
-        </View>
-        <View style={{ flex: 1, alignItems: "flex-end" }}>
-          <Text style={styles.summaryTitle}>Pengeluaran</Text>
-          <Text style={[styles.summaryValue, { color: CHART.expense }]}>
-            -{formatMoney(current.expense, currency)}
-          </Text>
+      <View style={{ gap: 0 }} accessibilityLiveRegion="polite">
+        <Text style={styles.periodTitle}>{current.title}</Text>
+        <View style={styles.statBox}>
+          <Stat
+            icon="arrow-down"
+            tint={chart.income}
+            label={t("charts.income")}
+            value={formatMoney(current.income, currency)}
+          />
+          <View style={styles.statLine} />
+          <Stat
+            icon="arrow-up"
+            tint={chart.expense}
+            label={t("charts.expense")}
+            value={formatMoney(current.expense, currency)}
+          />
         </View>
       </View>
 
       <View
-        style={{ height: H + 26 }}
+        style={{ minHeight: CHART_BOX }}
         onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
       >
         {w > 0 ? (
-          <Svg width={w} height={H} style={styles.abs} pointerEvents="none">
-            <Defs>
-              <LinearGradient id="barIncome" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={CHART.incomeTop} />
-                <Stop offset="1" stopColor={CHART.income} />
-              </LinearGradient>
-              <LinearGradient id="barExpense" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={CHART.expenseTop} />
-                <Stop offset="1" stopColor={CHART.expense} />
-              </LinearGradient>
-            </Defs>
-            {points.map((p, i) => {
-              const cx = gw * i + gw / 2;
-              const xi = cx - bw - gap / 2;
-              const xe = cx + gap / 2;
-              const active = i === idx;
-              const hi = barH(p.income);
-              const he = barH(p.expense);
-              return (
-                <G key={p.key}>
-                  {active ? (
-                    <Rect x={gw * i + 3} y={0} width={gw - 6} height={H} rx={14} fill={CHART.highlight} />
-                  ) : null}
-                  <Rect x={xi} y={TOP} width={bw} height={H - TOP} rx={bw / 2} fill={CHART.track} />
-                  <Rect x={xe} y={TOP} width={bw} height={H - TOP} rx={bw / 2} fill={CHART.track} />
-                  {hi > 0 ? (
-                    <Rect
-                      x={xi}
-                      y={H - hi}
-                      width={bw}
-                      height={hi}
-                      rx={bw / 2}
-                      fill="url(#barIncome)"
-                      opacity={active ? 1 : 0.6}
-                    />
-                  ) : null}
-                  {he > 0 ? (
-                    <Rect
-                      x={xe}
-                      y={H - he}
-                      width={bw}
-                      height={he}
-                      rx={bw / 2}
-                      fill="url(#barExpense)"
-                      opacity={active ? 1 : 0.6}
-                    />
-                  ) : null}
-                </G>
-              );
-            })}
-          </Svg>
+          <BarChart
+            {...makeAxisProps(c)}
+            data={data}
+            width={plotW}
+            height={CHART_H}
+            maxValue={niceMax(max)}
+            barWidth={bw}
+            initialSpacing={Math.max(0, (gw - groupW) / 5)}
+            endSpacing={0}
+            barBorderTopLeftRadius={3}
+            barBorderTopRightRadius={3}
+            isAnimated={true}
+          />
         ) : null}
-
-        <View style={[StyleSheet.absoluteFill, { flexDirection: "row" }]}>
-          {points.map((p, i) => (
-            <Pressable
-              key={p.key}
-              onPress={() => setSel(i)}
-              accessibilityRole="button"
-              accessibilityLabel={`${p.title}: pemasukan ${formatCompact(p.income)}, pengeluaran ${formatCompact(p.expense)}`}
-              style={{ flex: 1, justifyContent: "flex-end" }}
-            >
-              <Text style={[styles.axis, i === idx && styles.axisActive]}>{p.label}</Text>
-            </Pressable>
-          ))}
-        </View>
       </View>
-
-      <View style={styles.legend}>
-        <LegendDot color={CHART.income} label="Pemasukan" />
-        <LegendDot color={CHART.expense} label="Pengeluaran" />
-      </View>
-    </View>
-  );
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={styles.legendItem}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={styles.legendText}>{label}</Text>
     </View>
   );
 }
 
 /* ---------- 2. Area: tren harian ---------- */
 
-export type DayPoint = { key: string; label: string; title: string; value: number };
-
-/** Kurva halus (Catmull-Rom -> bezier), dijepit supaya tidak melengkung di bawah dasar. */
-function smoothPath(pts: { x: number; y: number }[]) {
-  if (pts.length === 0) return "";
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] ?? p2;
-    const lo = Math.min(p1.y, p2.y);
-    const hi = Math.max(p1.y, p2.y);
-    const clamp = (v: number) => Math.min(hi, Math.max(lo, v));
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = clamp(p1.y + (p2.y - p0.y) / 6);
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = clamp(p2.y - (p3.y - p1.y) / 6);
-    d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
-  }
-  return d;
-}
+export type DayPoint = {
+  key: string;
+  label: string;
+  title: string;
+  value: number;
+};
 
 export function AreaChart({
   points,
   currency,
   caption,
-  color = colors.primary,
+  color,
 }: {
   points: DayPoint[];
   currency: string;
   caption: string;
+  /** Default: `primary` tema aktif */
   color?: string;
 }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const [w, setW] = useState(0);
-  const [sel, setSel] = useState<number | null>(null);
+  const lineColor = color ?? c.primary;
 
   const n = points.length;
   const total = points.reduce((s, p) => s + p.value, 0);
   const max = Math.max(0, ...points.map((p) => p.value));
 
-  if (n === 0 || max === 0) return <Empty text="Belum ada pengeluaran bulan ini." />;
+  if (n === 0 || max === 0)
+    return <Empty icon="pulse-outline" text={t("charts.emptyExpense")} />;
 
-  const H = 140;
-  const PAD = 10;
-  const xAt = (i: number) => (n === 1 ? w / 2 : (i / (n - 1)) * w);
-  const yAt = (v: number) => H - PAD - (v / max) * (H - PAD * 2);
-  const pts = points.map((p, i) => ({ x: xAt(i), y: yAt(p.value) }));
-  const line = smoothPath(pts);
-  const area = n > 1 ? `${line} L ${pts[n - 1].x} ${H} L ${pts[0].x} ${H} Z` : "";
+  const plotW = Math.max(0, w - AXIS_W - 8);
+  const spacing = n > 1 ? plotW / (n - 1) : 0;
 
-  const pick = (e: GestureResponderEvent) => {
-    if (!w) return;
-    const i = n === 1 ? 0 : Math.round((e.nativeEvent.locationX / w) * (n - 1));
-    setSel(Math.min(n - 1, Math.max(0, i)));
-  };
+  // Geser halus jika label masih meleset (positif = ke kanan)
+  const X_SHIFT = 0;
+  const LW = 48;
 
-  const ticks = Array.from(new Set([0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1]));
-  const shown = sel !== null ? points[sel] : null;
+  const ticks = Array.from(
+    new Set([0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1]),
+  );
+
+  // Tanpa label di data: label digambar sendiri di bawah
+  const data = points.map((p) => ({ value: p.value, title: p.title }));
 
   return (
     <View style={{ gap: space.md }}>
       <View style={styles.summaryRow} accessibilityLiveRegion="polite">
         <View style={{ flex: 1 }}>
-          <Text style={styles.summaryValue}>{formatMoney(shown ? shown.value : total, currency)}</Text>
-          <Text style={styles.summaryTitle}>{shown ? shown.title : caption}</Text>
+          <Text style={styles.summaryValue}>
+            {formatMoney(total, currency)}
+          </Text>
+          <Text style={styles.summaryTitle}>{caption}</Text>
         </View>
-        {shown ? (
-          <Pressable onPress={() => setSel(null)} hitSlop={10} accessibilityRole="button">
-            <Text style={styles.reset}>Reset</Text>
-          </Pressable>
-        ) : (
-          <Text style={styles.hint}>Geser untuk lihat per hari</Text>
-        )}
+        <Text style={styles.hint}>{t("charts.dragHint")}</Text>
       </View>
 
       <View
-        style={{ height: H }}
+        style={{ minHeight: CHART_BOX }}
         onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={pick}
-        onResponderMove={pick}
       >
         {w > 0 ? (
-          <Svg width={w} height={H} pointerEvents="none">
-            <Defs>
-              <LinearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={color} stopOpacity={0.3} />
-                <Stop offset="1" stopColor={color} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            {[0.25, 0.5, 0.75].map((f) => (
-              <Line
-                key={f}
-                x1={0}
-                x2={w}
-                y1={PAD + (H - PAD * 2) * f}
-                y2={PAD + (H - PAD * 2) * f}
-                stroke={CHART.track}
-                strokeWidth={1}
-                strokeDasharray="4 6"
-              />
-            ))}
-            {n > 1 ? <Path d={area} fill="url(#areaFill)" /> : null}
-            {n > 1 ? (
-              <Path d={line} stroke={color} strokeWidth={2.5} fill="none" strokeLinecap="round" />
-            ) : null}
-            {sel !== null ? (
-              <>
-                <Line x1={pts[sel].x} x2={pts[sel].x} y1={0} y2={H} stroke={color} strokeOpacity={0.25} strokeWidth={1.5} />
-                <Circle cx={pts[sel].x} cy={pts[sel].y} r={9} fill={color} fillOpacity={0.18} />
-                <Circle cx={pts[sel].x} cy={pts[sel].y} r={5} fill="#FFFFFF" stroke={color} strokeWidth={2.5} />
-              </>
-            ) : null}
-          </Svg>
-        ) : null}
-      </View>
+          <>
+            <LineChart
+              {...makeAxisProps(c)}
+              data={data}
+              areaChart
+              curved
+              width={plotW}
+              height={CHART_H}
+              xAxisLabelsHeight={0}
+              maxValue={niceMax(max)}
+              spacing={spacing}
+              initialSpacing={0}
+              endSpacing={0}
+              color={lineColor}
+              thickness={2}
+              hideDataPoints
+              startFillColor={lineColor}
+              endFillColor={lineColor}
+              startOpacity={0.22}
+              endOpacity={0}
+              isAnimated={true}
+              pointerConfig={{
+                pointerStripColor: withAlpha(lineColor, 0.3),
+                pointerStripWidth: 1,
+                pointerColor: lineColor,
+                radius: 4,
+                pointerLabelWidth: 132,
+                pointerLabelHeight: 48,
+                autoAdjustPointerLabelPosition: true,
+                pointerLabelComponent: (items: any[]) => (
+                  <View style={styles.tooltip}>
+                    <Text style={styles.tooltipTitle} numberOfLines={1}>
+                      {items[0]?.title}
+                    </Text>
+                    <Text style={styles.tooltipValue} numberOfLines={1}>
+                      {formatMoney(items[0]?.value ?? 0, currency)}
+                    </Text>
+                  </View>
+                ),
+              }}
+            />
 
-      <View style={styles.ticks}>
-        {ticks.map((i) => (
-          <Text key={i} style={styles.axisPlain}>
-            {points[i].label}
-          </Text>
-        ))}
+            {/* Label sumbu X, tepat di bawah titik datanya */}
+            <View
+              style={{
+                height: LABEL_H,
+                marginLeft: AXIS_W + X_SHIFT,
+                width: plotW,
+              }}
+            >
+              {ticks.map((i) => {
+                const first = i === 0;
+                const last = i === n - 1;
+                const x = i * spacing;
+                return (
+                  <Text
+                    key={points[i].key}
+                    numberOfLines={1}
+                    style={{
+                      position: "absolute",
+                      top: 4,
+                      width: LW,
+                      left: first ? 0 : last ? plotW - LW : x - LW / 2,
+                      textAlign: first ? "left" : last ? "right" : "center",
+                      fontSize: 11,
+                      color: c.muted,
+                    }}
+                  >
+                    {points[i].label}
+                  </Text>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -315,74 +429,80 @@ export function AreaChart({
 
 /* ---------- 3. Donut: komposisi kategori ---------- */
 
-export type DonutItem = { key: string; label: string; value: number; color: string };
+export type DonutItem = {
+  key: string;
+  label: string;
+  value: number;
+  color: string;
+};
 
 export function DonutChart({
   items,
   currency,
-  centerLabel = "Total",
+  centerLabel,
 }: {
   items: DonutItem[];
   currency: string;
+  /** Default: `t("charts.total")` */
   centerLabel?: string;
 }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const [sel, setSel] = useState<string | null>(null);
   const total = items.reduce((s, i) => s + i.value, 0);
-  if (total <= 0) return <Empty text="Belum ada pengeluaran bulan ini." />;
+  if (total <= 0)
+    return <Empty icon="pie-chart-outline" text={t("charts.emptyExpense")} />;
 
-  const SIZE = 184;
-  const STROKE = 26;
-  const r = (SIZE - STROKE - 6) / 2;
-  const c = SIZE / 2;
-  const circ = 2 * Math.PI * r;
-  const gapLen = items.length > 1 ? 3 : 0;
-
+  const RADIUS = 78;
+  const THICK = 18;
   const selected = items.find((i) => i.key === sel) ?? null;
-  let acc = 0;
+  const toggle = (key: string) => setSel((cur) => (cur === key ? null : key));
+  const defaultCenter = centerLabel ?? t("charts.total");
+
+  const data = items.map((item) => ({
+    value: item.value,
+    color:
+      selected && selected.key !== item.key
+        ? withAlpha(item.color, 0.3)
+        : item.color,
+    focused: selected?.key === item.key,
+    onPress: () => toggle(item.key),
+  }));
 
   return (
-    <View style={{ gap: space.lg }}>
-      <View style={{ alignItems: "center" }}>
-        <View style={{ width: SIZE, height: SIZE }}>
-          <Svg width={SIZE} height={SIZE}>
-            <Circle cx={c} cy={c} r={r} stroke={CHART.track} strokeWidth={STROKE} fill="none" />
-            {items.map((item) => {
-              const len = (item.value / total) * circ;
-              const dash = Math.max(0, len - gapLen);
-              const offset = acc;
-              acc += len;
-              const active = selected?.key === item.key;
-              return (
-                <Circle
-                  key={item.key}
-                  cx={c}
-                  cy={c}
-                  r={r}
-                  stroke={item.color}
-                  strokeWidth={active ? STROKE + 6 : STROKE}
-                  strokeOpacity={selected && !active ? 0.35 : 1}
-                  strokeDasharray={`${dash} ${circ - dash}`}
-                  strokeDashoffset={-offset}
-                  rotation={-90}
-                  origin={`${c}, ${c}`}
-                  fill="none"
-                  onPress={() => setSel(active ? null : item.key)}
-                />
-              );
-            })}
-          </Svg>
-          <View style={styles.donutCenter} pointerEvents="none">
-            <Text style={styles.donutLabel} numberOfLines={1}>
-              {selected ? selected.label : centerLabel}
-            </Text>
-            <Text style={styles.donutValue}>
-              {formatCompact(selected ? selected.value : total)}
-            </Text>
-            {selected ? (
-              <Text style={styles.donutLabel}>{Math.round((selected.value / total) * 100)}%</Text>
-            ) : null}
-          </View>
-        </View>
+    <View style={{ gap: space.md }}>
+      <View style={{ alignItems: "center", paddingVertical: 6 }}>
+        <PieChart
+          data={data}
+          donut
+          radius={RADIUS}
+          innerRadius={RADIUS - THICK}
+          innerCircleColor={c.surface}
+          strokeWidth={2}
+          strokeColor={c.surface}
+          extraRadius={4}
+          isAnimated={true}
+          centerLabelComponent={() => (
+            <View style={styles.donutCenter}>
+              <Text style={styles.donutLabel} numberOfLines={1}>
+                {selected ? selected.label : defaultCenter}
+              </Text>
+              <Text
+                style={styles.donutValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {formatCompact(selected ? selected.value : total)}
+              </Text>
+              {selected ? (
+                <Text style={styles.donutLabel}>
+                  {Math.round((selected.value / total) * 100)}%
+                </Text>
+              ) : null}
+            </View>
+          )}
+        />
       </View>
 
       <View style={{ gap: 2 }}>
@@ -391,17 +511,21 @@ export function DonutChart({
           return (
             <Pressable
               key={item.key}
-              onPress={() => setSel(active ? null : item.key)}
+              onPress={() => toggle(item.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              style={[styles.legendRow, active && { backgroundColor: CHART.highlight }]}
+              style={[styles.legendRow, active && { backgroundColor: c.paper }]}
             >
-              <View style={[styles.dot, { backgroundColor: item.color }]} />
+              <View style={[styles.swatch, { backgroundColor: item.color }]} />
               <Text style={styles.legendName} numberOfLines={1}>
                 {item.label}
               </Text>
-              <Text style={styles.legendPct}>{Math.round((item.value / total) * 100)}%</Text>
-              <Text style={styles.legendAmount}>{formatMoney(item.value, currency)}</Text>
+              <Text style={styles.legendPct}>
+                {Math.round((item.value / total) * 100)}%
+              </Text>
+              <Text style={styles.legendAmount} numberOfLines={1}>
+                {formatMoney(item.value, currency)}
+              </Text>
             </Pressable>
           );
         })}
@@ -410,54 +534,119 @@ export function DonutChart({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: radius.field + 4,
-    padding: space.md,
-    gap: space.md,
-  },
-  cardTitle: { fontSize: 17, fontWeight: "700", color: colors.ink },
-  cardSub: { fontSize: 13, color: colors.muted },
-  empty: { fontSize: 14, color: colors.muted, paddingVertical: space.md },
-  abs: { position: "absolute", top: 0, left: 0 },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: c.surface,
+      borderColor: c.line,
+      borderWidth: 1,
+      borderRadius: R,
+      padding: 14,
+      gap: space.md,
+    },
+    cardTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
+    cardSub: { fontSize: 12, color: c.muted },
 
-  summaryRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  summaryTitle: { fontSize: 13, color: colors.muted },
-  summaryValue: { fontSize: 20, fontWeight: "700", color: colors.ink, letterSpacing: -0.2 },
-  hint: { fontSize: 12, color: colors.placeholder, marginTop: 4 },
-  reset: { fontSize: 13, fontWeight: "700", color: colors.primary },
+    empty: {
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      minHeight: CHART_BOX,
+      borderRadius: R,
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: c.line,
+    },
+    emptyText: { fontSize: 12, color: c.muted },
 
-  axis: { textAlign: "center", fontSize: 12, color: colors.muted, paddingBottom: 2 },
-  axisActive: { color: colors.ink, fontWeight: "700" },
-  axisPlain: { fontSize: 12, color: colors.muted },
-  ticks: { flexDirection: "row", justifyContent: "space-between" },
+    /* ringkasan */
+    periodTitle: { fontSize: 13, fontWeight: "600", color: c.ink },
+    statBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+    statIcon: {
+      width: 24,
+      height: 24,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    statLabel: { fontSize: 11, color: c.muted },
+    statValue: { fontSize: 13, fontWeight: "600", color: c.ink },
+    statLine: {
+      width: StyleSheet.hairlineWidth,
+      alignSelf: "stretch",
+      marginHorizontal: 10,
+      backgroundColor: c.line,
+    },
 
-  legend: { flexDirection: "row", justifyContent: "center", gap: space.lg },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendText: { fontSize: 13, color: colors.muted },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+    summaryRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: space.md,
+    },
+    summaryTitle: { fontSize: 12, color: c.muted, marginTop: 1 },
+    summaryValue: {
+      fontSize: 18,
+      fontWeight: "700",
+      color: c.ink,
+      letterSpacing: -0.3,
+    },
+    hint: { fontSize: 11, color: c.placeholder, marginTop: 4 },
 
-  donutCenter: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 34,
-  },
-  donutLabel: { fontSize: 12, color: colors.muted },
-  donutValue: { fontSize: 22, fontWeight: "700", color: colors.ink, letterSpacing: -0.3 },
+    /* tooltip grafik harian: latar = ink, teks = paper, jadi selalu kontras */
+    tooltip: {
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: R,
+      backgroundColor: c.ink,
+      gap: 1,
+    },
+    tooltipTitle: { fontSize: 11, color: withAlpha("#FFFFFF", 0) && c.muted },
+    tooltipValue: { fontSize: 13, fontWeight: "600", color: c.paper },
 
-  legendRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingVertical: 8,
-    paddingHorizontal: space.sm,
-    borderRadius: 10,
-  },
-  legendName: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
-  legendPct: { fontSize: 13, color: colors.muted, width: 40, textAlign: "right" },
-  legendAmount: { fontSize: 14, fontWeight: "700", color: colors.ink, minWidth: 96, textAlign: "right" },
-});
+    /* donut */
+    donutCenter: {
+      alignItems: "center",
+      justifyContent: "center",
+      maxWidth: 90,
+    },
+    donutLabel: { fontSize: 11, color: c.muted },
+    donutValue: {
+      fontSize: 18,
+      fontWeight: "700",
+      color: c.ink,
+      letterSpacing: -0.3,
+    },
+
+    legendRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      paddingVertical: 7,
+      paddingHorizontal: space.sm,
+      borderRadius: R - 2,
+    },
+    swatch: { width: 8, height: 8, borderRadius: 2 },
+    legendName: { flex: 1, fontSize: 13, fontWeight: "500", color: c.ink },
+    legendPct: {
+      fontSize: 12,
+      color: c.muted,
+      width: 36,
+      textAlign: "right",
+    },
+    legendAmount: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: c.ink,
+      minWidth: 88,
+      textAlign: "right",
+    },
+  });

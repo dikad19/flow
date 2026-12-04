@@ -37,6 +37,11 @@ export type Wallet = {
   includeInTotal: boolean;
   initialBalance: number;
   balance: number;
+  // Opsional: tampil di detail dompet kalau API mengirimnya
+  creditLimit?: number | null;
+  billingDay?: number | null;
+  dueDay?: number | null;
+  accountLast4?: string | null;
 };
 
 export type Category = {
@@ -46,6 +51,121 @@ export type Category = {
   icon: string | null;
   color: string | null;
   isEssential: boolean;
+};
+
+export type BudgetPeriod = "WEEKLY" | "MONTHLY" | "YEARLY";
+export type BudgetStatus = "OK" | "WARNING" | "OVER";
+
+export const BUDGET_PERIOD_LABEL: Record<BudgetPeriod, string> = {
+  WEEKLY: "Mingguan",
+  MONTHLY: "Bulanan",
+  YEARLY: "Tahunan",
+};
+
+export type Budget = {
+  id: string;
+  name: string;
+  period: BudgetPeriod;
+  /** null = anggaran total (semua pengeluaran) */
+  category: { id: string; name: string; icon: string | null } | null;
+  amount: number;
+  alertThreshold: number;
+  spent: number;
+  remaining: number;
+  /** spent / amount; bisa lebih dari 1 kalau melebihi anggaran */
+  ratio: number;
+  status: BudgetStatus;
+  periodStart: string;
+  periodEnd: string;
+};
+
+export type CreateBudgetInput = {
+  categoryId?: string | null;
+  name?: string;
+  amount: number;
+  period: BudgetPeriod;
+  alertThreshold: number;
+};
+
+export type UpdateBudgetInput = {
+  name?: string;
+  amount?: number;
+  alertThreshold?: number;
+};
+
+export type GoalStatus = "ACTIVE" | "ACHIEVED" | "PAUSED" | "CANCELLED";
+
+export type Goal = {
+  id: string;
+  name: string;
+  emoji: string | null;
+  targetAmount: number;
+  currentAmount: number;
+  remaining: number;
+  /** currentAmount / targetAmount, maksimal 1 */
+  ratio: number;
+  targetDate: string | null;
+  priority: number;
+  status: GoalStatus;
+  isEmergencyFund: boolean;
+  achievedAt: string | null;
+};
+
+export type CreateGoalInput = {
+  name: string;
+  emoji?: string;
+  targetAmount: number;
+  priority?: number;
+  isEmergencyFund?: boolean;
+};
+
+export type DebtType = "DEBT" | "RECEIVABLE";
+export type DebtStatus = "ACTIVE" | "PAID" | "OVERDUE" | "FORGIVEN";
+
+export const DEBT_TYPE_LABEL: Record<DebtType, string> = {
+  DEBT: "Utang",
+  RECEIVABLE: "Piutang",
+};
+
+export type Debt = {
+  id: string;
+  type: DebtType;
+  createdById: string;
+  counterpartyName: string;
+  principal: number;
+  remaining: number;
+  paid: number;
+  /** paid / principal, maksimal 1 */
+  ratio: number;
+  interestRatePct: number | null;
+  installmentAmount: number | null;
+  installmentCount: number | null;
+  startDate: string;
+  dueDate: string | null;
+  status: DebtStatus;
+  priority: number;
+  note: string | null;
+};
+
+export type DebtList = {
+  summary: { totalDebt: number; totalReceivable: number };
+  items: Debt[];
+};
+
+export type CreateDebtInput = {
+  type: DebtType;
+  counterpartyName: string;
+  principal: number;
+  remaining?: number;
+  dueDate?: string;
+  note?: string;
+};
+
+export type PayDebtInput = {
+  walletId: string;
+  amount: number;
+  interestPart?: number;
+  note?: string;
 };
 
 export type Tx = {
@@ -145,6 +265,8 @@ export const financeApi = {
       from: Date;
       to: Date;
       type?: TxType;
+      /** hanya transaksi yang menyentuh dompet ini (asal atau tujuan transfer) */
+      walletId?: string;
       cursor?: string | null;
       limit?: number;
     },
@@ -154,6 +276,7 @@ export const financeApi = {
         from: p.from.toISOString(),
         to: p.to.toISOString(),
         type: p.type,
+        walletId: p.walletId,
         cursor: p.cursor,
         limit: p.limit ?? 30,
       })}`,
@@ -173,4 +296,41 @@ export const financeApi = {
 
   categories: (spaceId: string) =>
     api<Category[]>(`/spaces/${spaceId}/categories`),
+
+  budgets: (spaceId: string) => api<Budget[]>(`/spaces/${spaceId}/budgets`),
+  createBudget: (spaceId: string, body: CreateBudgetInput) =>
+    api<{ id: string }>(`/spaces/${spaceId}/budgets`, {
+      method: "POST",
+      body,
+    }),
+  updateBudget: (spaceId: string, id: string, body: UpdateBudgetInput) =>
+    api(`/spaces/${spaceId}/budgets/${id}`, { method: "PATCH", body }),
+  deleteBudget: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/budgets/${id}`, { method: "DELETE" }),
+
+  goals: (spaceId: string) => api<Goal[]>(`/spaces/${spaceId}/goals`),
+  createGoal: (spaceId: string, body: CreateGoalInput) =>
+    api<{ id: string }>(`/spaces/${spaceId}/goals`, { method: "POST", body }),
+  deleteGoal: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/goals/${id}`, { method: "DELETE" }),
+  contribute: (
+    spaceId: string,
+    id: string,
+    body: { amount: number; note?: string },
+  ) =>
+    api<Goal>(`/spaces/${spaceId}/goals/${id}/contributions`, {
+      method: "POST",
+      body,
+    }),
+
+  debts: (spaceId: string) => api<DebtList>(`/spaces/${spaceId}/debts`),
+  createDebt: (spaceId: string, body: CreateDebtInput) =>
+    api<{ id: string }>(`/spaces/${spaceId}/debts`, { method: "POST", body }),
+  deleteDebt: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/debts/${id}`, { method: "DELETE" }),
+  payDebt: (spaceId: string, id: string, body: PayDebtInput) =>
+    api<Debt>(`/spaces/${spaceId}/debts/${id}/payments`, {
+      method: "POST",
+      body,
+    }),
 };

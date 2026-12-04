@@ -1,17 +1,45 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
-import { colors, radius } from "../lib/theme";
+import {
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
+
+// Sama dengan layar lain
+const R = 6;
+const BTN_H = 36;
 
 type Props = {
   title: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
 };
 
-export function Button({ title, onPress, loading, disabled, variant = "primary" }: Props) {
+export function Button({
+  title,
+  onPress,
+  loading,
+  disabled,
+  variant = "primary",
+}: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const inactive = !!disabled || !!loading;
-  const secondary = variant === "secondary";
+  const primary = variant === "primary";
+
+  const spinner = primary
+    ? colors.onPrimary
+    : variant === "danger"
+      ? colors.error
+      : colors.ink;
+  const textColor = primary
+    ? styles.textPrimary
+    : variant === "danger"
+      ? styles.textDanger
+      : styles.textSecondary;
 
   return (
     <Pressable
@@ -21,36 +49,46 @@ export function Button({ title, onPress, loading, disabled, variant = "primary" 
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        secondary ? styles.secondary : styles.primary,
-        pressed && (secondary ? styles.secondaryPressed : styles.primaryPressed),
+        variant === "primary" && styles.primary,
+        variant === "secondary" && styles.secondary,
+        variant === "danger" && styles.danger,
+        pressed && variant === "primary" && styles.primaryPressed,
+        pressed && variant === "secondary" && styles.secondaryPressed,
+        pressed && variant === "danger" && { opacity: 0.7 },
         inactive && styles.inactive,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={secondary ? colors.ink : "#FFFFFF"} />
+        <ActivityIndicator size="small" color={spinner} />
       ) : (
-        <Text style={[styles.text, secondary ? styles.textSecondary : styles.textPrimary]}>
-          {title}
-        </Text>
+        <Text style={[styles.text, textColor]}>{title}</Text>
       )}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 52,
-    borderRadius: radius.button,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 20,
-  },
-  primary: { backgroundColor: colors.primary },
-  primaryPressed: { backgroundColor: colors.primaryPressed },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  secondaryPressed: { backgroundColor: colors.paper },
-  inactive: { opacity: 0.6 },
-  text: { fontSize: 16, fontWeight: "600" },
-  textPrimary: { color: "#FFFFFF" },
-  textSecondary: { color: colors.ink },
-});
+/** Di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    base: {
+      minHeight: BTN_H,
+      borderRadius: R,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 16,
+    },
+    primary: { backgroundColor: c.primary },
+    primaryPressed: { backgroundColor: c.primaryPressed },
+    secondary: {
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.line,
+    },
+    secondaryPressed: { backgroundColor: c.paper },
+    danger: { backgroundColor: withAlpha(c.error, 0.08) },
+    inactive: { opacity: 0.6 },
+    text: { fontSize: 14, fontWeight: "500" },
+    textPrimary: { color: c.onPrimary },
+    textSecondary: { color: c.ink },
+    textDanger: { color: c.error },
+  });

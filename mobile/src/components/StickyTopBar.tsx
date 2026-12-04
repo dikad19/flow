@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, space } from "../lib/theme";
+import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
+import { useLayout } from "../lib/layout";
 
-export const TOPBAR_H = 42; // tinggi baris avatar / ikon
-export const TOPBAR_GAP = 20; // jarak ke MonthPicker (dulu marginBottom)
+export const TOPBAR_H = 35;
+export const TOPBAR_GAP = 20;
 
 export function StickyTopBar({
   scrollY,
@@ -14,7 +15,10 @@ export function StickyTopBar({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const top = insets.top + space.md; // sama dengan paddingTop di HeroHeader
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const { contentMax, padH } = useLayout();
+  const top = insets.top + space.md;
 
   const bg = scrollY.interpolate({
     inputRange: [0, 80],
@@ -35,22 +39,24 @@ export function StickyTopBar({
             backgroundColor: colors.paper,
             opacity: bg,
             borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: colors.errorBg,
+            borderBottomColor: colors.line,
           },
         ]}
       />
-      <View style={[styles.inner, { paddingTop: top }]}>{children}</View>
+      <View
+        style={[
+          styles.inner,
+          { paddingTop: top, maxWidth: contentMax, paddingHorizontal: padH },
+        ]}
+      >
+        {children}
+      </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 },
-  inner: {
-    width: "100%",
-    maxWidth: 560,
-    alignSelf: "center",
-    paddingHorizontal: 6,
-    paddingVertical: space.md,
-  },
-});
+const makeStyles = (_c: Colors) =>
+  StyleSheet.create({
+    wrap: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 },
+    inner: { width: "100%", alignSelf: "center", paddingVertical: space.md },
+  });

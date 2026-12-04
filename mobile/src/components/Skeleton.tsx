@@ -7,7 +7,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { colors, radius, space } from "../lib/theme";
+import { radius, space, useColors, withAlpha } from "../lib/theme";
 
 /** Blok placeholder berdenyut. tone="light" untuk latar hero, "dark" untuk lembar konten. */
 export function Skeleton({
@@ -23,6 +23,7 @@ export function Skeleton({
   tone?: "light" | "dark";
   style?: StyleProp<ViewStyle>;
 }) {
+  const colors = useColors();
   const opacity = useRef(new Animated.Value(0.55)).current;
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function Skeleton({
           height,
           borderRadius: r,
           backgroundColor:
-            tone === "light" ? "rgba(255,255,255,0.22)" : colors.line,
+            tone === "light" ? withAlpha(colors.onPrimary, 0.22) : colors.line,
           opacity,
         },
         style,

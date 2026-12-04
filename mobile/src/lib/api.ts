@@ -1,6 +1,9 @@
 import { deleteItem, getItem, setItem } from "./storage";
+import i18n from "../i18n";
 
-const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const BASE_URL = (
+  process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000"
+).replace(/\/$/, "");
 const ACCESS_KEY = "poketto.accessToken";
 const REFRESH_KEY = "poketto.refreshToken";
 
@@ -48,8 +51,16 @@ export function getRefreshToken() {
   return getItem(REFRESH_KEY);
 }
 
-async function send(path: string, method: string, body: unknown, withAuth: boolean) {
-  const headers: Record<string, string> = { Accept: "application/json" };
+async function send(
+  path: string,
+  method: string,
+  body: unknown,
+  withAuth: boolean,
+) {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    AcceptLanguage: i18n.language,
+  };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (withAuth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
@@ -62,7 +73,7 @@ async function send(path: string, method: string, body: unknown, withAuth: boole
   } catch {
     throw new ApiError(
       0,
-      "Tidak bisa terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi."
+      "Tidak bisa terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi.",
     );
   }
 }
@@ -73,7 +84,12 @@ function refreshTokens(): Promise<RefreshResult> {
       const refreshToken = await getRefreshToken();
       if (!refreshToken) return "expired";
       try {
-        const res = await send("/auth/refresh", "POST", { refreshToken }, false);
+        const res = await send(
+          "/auth/refresh",
+          "POST",
+          { refreshToken },
+          false,
+        );
         if (res.ok) {
           await saveTokens((await res.json()) as Tokens);
           return "ok";
@@ -101,7 +117,7 @@ type Options = {
 
 export async function api<T = unknown>(
   path: string,
-  { method = "GET", body, auth = true }: Options = {}
+  { method = "GET", body, auth = true }: Options = {},
 ): Promise<T> {
   let res = await send(path, method, body, auth);
 
@@ -125,7 +141,11 @@ export async function api<T = unknown>(
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, data?.error ?? "Terjadi kesalahan. Coba lagi.", data?.details);
+    throw new ApiError(
+      res.status,
+      data?.error ?? "Terjadi kesalahan. Coba lagi.",
+      data?.details,
+    );
   }
   return data as T;
 }

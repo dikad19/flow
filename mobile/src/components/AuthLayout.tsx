@@ -1,5 +1,12 @@
 import { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Href, Link } from "expo-router";
 import { colors, radius, space } from "../lib/theme";
@@ -16,11 +23,16 @@ type Props = {
 function Brand() {
   return (
     <View style={styles.brand}>
-      <View style={styles.logo} accessible accessibilityRole="image" accessibilityLabel="Logo Poketto">
+      <View
+        style={styles.logo}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="Logo Flow"
+      >
         <View style={styles.stitch} />
         <View style={styles.coin} />
       </View>
-      <Text style={styles.brandName}>Poketto</Text>
+      <Text style={styles.brandName}>Flow</Text>
     </View>
   );
 }
@@ -39,7 +51,10 @@ export function AuthLayout({
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.content}>
             <Brand />
             <Text style={styles.title} accessibilityRole="header">
@@ -106,7 +121,12 @@ const styles = StyleSheet.create({
     color: colors.ink,
     letterSpacing: -0.3,
   },
-  subtitle: { fontSize: 16, lineHeight: 24, color: colors.muted, marginTop: space.sm },
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.muted,
+    marginTop: space.sm,
+  },
   form: { marginTop: space.lg },
   footerText: {
     fontSize: 15,

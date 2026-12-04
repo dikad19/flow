@@ -2,28 +2,40 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { formatCompact, formatMoney } from "../lib/format";
 import type { BillItem } from "../lib/bills";
-import { colors, space, withAlpha } from "../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
 import { SHEET_OVERLAP } from "./SpaceUI";
 import { Skeleton } from "./Skeleton";
+import { useLayout } from "../lib/layout";
 
-// Sama dengan /wallets/new
 const R = 6;
-
-// Background is now light (colors.paper), so text/accents switched to dark tones
-const GOOD = "#027A48"; // darker green, readable on light
-const BAD = "#B54708"; // darker orange, readable on light
-const SOFT = colors.muted;
-
 const BILLS_VISIBLE = 5;
 
 export function HeroHeader({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const { contentMax, padH } = useLayout();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.shell}>
-      <View style={[styles.inner, { paddingTop: insets.top + space.md }]}>
+      <View
+        style={[
+          styles.inner,
+          {
+            paddingTop: insets.top + space.md,
+            maxWidth: contentMax,
+            paddingHorizontal: padH,
+          },
+        ]}
+      >
         {children}
       </View>
     </View>
@@ -46,7 +58,11 @@ function BillsCard({
   currency: string;
   heading: string;
 }) {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
 
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -66,12 +82,12 @@ function BillsCard({
         <View style={{ flex: 1 }}>
           <Text style={styles.billsTitle}>{heading}</Text>
           <Text style={styles.billsSub}>
-            {paidCount} dari {items.length} lunas
+            {t("hero.bills.paidOf", { paid: paidCount, total: items.length })}
           </Text>
         </View>
         <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
           <Text style={styles.billsSub}>
-            {unpaidTotal > 0 ? "Belum dibayar" : "Semua lunas"}
+            {unpaidTotal > 0 ? t("hero.bills.unpaid") : t("hero.bills.allPaid")}
           </Text>
           {unpaidTotal > 0 ? (
             <Text style={styles.billsUnpaid} numberOfLines={1}>
@@ -94,9 +110,13 @@ function BillsCard({
           : late
             ? "alert-circle-outline"
             : "circle-outline";
-        const iconColor = it.paid ? GOOD : late ? colors.error : SOFT;
-        const status = it.paid ? "Lunas" : late ? "Terlambat" : "Jatuh tempo";
-        const dateLabel = it.due.toLocaleDateString("id-ID", {
+        const iconColor = it.paid ? c.positive : late ? c.error : c.muted;
+        const status = it.paid
+          ? t("hero.bills.paid")
+          : late
+            ? t("hero.bills.late")
+            : t("hero.bills.due");
+        const dateLabel = it.due.toLocaleDateString(locale, {
           day: "numeric",
           month: "short",
         });
@@ -118,8 +138,8 @@ function BillsCard({
               <Text
                 style={[
                   styles.billItemMeta,
-                  late && { color: colors.error },
-                  it.paid && { color: GOOD },
+                  late && { color: c.error },
+                  it.paid && { color: c.positive },
                 ]}
                 numberOfLines={1}
               >
@@ -127,7 +147,7 @@ function BillsCard({
               </Text>
             </View>
             <Text
-              style={[styles.billItemAmount, it.paid && { color: SOFT }]}
+              style={[styles.billItemAmount, it.paid && { color: c.muted }]}
               numberOfLines={1}
             >
               {formatMoney(it.amount, currency)}
@@ -143,12 +163,14 @@ function BillsCard({
           style={({ pressed }) => [styles.moreRow, pressed && { opacity: 0.6 }]}
         >
           <Text style={styles.moreText}>
-            {expanded ? "Ringkas" : `Lihat ${hidden} lainnya`}
+            {expanded
+              ? t("hero.bills.collapse")
+              : t("hero.bills.more", { count: hidden })}
           </Text>
           <MaterialCommunityIcons
             name={expanded ? "chevron-up" : "chevron-down"}
             size={16}
-            color={colors.primary}
+            color={c.primary}
           />
         </Pressable>
       ) : null}
@@ -167,7 +189,7 @@ export function HeroSummary({
   prevAvgDaily,
   daysLeft,
   isCurrentMonth = true,
-  periodLabel = "bulan ini",
+  periodLabel,
   bills = [],
 }: {
   currency: string;
@@ -180,40 +202,45 @@ export function HeroSummary({
   prevAvgDaily: number | null;
   daysLeft: number | null;
   isCurrentMonth?: boolean;
+  /** Label periode yang sudah diterjemahkan oleh pemanggil (mis. "Mei 2026"). */
   periodLabel?: string;
   /** Jatuh tempo tagihan di bulan yang sedang dilihat (lihat billsInMonth). */
   bills?: BillItem[];
 }) {
-  const vs = isCurrentMonth ? "bln lalu" : "bln sebelumnya";
+  const { t } = useTranslation();
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+
+  const vs = t(isCurrentMonth ? "hero.vsLastMonth" : "hero.vsPrevMonth");
   const CURRENCY_PREFIX: Record<string, string> = {
     IDR: "Rp",
     USD: "$",
     EUR: "€",
   };
-  const prefix = (c: string) => CURRENCY_PREFIX[c] ?? c;
+  const prefix = (cur: string) => CURRENCY_PREFIX[cur] ?? cur;
   const [head, tail] = splitTail(formatMoney(expense, currency));
-  const when = isCurrentMonth ? "bulan ini" : periodLabel;
-  // Satu baris pelengkap, hanya muncul kalau ada pemasukan
-  const subtitle =
-    income > 0
-      ? `${Math.round((expense / income) * 100)}% dari pemasukan ${formatMoney(income, currency)}`
-      : null;
+  const when =
+    isCurrentMonth || !periodLabel ? t("hero.thisMonth") : periodLabel;
   const monthNote =
     daysLeft === null
       ? null
       : daysLeft === 0
-        ? "Hari terakhir"
-        : `Sisa ${daysLeft} hari`;
-
+        ? t("hero.lastDay")
+        : t("hero.daysLeft", { days: daysLeft });
+  const ratio = income > 0 ? expense / income : null;
+  const over = ratio !== null && ratio > 1;
   let delta: { text: string; color: string } | null = null;
   if (prevAvgDaily && prevAvgDaily > 0) {
     const pct = Math.round(((avgDaily - prevAvgDaily) / prevAvgDaily) * 100);
     delta =
       pct === 0
-        ? { text: `Sama seperti ${vs}`, color: SOFT }
+        ? { text: t("hero.sameAs", { vs }), color: c.muted }
         : {
-            text: `${pct > 0 ? "+" : ""}${pct}% vs ${vs}`,
-            color: pct < 0 ? GOOD : BAD,
+            text: t("hero.deltaVs", {
+              pct: `${pct > 0 ? "+" : ""}${pct}`,
+              vs,
+            }),
+            color: pct < 0 ? c.positive : c.warning,
           };
   }
 
@@ -222,28 +249,62 @@ export function HeroSummary({
       <View
         style={styles.summaryTop}
         accessible
-        accessibilityLabel={`Pengeluaran ${when} ${formatMoney(expense, currency)}. Total saldo ${formatMoney(totalBalance, currency)}.`}
+        accessibilityLabel={t("hero.a11ySummary", {
+          when,
+          expense: formatMoney(expense, currency),
+          balance: formatMoney(totalBalance, currency),
+        })}
       >
-        <Text style={styles.label}>Pengeluaran {when}</Text>
+        <View style={styles.labelRow}>
+          <View style={styles.labelIcon}>
+            <MaterialCommunityIcons
+              name="arrow-top-right"
+              size={12}
+              color={c.primary}
+            />
+          </View>
+          <Text style={styles.label}>{t("hero.expenseLabel", { when })}</Text>
+        </View>
+
         <Text style={styles.amount} adjustsFontSizeToFit numberOfLines={1}>
           {head}
           {tail ? <Text style={styles.amountTail}>{tail}</Text> : null}
         </Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-
-        <View style={styles.balanceLine}>
-          <Text style={styles.balanceLabel}>Total saldo</Text>
+        <View style={styles.balanceChip}>
+          <Text style={styles.balanceLabel}>{t("hero.totalBalance")}</Text>
           <Text style={styles.balanceValue} numberOfLines={1}>
             {formatMoney(totalBalance, currency)}
           </Text>
         </View>
+        {ratio !== null ? (
+          <View style={styles.ratioWrap}>
+            <View style={styles.ratioTrack}>
+              <View
+                style={[
+                  styles.ratioFill,
+                  {
+                    width: `${Math.min(100, ratio * 100)}%`,
+                    backgroundColor: over ? c.warning : c.primary,
+                  },
+                ]}
+              />
+            </View>
+            <View style={styles.ratioLabels}>
+              <Text style={[styles.ratioPct, over && { color: c.warning }]}>
+                {t("hero.ofIncome", { pct: Math.round(ratio * 100) })}
+              </Text>
+              <Text style={styles.ratioIncome} numberOfLines={1}>
+                {formatMoney(income, currency)}
+              </Text>
+            </View>
+          </View>
+        ) : null}
       </View>
 
-      {/* Statistik */}
       <View style={styles.card}>
         <View style={styles.stats}>
           <Stat
-            label="Rata-rata harian"
+            label={t("hero.avgDaily")}
             value={`${prefix(currency)} ${formatCompact(avgDaily)}`}
           >
             {delta ? (
@@ -253,14 +314,14 @@ export function HeroSummary({
             ) : null}
           </Stat>
           <View style={styles.divider} />
-          <Stat label="Transaksi" value={String(count)}>
+          <Stat label={t("hero.transactions")} value={String(count)}>
             {monthNote ? (
               <Text style={styles.statNote}>{monthNote}</Text>
             ) : null}
           </Stat>
           <View style={styles.divider} />
           <Stat
-            label="Terbesar"
+            label={t("hero.largest")}
             value={
               largestExpense
                 ? `${prefix(currency)} ${formatCompact(largestExpense.amount)}`
@@ -268,7 +329,7 @@ export function HeroSummary({
             }
           >
             <Text style={styles.statNote} numberOfLines={1}>
-              {largestExpense?.title ?? "belum ada"}
+              {largestExpense?.title ?? t("hero.none")}
             </Text>
           </Stat>
         </View>
@@ -278,7 +339,7 @@ export function HeroSummary({
         <BillsCard
           items={bills}
           currency={currency}
-          heading={`Tagihan ${when}`}
+          heading={t("hero.bills.heading", { when })}
         />
       ) : null}
     </View>
@@ -286,11 +347,14 @@ export function HeroSummary({
 }
 
 export function HeroSummarySkeleton() {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View
       style={styles.summary}
       accessible
-      accessibilityLabel="Memuat ringkasan"
+      accessibilityLabel={t("hero.loading")}
     >
       <View style={styles.summaryTop}>
         <Skeleton width={110} height={12} />
@@ -330,6 +394,8 @@ function Stat({
   value: string;
   children?: ReactNode;
 }) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel}>{label}</Text>
@@ -341,145 +407,186 @@ function Stat({
   );
 }
 
-const styles = StyleSheet.create({
-  shell: {
-    width: "100%",
-    overflow: "hidden",
-    backgroundColor: colors.paper,
-  },
-  inner: {
-    width: "100%",
-    maxWidth: 560,
-    alignSelf: "center",
-    paddingHorizontal: 10,
-    paddingBottom: space.xl + SHEET_OVERLAP,
-    gap: space.sm,
-  },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    summaryTop: { alignItems: "center", gap: 10 },
+    labelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: space.sm,
+    },
+    labelIcon: {
+      width: 20,
+      height: 20,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    label: { fontSize: 13, fontWeight: "500", color: c.muted },
+    amount: {
+      fontSize: 34,
+      lineHeight: 42,
+      fontWeight: "700",
+      color: c.ink,
+      letterSpacing: -0.8,
+      maxWidth: "100%",
+    },
+    amountTail: { color: c.muted, fontWeight: "500" },
 
-  summary: {
-    alignSelf: "stretch",
-    gap: 2,
-    marginTop: space.sm,
-  },
-  summaryTop: { alignItems: "center", gap: 2 },
-  label: { fontSize: 13, color: SOFT, marginTop: space.md },
-  amount: {
-    fontSize: 30,
-    lineHeight: 38,
-    fontWeight: "700",
-    color: colors.ink,
-    letterSpacing: -0.5,
-    maxWidth: "100%",
-  },
-  amountTail: { color: colors.muted },
-  subtitle: {
-    fontSize: 12,
-    color: SOFT,
-    textAlign: "center",
-  },
+    ratioWrap: { alignSelf: "stretch", gap: 6, paddingHorizontal: 4 },
+    ratioTrack: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: withAlpha(c.primary, 0.12),
+      overflow: "hidden",
+    },
+    ratioFill: { height: "100%", borderRadius: 3 },
+    ratioLabels: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    ratioPct: { fontSize: 11, fontWeight: "600", color: c.primary },
+    ratioIncome: { flexShrink: 1, fontSize: 11, color: c.muted },
 
-  card: {
-    alignSelf: "stretch",
-    marginTop: space.md,
-    borderRadius: R,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  balanceLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    marginTop: 6,
-    maxWidth: "100%",
-  },
-  balanceLabel: { fontSize: 12, color: SOFT },
-  balanceValue: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
-  stats: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-  },
-  stat: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 6 },
-  divider: {
-    width: StyleSheet.hairlineWidth,
-    backgroundColor: colors.line,
-    marginVertical: 2,
-  },
-  statLabel: { fontSize: 11, color: SOFT },
-  statValue: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.ink,
-    maxWidth: "100%",
-  },
-  statNote: {
-    fontSize: 11,
-    color: SOFT,
-    textAlign: "center",
-    maxWidth: "100%",
-  },
+    balanceChip: {
+      marginTop: 8,
+      marginBottom: 10,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "100%",
+    },
+    balanceLabel: { fontSize: 12, color: c.muted },
+    shell: {
+      width: "100%",
+      overflow: "hidden",
+      backgroundColor: c.paper,
+    },
+    inner: {
+      width: "100%",
+      alignSelf: "center",
+      paddingBottom: space.xl + SHEET_OVERLAP,
+      gap: space.sm,
+    },
 
-  /* daftar tagihan */
-  billsHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingTop: 10,
-    paddingHorizontal: 12,
-  },
-  billsTitle: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  billsSub: { fontSize: 11, color: SOFT },
-  billsUnpaid: { fontSize: 13, fontWeight: "600", color: BAD },
-  track: {
-    height: 4,
-    borderRadius: 2,
-    marginHorizontal: 12,
-    marginTop: 8,
-    marginBottom: 10,
-    backgroundColor: withAlpha(colors.primary, 0.12),
-    overflow: "hidden",
-  },
-  trackFill: {
-    height: "100%",
-    borderRadius: 2,
-    backgroundColor: GOOD,
-  },
-  billItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-  },
-  billItemBorder: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  billItemTitle: { fontSize: 13, fontWeight: "500", color: colors.ink },
-  billItemMeta: { fontSize: 11, color: SOFT },
-  billItemAmount: {
-    flexShrink: 1,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  moreRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  moreText: { fontSize: 12, fontWeight: "600", color: colors.primary },
-});
+    summary: {
+      alignSelf: "stretch",
+      gap: 2,
+      marginTop: space.sm,
+    },
+
+    subtitle: {
+      fontSize: 12,
+      color: c.muted,
+      textAlign: "center",
+    },
+
+    card: {
+      alignSelf: "stretch",
+      marginTop: space.md,
+      borderRadius: R,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.line,
+    },
+    balanceLine: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 5,
+      marginTop: 6,
+      maxWidth: "100%",
+    },
+
+    balanceValue: {
+      flexShrink: 1,
+      fontSize: 12,
+      fontWeight: "600",
+      color: c.ink,
+    },
+    rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
+    stats: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      paddingVertical: 10,
+      paddingHorizontal: 4,
+    },
+    stat: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 6 },
+    divider: {
+      width: StyleSheet.hairlineWidth,
+      backgroundColor: c.line,
+      marginVertical: 2,
+    },
+    statLabel: { fontSize: 11, color: c.muted },
+    statValue: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: c.ink,
+      maxWidth: "100%",
+    },
+    statNote: {
+      fontSize: 11,
+      color: c.muted,
+      textAlign: "center",
+      maxWidth: "100%",
+    },
+
+    /* daftar tagihan */
+    billsHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingTop: 10,
+      paddingHorizontal: 12,
+    },
+    billsTitle: { fontSize: 13, fontWeight: "600", color: c.ink },
+    billsSub: { fontSize: 11, color: c.muted },
+    billsUnpaid: { fontSize: 13, fontWeight: "600", color: c.warning },
+    track: {
+      height: 4,
+      borderRadius: 2,
+      marginHorizontal: 12,
+      marginTop: 8,
+      marginBottom: 10,
+      backgroundColor: withAlpha(c.primary, 0.12),
+      overflow: "hidden",
+    },
+    trackFill: {
+      height: "100%",
+      borderRadius: 2,
+      backgroundColor: c.positive,
+    },
+    billItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 9,
+      paddingHorizontal: 12,
+    },
+    billItemBorder: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+    },
+    billItemTitle: { fontSize: 13, fontWeight: "500", color: c.ink },
+    billItemMeta: { fontSize: 11, color: c.muted },
+    billItemAmount: {
+      flexShrink: 1,
+      fontSize: 13,
+      fontWeight: "600",
+      color: c.ink,
+    },
+    moreRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 2,
+      paddingVertical: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+    },
+    moreText: { fontSize: 12, fontWeight: "600", color: c.primary },
+  });

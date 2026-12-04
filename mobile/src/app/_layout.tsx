@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import {
-  Stack,
-  useRootNavigationState,
-  useRouter,
-  useSegments,
-} from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { AuthProvider, useAuth } from "../lib/auth";
@@ -20,13 +14,42 @@ import { useBootstrap } from "../hooks/useAppBootstrap";
 import { useTranslation } from "react-i18next";
 import { initI18n } from "../i18n";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { useColors } from "../lib/theme";
+import { loadThemeMode, useResolvedScheme } from "../lib/themeMode";
+import {
+  Stack,
+  ThemeProvider,
+  DefaultTheme,
+  DarkTheme,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from "expo-router";
 
 SplashScreen.preventAutoHideAsync();
 
 const AUTH_ROUTES = ["login", "register", "forgot-password"];
+const ONBOARDING_FLOW = [
+  "/onboarding/profile",
+  "/onboarding/avatar",
+  "/onboarding/pin",
+];
 
 function RootNavigator() {
   const { t } = useTranslation();
+  const colors = useColors();
+  const scheme = useResolvedScheme();
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.paper,
+      card: colors.surface,
+      border: colors.line,
+      primary: colors.primary,
+    },
+  };
   const { user, loading, locked, unlock, logout } = useAuth();
   const { ready, progress, label } = useBootstrap(user, loading);
   const [finished, setFinished] = useState(false);
@@ -57,7 +80,8 @@ function RootNavigator() {
       }
 
       let required: string | null = null;
-      if (!user.avatarKey) required = "/onboarding/avatar";
+      if (!user.gender) required = "/onboarding/profile";
+      else if (!user.avatarKey) required = "/onboarding/avatar";
       else if (LOCK_SUPPORTED && !user.hasPin) required = "/onboarding/pin";
       else if (LOCK_SUPPORTED && !(await hasLocalPin()))
         required = "/onboarding/verify-pin";
@@ -66,9 +90,13 @@ function RootNavigator() {
       const onReset = path === "/onboarding/reset-pin";
 
       if (required) {
+        const reqIdx = ONBOARDING_FLOW.indexOf(required);
+        const pathIdx = ONBOARDING_FLOW.indexOf(path);
         const allowed =
           path === required ||
-          (onReset && required === "/onboarding/verify-pin");
+          (onReset && required === "/onboarding/verify-pin") ||
+          // boleh mundur ke langkah sebelumnya
+          (reqIdx !== -1 && pathIdx !== -1 && pathIdx < reqIdx);
         if (!allowed) router.replace(required as any);
       } else if (
         (first === "onboarding" && !onReset) ||
@@ -112,39 +140,47 @@ function RootNavigator() {
     ]);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false }}>
-        {/* GANTI dengan isi Stack aslimu */}
-      </Stack>
+    <ThemeProvider value={navTheme}>
+      <View style={{ flex: 1, backgroundColor: colors.paper }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.paper },
+          }}
+        >
+          {/* isi Stack.Screen aslimu, kalau ada */}
+        </Stack>
 
-      {redirectingToLogin && (
-        <View style={StyleSheet.absoluteFill}>
-          <LoadingScreen progress={1} instant />
-        </View>
-      )}
+        {redirectingToLogin && (
+          <View style={StyleSheet.absoluteFill}>
+            <LoadingScreen progress={1} instant />
+          </View>
+        )}
 
-      {user && locked && (
-        <View style={StyleSheet.absoluteFill}>
-          <LockScreen onUnlock={unlock} onForgot={confirmForgot} />
-        </View>
-      )}
-    </View>
+        {user && locked && (
+          <View style={StyleSheet.absoluteFill}>
+            <LockScreen onUnlock={unlock} onForgot={confirmForgot} />
+          </View>
+        )}
+      </View>
+    </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
-  const [i18nReady, setI18nReady] = useState(false);
+  const [ready, setReady] = useState(false);
+  const scheme = useResolvedScheme();
 
   useEffect(() => {
-    initI18n().finally(() => setI18nReady(true));
+    Promise.all([initI18n(), loadThemeMode()]).finally(() => setReady(true));
   }, []);
 
-  if (!i18nReady) return null;
+  if (!ready) return null;
 
   return (
     <KeyboardProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <RootNavigator />
       </AuthProvider>
     </KeyboardProvider>

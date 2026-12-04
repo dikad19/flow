@@ -1,24 +1,26 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { router, Tabs } from "expo-router";
 import { AvatarWithBorder } from "../../../components/AvatarWithBorder";
 import { useAuth } from "../../../lib/auth";
 import { useEffect, type ComponentProps } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { BADGE_IMAGES, levelColor } from "../../../lib/levelAssets";
 import { useProgress } from "../../../lib/progress";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { hasRole } from "../../../lib/spaces";
 import { useSpaces } from "../../../lib/SpaceContext";
-import { colors } from "../../../lib/theme";
+import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
+import { useLayout } from "../../../lib/layout";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+type BottomTabBarProps = Parameters<
+  NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
+>[0];
 
 const BAR_HEIGHT = 50;
 const EASE = Easing.inOut(Easing.quad);
@@ -42,6 +44,8 @@ function TabItem({
   focused: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   const progress = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
@@ -87,6 +91,7 @@ function AvatarTabItem({
   focused: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const { user } = useAuth();
   const u = user as {
     avatarKey?: string | null;
@@ -117,6 +122,8 @@ function AvatarTabItem({
 }
 
 function PlusItem({ onPress }: { onPress: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.item}>
       <Pressable
@@ -127,7 +134,7 @@ function PlusItem({ onPress }: { onPress: () => void }) {
       >
         <MaterialCommunityIcons
           name="plus-circle"
-          size={44}
+          size={38}
           color={colors.primary}
         />
       </Pressable>
@@ -135,22 +142,23 @@ function PlusItem({ onPress }: { onPress: () => void }) {
   );
 }
 
-function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+function CustomTabBar({ state, descriptors }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles(makeStyles);
+  const { contentMax } = useLayout();
   const progress = useProgress();
   // Tab dengan href: null (mis. tombol plus untuk VIEWER) tidak ditampilkan
   const routes = state.routes.filter(
     (r) => (descriptors[r.key].options as any).href !== null,
   );
   const activeKey = state.routes[state.index]?.key;
-
   const press = (route: (typeof routes)[number], focused: boolean) => {
     if (route.name === "plus") {
       router.push("/add");
       return;
     }
     if (focused) return;
-    const nav: any = descriptors[route.key]?.navigation ?? navigation;
+    const nav: any = (descriptors[route.key] as any)?.navigation;
     nav?.navigate?.(route.name, route.params);
   };
 
@@ -161,7 +169,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         { height: BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom },
       ]}
     >
-      <View style={styles.row}>
+      <View style={[styles.row, { maxWidth: contentMax }]}>
         {routes.map((route) => {
           if (route.name === "plus") {
             return (
@@ -196,14 +204,17 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const colors = useColors();
   const { active } = useSpaces();
-  // VIEWER tidak boleh mencatat transaksi, jadi tombol tambah disembunyikan
   const canAdd = !active || hasRole(active.role, "MEMBER");
 
   return (
     <Tabs
       tabBar={(props) => <CustomTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.paper },
+      }}
     >
       <Tabs.Screen name="index" options={{ title: "Beranda" }} />
       <Tabs.Screen name="transactions" options={{ title: "Transaksi" }} />
@@ -217,41 +228,46 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    backgroundColor: colors.surface,
-    // iOS
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    // Android
-    elevation: 8,
-  },
-  row: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  item: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconGlyph: {
-    includeFontPadding: false,
-    textAlignVertical: "center",
-    lineHeight: 26,
-  },
-  iconBox: {
-    width: 40,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconLayer: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    bar: {
+      backgroundColor: c.surface,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+      // iOS
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      // Android
+      elevation: 8,
+    },
+    row: {
+      flex: 1,
+      width: "100%",
+      alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "stretch",
+    },
+    item: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    iconGlyph: {
+      includeFontPadding: false,
+      textAlignVertical: "center",
+      lineHeight: 26,
+    },
+    iconBox: {
+      width: 40,
+      height: 32,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    iconLayer: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+  });

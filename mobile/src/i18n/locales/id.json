@@ -1,26 +1,953 @@
 {
-  "common": { "cancel": "Batal" },
-  "lock": {
-    "forgotTitle": "Lupa PIN?",
-    "forgotMessage": "Kamu akan keluar dari akun. Setelah masuk lagi, kamu bisa membuat PIN baru dengan konfirmasi password.",
-    "logout": "Keluar"
+  "common": {
+    "retry": "Coba lagi",
+    "cancel": "Batal",
+    "loadError": "Gagal memuat data",
+    "save": "Simpan"
+  },
+  "month": {
+    "long": [
+      "Januari",
+      "Februari",
+      "Maret",
+      "April",
+      "Mei",
+      "Juni",
+      "Juli",
+      "Agustus",
+      "September",
+      "Oktober",
+      "November",
+      "Desember"
+    ],
+    "short": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des"
+    ]
+  },
+  "wallet": {
+    "type": {
+      "CASH": "Tunai",
+      "BANK": "Bank",
+      "EWALLET": "E-wallet",
+      "CREDIT_CARD": "Kartu kredit",
+      "SAVINGS": "Tabungan",
+      "INVESTMENT": "Investasi",
+      "OTHER": "Lainnya",
+      "PAYLATER": "Paylater"
+    }
+  },
+  "dashboard": {
+    "others": "Lainnya",
+    "spacesError": "Gagal memuat space",
+    "loadError": "Gagal memuat dashboard",
+    "noSpace": {
+      "title": "Belum ada space",
+      "body": "Buat space pertamamu untuk mulai mencatat keuangan.",
+      "action": "Buat space"
+    },
+    "noWallet": {
+      "title": "Belum ada dompet",
+      "body": "Tambahkan dompet untuk mulai mencatat transaksimu.",
+      "action": "Tambah dompet"
+    },
+    "wallets": "Dompet",
+    "manage": "Kelola",
+    "addWallet": "Tambah dompet",
+    "recent": "Transaksi terbaru",
+    "seeAll": "Lihat semua",
+    "noTx": {
+      "title": "Belum ada transaksi",
+      "body": "Transaksi terbarumu akan muncul di sini.",
+      "action": "Tambah transaksi"
+    }
+  },
+  "charts": {
+    "total": "Total",
+    "income": "Pemasukan",
+    "expense": "Pengeluaran",
+    "emptyData": "Belum ada data untuk ditampilkan.",
+    "emptyExpense": "Belum ada pengeluaran bulan ini.",
+    "dragHint": "Geser grafik untuk detail"
+  },
+  "insight": {
+    "title": "Insight · {{month}}",
+    "tabs": {
+      "cashflow": {
+        "label": "Arus kas",
+        "subtitle": "Pemasukan dan pengeluaran 6 bulan terakhir"
+      },
+      "daily": {
+        "label": "Harian",
+        "subtitle": "Pengeluaran per hari"
+      },
+      "category": {
+        "label": "Kategori",
+        "subtitle": "Ke mana uang Anda pergi"
+      }
+    },
+    "dailyCaption": "Total pengeluaran bulan ini",
+    "centerLabel": "Pengeluaran"
+  },
+  "wallets": {
+    "title": "Dompet",
+    "addA11y": "Tambah dompet",
+    "menuA11y": "Menu keuangan",
+    "loadError": "Gagal memuat dompet",
+    "empty": {
+      "title": "Belum ada dompet",
+      "body": "Tambahkan tempat uang Anda: tunai, rekening bank, e-wallet, atau kartu kredit.",
+      "action": "Tambah dompet"
+    },
+    "stats": {
+      "totalBalance": "Total saldo",
+      "totalSub": "Dari total {{count}} dompet",
+      "wallets": "Dompet",
+      "total": "Total",
+      "excluded": "{{count}} di luar total",
+      "biggest": "Terbesar"
+    },
+    "tagExcluded": "Di luar total",
+    "balance": "Saldo",
+    "share": "{{percent}}% dari total",
+    "archive": {
+      "a11y": "Arsipkan {{name}}",
+      "confirmTitle": "Arsipkan dompet?",
+      "confirmBody": "{{name}} disembunyikan dari daftar. Riwayat transaksinya tetap tersimpan.",
+      "confirmAction": "Arsipkan",
+      "failTitle": "Gagal mengarsipkan"
+    },
+    "menu": {
+      "title": "Keuangan",
+      "subtitle": "Kelola anggaran, target, dan utang",
+      "budgets": {
+        "title": "Anggaran",
+        "subtitle": "Batasi pengeluaran per kategori"
+      },
+      "goals": {
+        "title": "Target tabungan",
+        "subtitle": "Kumpulkan dana untuk tujuanmu"
+      },
+      "debts": {
+        "title": "Utang & piutang",
+        "subtitle": "Catat dan cicil sisa pembayaran"
+      }
+    }
+  },
+  "ui": {
+    "noCategory": "Tanpa kategori",
+    "private": "Pribadi",
+    "prevMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "notifications": "Notifikasi",
+    "hasNew": "{{label}}, ada yang baru",
+    "level": {
+      "short": "Lv {{level}}",
+      "a11y": "Level {{level}}. Buka pencapaian",
+      "a11yNamed": "Level {{level}}, {{name}}. Buka pencapaian"
+    },
+    "space": {
+      "activeA11y": "Space aktif: {{name}}. Ketuk untuk ganti.",
+      "pickTitle": "Pilih space",
+      "pickSubtitle": "Ganti ruang keuangan yang sedang aktif",
+      "members": "{{type}} - {{count}} anggota",
+      "create": "Buat space baru"
+    }
   },
   "account": {
-    "language": "Bahasa",
-    "pendingInvites_other": "{{count}} undangan menunggu jawaban Anda",
-    "pendingInvitesHint": "Ketuk untuk melihat dan menjawab.",
+    "title": "Akun",
+    "editProfile": "Edit profil",
+    "logout": "Keluar",
+    "logoutConfirmTitle": "Keluar dari akun?",
+    "logoutConfirmBody": "Anda perlu masuk lagi untuk mengakses data Anda.",
+    "stats": {
+      "spaces": "Space",
+      "members": "Anggota",
+      "invitations": "Undangan"
+    },
+    "activeSpaceRole": "Space aktif - {{role}}",
+    "openSpaceDetail": "Buka detail space",
+    "pendingInvites_other": "{{count}} undangan menunggu",
+    "pendingInvitesHint": "Ketuk untuk melihat dan menanggapi",
     "mySpaces": "Space saya",
+    "loadSpacesFailed": "Gagal memuat space",
     "noSpacesTitle": "Belum ada space",
-    "noSpacesBody": "Buat space untuk mencatat keuangan bersama.",
-    "active": "aktif",
+    "noSpacesBody": "Buat space untuk mulai mengelola keuanganmu.",
     "members_other": "{{count}} anggota",
+    "active": "Aktif",
+    "use": "Pakai",
     "useThisSpace": "Pakai space ini",
     "createSpace": "Buat space baru",
     "myInvites": "Undangan saya",
-    "myInvitesCount": "Undangan saya ({{count}})",
-    "logout": "Keluar"
+    "security": "Keamanan",
+    "changePassword": "Ubah password",
+    "changePin": "Ubah PIN",
+    "biometricUnlock": "Buka dengan {{label}}",
+    "preferences": "Preferensi",
+    "language": "Bahasa",
+    "appearance": "Tampilan",
+    "theme": {
+      "light": "Terang",
+      "dark": "Gelap"
+    },
+    "myInvitesCount": "Undangan saya ({{count}})"
   },
   "spaces": {
-    "types": {}
+    "types": {
+      "PERSONAL": "Pribadi",
+      "FAMILY": "Keluarga",
+      "COUPLE": "Pasangan",
+      "TEAM": "Tim",
+      "CUSTOM": "Kustom"
+    },
+    "roles": {
+      "OWNER": "Pemilik",
+      "ADMIN": "Admin",
+      "MEMBER": "Anggota",
+      "VIEWER": "Pengamat"
+    },
+    "roleHints": {
+      "ADMIN": "Kelola anggota, pengaturan, dan semua keuangan",
+      "MEMBER": "Menambah dan mengubah transaksi",
+      "VIEWER": "Hanya melihat, tidak bisa mengubah apa pun"
+    }
+  },
+  "lock": {
+    "forgotTitle": "Lupa PIN?",
+    "forgotMessage": "Anda akan dikeluarkan dari akun. Setelah masuk lagi, Anda dapat membuat PIN baru dengan mengonfirmasi password.",
+    "logout": "Keluar"
+  },
+  "progress": {
+    "title": "Pencapaian",
+    "errorRetry": "{{error}}. Tarik ke bawah untuk mencoba lagi.",
+    "questTitle": "Misi",
+    "badgesTitle": "Koleksi lencana",
+    "badgeSummary": "{{earned}} dari {{total}} lencana diraih",
+    "level": "Level {{level}}",
+    "historyTitle": "Riwayat EXP",
+    "emptyHistory": "Belum ada EXP. Catat transaksi dan berhematlah dibanding kemarin; EXP muncul setelah tengah malam.",
+    "history": {
+      "MONTHLY_QUEST": "Misi bulanan · {{date}}",
+      "WEEKLY_LOG": "Konsisten sepekan penuh · mulai {{date}}",
+      "DAILY_LOG_1": "Catat satu transaksi · {{date}}",
+      "DAILY_LOG_3": "Rajin mencatat · {{date}}",
+      "DAILY_QUEST": "Misi harian · {{date}}"
+    },
+    "detail": {
+      "days": "{{count}} hari tercatat",
+      "tx": "{{count}} transaksi tercatat",
+      "saved": "Pengeluaran {{current}}, lebih hemat dari {{previous}}"
+    }
+  },
+  "quest": {
+    "type": {
+      "DAILY": "Harian",
+      "WEEKLY": "Mingguan",
+      "MONTHLY": "Bulanan"
+    },
+    "unit": {
+      "days": "hari",
+      "tx": "transaksi"
+    },
+    "limit": "batas {{amount}}",
+    "loggedDays": "Hari tercatat: {{logged}}/{{required}} · sisa {{left}} hari",
+    "base": {
+      "yesterday": "kemarin",
+      "lastMonth": "bulan lalu"
+    },
+    "settle": {
+      "DAILY": "Status sementara. EXP dihitung setelah tengah malam.",
+      "WEEKLY": "Status sementara. EXP dihitung saat minggu berakhir (Senin 00.00).",
+      "MONTHLY": "Status sementara. EXP dihitung saat bulan berganti."
+    },
+    "state": {
+      "DONE": "Selesai",
+      "ON_TRACK": "Sesuai jalur",
+      "IN_PROGRESS": "Berjalan",
+      "OVER": "Melebihi",
+      "NEEDS_LOG": "Perlu dicatat",
+      "NO_BASELINE": "Belum ada acuan",
+      "MISSED": "Terlewat"
+    },
+    "widget": {
+      "open": "Buka pencapaian dan misi",
+      "spentOf": "{{spent}} dari {{target}}",
+      "levelShort": "Lv {{level}}",
+      "next": "{{exp}} lagi ke level berikutnya",
+      "maxLevel": "Level maksimal"
+    },
+    "msg": {
+      "weeklyDone": "Target minggu ini tercapai. EXP datang saat minggu berakhir.",
+      "dailyDone": "Bagus, target hari ini tercapai. EXP datang setelah tengah malam.",
+      "missed": "Sisa hari minggu ini tidak cukup untuk mencapai target. Coba lagi minggu depan.",
+      "weeklyProgress": "Tercatat {{progress}} dari {{goal}} hari. Sisa {{left}} hari minggu ini.",
+      "logLeft": "Tinggal {{count}} transaksi lagi.",
+      "noBaselineDaily": "Kemarin tidak ada yang tercatat, jadi belum ada acuan. Mulai catat transaksi harianmu sekarang.",
+      "noBaselineMonthly": "Bulan lalu hari tercatatnya kurang dari {{days}}, jadi bulan ini belum ada acuan.",
+      "needsLogDaily": "Catat satu transaksi hari ini agar misi terhitung. Usahakan pengeluaran tetap di bawah {{target}}.",
+      "needsLogMonthly": "Hari tercatat bulan ini tidak akan mencapai {{days}}, jadi EXP bulan ini tidak bisa diraih. Coba lagi bulan depan.",
+      "onTrack": "Bagus! Masih di bawah pengeluaran {{base}}. Sisa ruang: {{room}}.",
+      "over": "Pengeluaran sudah menyamai atau melewati pengeluaran {{base}}. {{hint}}",
+      "overDaily": "Coba lagi besok.",
+      "overMonthly": "Tahan pengeluaran sampai akhir bulan agar tidak makin besar."
+    }
+  },
+  "hero": {
+    "thisMonth": "bulan ini",
+    "vsLastMonth": "bln lalu",
+    "vsPrevMonth": "bln sebelumnya",
+    "lastDay": "Hari terakhir",
+    "daysLeft": "Sisa {{days}} hari",
+    "sameAs": "Sama dengan {{vs}}",
+    "deltaVs": "{{pct}}% vs {{vs}}",
+    "expenseLabel": "Pengeluaran {{when}}",
+    "a11ySummary": "Pengeluaran {{when}} {{expense}}. Total saldo {{balance}}.",
+    "totalBalance": "Total saldo",
+    "ofIncome": "{{pct}}% dari pemasukan",
+    "avgDaily": "Rata-rata harian",
+    "transactions": "Transaksi",
+    "largest": "Terbesar",
+    "none": "belum ada",
+    "loading": "Memuat ringkasan",
+    "bills": {
+      "heading": "Tagihan {{when}}",
+      "paidOf": "{{paid}} dari {{total}} lunas",
+      "unpaid": "Belum dibayar",
+      "allPaid": "Semua lunas",
+      "paid": "Lunas",
+      "late": "Terlambat",
+      "due": "Jatuh tempo",
+      "collapse": "Tampilkan lebih sedikit",
+      "more": "Tampilkan {{count}} lagi"
+    }
+  },
+  "monthPicker": {
+    "prevMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "selectedA11y": "Bulan terpilih {{month}}. Ketuk untuk mengubah.",
+    "title": "Pilih Bulan",
+    "subtitle": "Lihat ringkasan bulan lain",
+    "prevYear": "Tahun sebelumnya",
+    "nextYear": "Tahun berikutnya",
+    "backToCurrent": "Kembali ke bulan ini"
+  },
+  "billCal": {
+    "weekdays": ["S", "S", "R", "K", "J", "S", "M"],
+    "title": "Tagihan",
+    "summary": "{{n}} tagihan - {{total}} bulan ini",
+    "today": "Hari ini",
+    "add": "Tambah tagihan",
+    "cancel": "Batal",
+    "delete": "Hapus",
+    "failed": "Gagal",
+    "deleteTitle": "Hapus tagihan",
+    "deleteMsg": "Hapus \"{{title}}\"? Pengingat berikutnya akan berhenti.",
+    "deleteFailed": "Tagihan tidak dapat dihapus.",
+    "everyMonth": "Setiap bulan",
+    "everyYear": "Setiap tahun",
+    "paid": "Lunas",
+    "late": "Terlambat",
+    "actionsFor": "Aksi untuk {{title}}",
+    "out": "Keluar",
+    "in": "Masuk",
+    "emptyDay": "Tidak ada tagihan di hari ini",
+    "emptyWeek": "Tidak ada tagihan minggu ini",
+    "freq": {
+      "MONTHLY": "Bulanan",
+      "YEARLY": "Tahunan"
+    },
+    "menu": {
+      "pay": "Bayar tagihan",
+      "edit": "Ubah tagihan",
+      "delete": "Hapus tagihan"
+    },
+    "form": {
+      "newTitle": "Tagihan baru",
+      "editTitle": "Ubah tagihan",
+      "subtitle": "Anda akan diingatkan otomatis setiap jatuh tempo",
+      "name": "Nama tagihan",
+      "namePlaceholder": "mis. Listrik, Spotify, Wi-Fi",
+      "amount": "Jumlah",
+      "amountA11y": "Jumlah tagihan",
+      "day": "Tanggal",
+      "dayA11y": "Tanggal jatuh tempo",
+      "repeat": "Berulang",
+      "paidFrom": "Dibayar dari",
+      "save": "Simpan",
+      "saving": "Menyimpan...",
+      "errTitle": "Masukkan nama tagihan",
+      "errAmount": "Masukkan jumlah tagihan",
+      "errDay": "Masukkan 1 sampai 28",
+      "errWallet": "Buat dompet terlebih dahulu",
+      "errWalletBanner": "Buat dompet sebelum menambah tagihan.",
+      "saveFailed": "Tagihan tidak dapat disimpan."
+    },
+    "pay": {
+      "title": "Bayar tagihan",
+      "subtitle": "{{title}} · jatuh tempo {{date}}",
+      "amount": "Jumlah dibayar",
+      "hint": "Tagihan sebesar {{amount}}. Ubah jika jumlah bulan ini berbeda.",
+      "early": "Dibayar lebih awal. Dicatat sebagai pengeluaran {{today}}, bukan {{due}}.",
+      "submit": "Bayar",
+      "processing": "Memproses...",
+      "errAmount": "Masukkan jumlah yang dibayar",
+      "errWallet": "Buat dompet sebelum membayar",
+      "failed": "Pembayaran gagal. Coba lagi."
+    }
+  },
+  "spaceDetail": {
+    "title": "Space",
+    "notFound": "Space tidak ditemukan atau sudah diarsipkan.",
+    "loadFailed": "Gagal memuat space.",
+    "leave": {
+      "button": "Keluar dari space",
+      "confirmTitle": "Keluar dari space?",
+      "confirmBody": "Anda tidak akan bisa melihat {{name}} lagi sampai diundang kembali.",
+      "confirmAction": "Keluar",
+      "failTitle": "Gagal keluar"
+    },
+    "archive": {
+      "button": "Arsipkan space",
+      "confirmTitle": "Arsipkan space?",
+      "confirmBody": "{{name}} akan disembunyikan dari semua anggota.",
+      "confirmAction": "Arsipkan",
+      "failTitle": "Gagal mengarsipkan"
+    },
+    "invite": "Undang anggota",
+    "editInfo": "Ubah info",
+    "finance": {
+      "title": "Keuangan",
+      "goals": {
+        "title": "Target tabungan",
+        "subtitle": "Pantau dan tabung ke target"
+      },
+      "budgets": {
+        "title": "Anggaran",
+        "subtitle": "Batas pengeluaran per kategori"
+      },
+      "debts": {
+        "title": "Utang & piutang",
+        "subtitle": "Catat dan cicil sisa pembayaran"
+      }
+    },
+    "members": "Anggota ({{total}})",
+    "ownerNote": "Pemilik tidak bisa keluar. Arsipkan space jika sudah tidak dipakai.",
+    "member": {
+      "you": " (Anda)",
+      "nickname": "Panggilan",
+      "nicknameHint": "Kosongkan untuk menghapus panggilan",
+      "role": "Peran",
+      "remove": "Keluarkan",
+      "removeConfirmTitle": "Keluarkan anggota?",
+      "removeConfirmBody": "{{name}} tidak akan bisa mengakses space ini lagi.",
+      "removeConfirmAction": "Keluarkan",
+      "removeFailTitle": "Gagal mengeluarkan"
+    }
+  },
+  "invite": {
+    "title": "Undang anggota",
+    "subtitle": "Ke {{name}}",
+    "personalBlocked": "Space pribadi tidak bisa memiliki anggota lain.",
+    "adminOnly": "Hanya pemilik dan admin yang bisa mengundang anggota.",
+    "role": "Peran",
+    "username": "Username",
+    "usernamePlaceholder": "username",
+    "usernameError": "Username 3–20 karakter: huruf kecil, angka, atau garis bawah",
+    "messageLabel": "Pesan (opsional)",
+    "messagePlaceholder": "Tulis pesan singkat untuk penerima",
+    "send": "Kirim undangan",
+    "success": "Undangan untuk @{{username}} sudah dikirim. Berlaku 7 hari.",
+    "pendingTitle": "Menunggu jawaban",
+    "emptyTitle": "Belum ada undangan",
+    "emptyBody": "Undangan yang belum dijawab akan muncul di sini.",
+    "daysLeft_other": "sisa {{count}} hari",
+    "cancelButton": "Batalkan",
+    "cancelA11y": "Batalkan undangan @{{username}}",
+    "cancelConfirmTitle": "Batalkan undangan?",
+    "cancelConfirmBody": "Undangan untuk @{{username}} akan dibatalkan.",
+    "cancelConfirmAction": "Batalkan",
+    "cancelFailTitle": "Gagal membatalkan"
+  },
+  "addTx": {
+    "title": "Catat transaksi",
+    "subtitle": "Ke {{name}}",
+    "viewerOnly": "Peran Anda di space ini hanya bisa melihat. Minta pemilik mengubah peran Anda untuk mencatat transaksi.",
+    "noWallet": {
+      "title": "Buat dompet dulu",
+      "body": "Transaksi dicatat ke sebuah dompet, misalnya Tunai atau rekening bank.",
+      "action": "Buat dompet"
+    },
+    "typeA11y": "Jenis transaksi",
+    "types": {
+      "EXPENSE": "Pengeluaran",
+      "INCOME": "Pemasukan",
+      "TRANSFER": "Transfer"
+    },
+    "amount": "Nominal",
+    "category": "Kategori",
+    "detail": "Detail",
+    "wallet": "Dompet",
+    "fromWallet": "Dari dompet",
+    "toWallet": "Ke dompet",
+    "fee": "Biaya admin (opsional)",
+    "note": "Keterangan (opsional)",
+    "notePlaceholderExpense": "Contoh: Makan siang",
+    "notePlaceholderTransfer": "Contoh: Isi saldo e-wallet",
+    "date": "Tanggal",
+    "dateSheet": "Pilih tanggal",
+    "days": {
+      "0": "Hari ini",
+      "1": "Kemarin",
+      "2": "2 hari lalu",
+      "custom": "Tanggal lain"
+    },
+    "customDate": "Tanggal (TTTT-BB-HH)",
+    "customDatePlaceholder": "2026-11-20",
+    "select": {
+      "choose": "Pilih",
+      "unselected": "belum dipilih",
+      "a11y": "{{label}}: {{value}}. Ketuk untuk mengubah"
+    },
+    "categories": {
+      "empty": "Belum ada kategori untuk jenis ini.",
+      "search": "Cari kategori",
+      "clearSearch": "Hapus pencarian",
+      "noMatch": "Tidak ada kategori yang cocok.",
+      "showLess": "Ringkas",
+      "showAll": "Lihat semua ({{total}})"
+    },
+    "private": {
+      "title": "Hanya saya",
+      "description": "Transaksi ini tidak muncul di daftar anggota lain"
+    },
+    "save": "Simpan transaksi",
+    "errors": {
+      "amount": "Masukkan nominal lebih dari 0",
+      "needTwoWallets": "Perlu minimal dua dompet untuk transfer",
+      "category": "Pilih kategori",
+      "dateFormat": "Format tanggal: TTTT-BB-HH, contoh 2026-11-20",
+      "dateFuture": "Tanggal tidak boleh di masa depan"
+    }
+  },
+  "transactions": {
+    "title": "Transaksi",
+    "filterA11y": "Filter jenis transaksi",
+    "filters": {
+      "ALL": "Semua",
+      "EXPENSE": "Pengeluaran",
+      "INCOME": "Pemasukan",
+      "TRANSFER": "Transfer"
+    },
+    "loadError": "Gagal memuat transaksi",
+    "empty": {
+      "title": "Belum ada transaksi",
+      "body": "Tidak ada transaksi dalam bulan yang dipilih.",
+      "filteredTitle": "Tidak ada transaksi untuk filter ini",
+      "filteredBody": "Coba ubah filter atau pilih bulan lain.",
+      "showAll": "Tampilkan semua"
+    },
+    "moreError": "Gagal memuat. Coba lagi",
+    "allShown": "Semua transaksi ditampilkan"
+  },
+  "monthSummary": {
+    "loading": "Memuat ringkasan bulan",
+    "net": "Selisih bulan ini",
+    "income": "Pemasukan",
+    "expense": "Pengeluaran"
+  },
+  "newWallet": {
+    "title": "Tambah dompet",
+    "subtitle": "Di {{name}}",
+    "noPermission": "Anda tidak punya izin menambah dompet di space ini.",
+    "previewA11y": "Pratinjau dompet",
+    "detail": "Detail",
+    "typeLabel": "Jenis dompet",
+    "typeA11y": "Jenis dompet: {{type}}. Ketuk untuk mengubah",
+    "nameLabel": "Nama dompet",
+    "nameCashPlaceholder": "Tunai",
+    "namePlaceholder": "Contoh: BCA Utama",
+    "institutionLabel": "Nama institusi (opsional)",
+    "institutionEwalletPlaceholder": "Contoh: GoPay",
+    "institutionPlaceholder": "Contoh: BCA",
+    "balanceLabel": "Saldo awal (opsional)",
+    "debtLabel": "Tagihan saat ini (opsional)",
+    "pickerTitle": "Jenis Dompet",
+    "pickerSubtitle": "Pilih jenis yang paling sesuai",
+    "errName": "Masukkan nama dompet"
+  },
+  "walletDetail": {
+    "currentBill": "Tagihan saat ini",
+    "notFoundTitle": "Dompet tidak ditemukan",
+    "notFoundBody": "Dompet ini mungkin sudah diarsipkan atau tidak ada di space ini.",
+    "heroA11yBalance": "{{name}}, saldo {{amount}}",
+    "heroA11yBill": "{{name}}, tagihan {{amount}}",
+    "detail": "Detail",
+    "institution": "Institusi",
+    "number": "Nomor",
+    "billingDay": "Tanggal tagihan",
+    "dueDay": "Jatuh tempo",
+    "dayOfMonth": "Tgl {{day}}",
+    "creditLimit": "Batas kredit",
+    "remainingLimit": "Sisa limit",
+    "limitUsage": "Pemakaian limit",
+    "monthEmpty": "Belum ada transaksi di dompet ini pada bulan yang dipilih.",
+    "archiveButton": "Arsipkan dompet"
+  },
+  "auth": {
+    "tabs": {
+      "login": "Masuk",
+      "signup": "Daftar"
+    },
+    "title": "Mulai sekarang",
+    "subtitle": "Buat akun atau masuk untuk melihat keuangan Anda dan keluarga di satu tempat.",
+    "name": {
+      "label": "Nama",
+      "placeholder": "Nama panggilan Anda"
+    },
+    "email": {
+      "label": "Email",
+      "placeholder": "nama@email.com"
+    },
+    "password": {
+      "label": "Password",
+      "placeholderSignup": "Minimal 8 karakter",
+      "placeholderLogin": "Masukkan password",
+      "hint": "Minimal 8 karakter"
+    },
+    "remember": "Ingat saya",
+    "forgot": "Lupa password?",
+    "submitLogin": "Masuk",
+    "submitSignup": "Buat akun",
+    "or": "atau",
+    "errors": {
+      "nameRequired": "Masukkan nama Anda",
+      "nameTooLong": "Nama maksimal 100 karakter",
+      "emailInvalid": "Masukkan email yang valid, contoh: nama@email.com",
+      "passwordMin": "Password minimal 8 karakter",
+      "passwordMax": "Password maksimal 72 karakter",
+      "passwordRequired": "Masukkan password Anda",
+      "emailTaken": "Email ini sudah terdaftar. Coba masuk dengan email ini.",
+      "googleNoToken": "Token Google tidak tersedia"
+    }
+  },
+  "budgets": {
+    "title": "Anggaran",
+    "add": "Tambah anggaran",
+    "allExpenses": "Semua pengeluaran",
+    "period": {
+      "WEEKLY": "Mingguan",
+      "MONTHLY": "Bulanan",
+      "YEARLY": "Tahunan"
+    },
+    "cardA11y": "{{title}}, terpakai {{pct}} persen",
+    "deleteA11y": "Hapus anggaran {{title}}",
+    "ofAmount": "dari {{amount}}",
+    "used": "{{pct}}% terpakai",
+    "overBy": "Melebihi {{amount}}",
+    "remaining": "Sisa {{amount}}",
+    "loadError": "Gagal memuat anggaran",
+    "empty": {
+      "title": "Belum ada anggaran",
+      "bodyManage": "Batasi pengeluaran per kategori atau secara total, lalu pantau pemakaiannya di sini.",
+      "bodyView": "Pemilik atau admin space ini belum membuat anggaran."
+    },
+    "confirmTitle": "Hapus anggaran?",
+    "confirmBody": "Anggaran {{name}} akan dihapus. Transaksi tidak terpengaruh.",
+    "confirmAction": "Hapus",
+    "failTitle": "Gagal menghapus"
+  },
+  "newBudget": {
+    "title": "Tambah anggaran",
+    "subtitle": "Di {{name}}",
+    "noPermission": "Hanya pemilik dan admin yang bisa membuat anggaran.",
+    "detail": "Detail",
+    "category": "Kategori",
+    "categoryA11y": "Pilih kategori anggaran",
+    "period": "Periode",
+    "amount": "Batas anggaran",
+    "threshold": "Ingatkan saat terpakai (%)",
+    "errAmount": "Masukkan nominal anggaran",
+    "errThreshold": "Isi antara 1 sampai 100",
+    "pickerTitle": "Kategori",
+    "pickerSubtitle": "Pilih kategori pengeluaran, atau semua"
+  },
+  "goals": {
+    "title": "Target tabungan",
+    "add": "Tambah target",
+    "status": {
+      "achieved": "Tercapai",
+      "paused": "Dijeda",
+      "active": "Sedang berjalan"
+    },
+    "cardA11y": "{{name}}, terkumpul {{pct}} persen",
+    "deleteA11y": "Hapus target {{name}}",
+    "ofAmount": "dari {{amount}}",
+    "saved": "{{pct}}% terkumpul",
+    "done": "Selesai",
+    "remaining": "Kurang {{amount}}",
+    "saveA11y": "Tabung ke {{name}}",
+    "saveButton": "Tabung",
+    "loadError": "Gagal memuat target",
+    "empty": {
+      "title": "Belum ada target",
+      "bodyManage": "Buat target seperti dana darurat atau liburan, lalu cicil sedikit demi sedikit.",
+      "bodyView": "Pemilik atau admin space ini belum membuat target tabungan."
+    },
+    "confirmTitle": "Hapus target?",
+    "confirmBody": "Target {{name}} beserta riwayat tabungannya akan dihapus. Transaksi tidak terpengaruh.",
+    "confirmAction": "Hapus",
+    "failTitle": "Gagal menghapus",
+    "sheetTitle": "Tabung",
+    "amount": "Nominal",
+    "errAmount": "Masukkan nominal tabungan"
+  },
+  "newGoal": {
+    "title": "Tambah target",
+    "subtitle": "Di {{name}}",
+    "noPermission": "Hanya pemilik dan admin yang bisa membuat target tabungan.",
+    "detail": "Detail",
+    "iconHint": "Ikon mengikuti nama target, misalnya liburan, rumah, atau mobil.",
+    "name": "Nama target",
+    "namePlaceholder": "Dana darurat, Liburan, ...",
+    "amount": "Nominal target",
+    "errName": "Isi nama target",
+    "errAmount": "Masukkan nominal target"
+  },
+  "notifications": {
+    "title": "Notifikasi",
+    "unread": "{{total}} belum dibaca",
+    "markAllRead": "Tandai semua dibaca",
+    "emptyTitle": "Belum ada notifikasi",
+    "emptyBody": "Undangan, peringatan anggaran, dan target yang tercapai akan muncul di sini.",
+    "time": {
+      "justNow": "Baru saja",
+      "minutesAgo_other": "{{count}} menit lalu",
+      "hoursAgo_other": "{{count}} jam lalu",
+      "daysAgo_other": "{{count}} hari lalu"
+    }
+  },
+  "debts": {
+    "title": "Utang & piutang",
+    "add": "Tambah catatan",
+    "loadError": "Gagal memuat utang & piutang",
+    "empty": {
+      "title": "Belum ada utang atau piutang",
+      "body": "Catat utang yang Anda miliki atau uang yang Anda pinjamkan, lalu pantau pembayarannya di sini."
+    },
+    "type": {
+      "DEBT": "Utang",
+      "RECEIVABLE": "Piutang"
+    },
+    "status": {
+      "paid": "Lunas",
+      "forgiven": "Dihapuskan",
+      "overdue": "Terlambat",
+      "due": "Jatuh tempo {{date}}",
+      "active": "Aktif"
+    },
+    "totalDebt": "Total utang",
+    "totalReceivable": "Total piutang",
+    "cardA11y": "{{name}}, {{type}}, terbayar {{pct}} persen",
+    "deleteA11y": "Hapus {{name}}",
+    "remainingOf": "sisa dari {{amount}}",
+    "progressPaid": "{{pct}}% terbayar",
+    "progressReceived": "{{pct}}% diterima",
+    "installment": "Cicilan {{amount}}",
+    "payA11y": "Bayar {{name}}",
+    "receiveA11y": "Catat pembayaran dari {{name}}",
+    "payButton": "Bayar",
+    "receiveButton": "Catat pembayaran",
+    "payTitle": "Bayar utang",
+    "receiveTitle": "Terima pembayaran",
+    "sheetSubtitle": "{{name}} · sisa {{amount}}",
+    "fromWallet": "Dari dompet",
+    "toWallet": "Ke dompet",
+    "amount": "Nominal",
+    "interest": "Termasuk bunga (opsional)",
+    "errWallet": "Pilih dompet",
+    "errAmount": "Masukkan nominal lebih dari 0",
+    "errInterest": "Bunga harus lebih kecil dari nominal",
+    "errExceeds": "Pokok yang dibayar melebihi sisa",
+    "confirmTitle": "Hapus {{type}}?",
+    "confirmBody": "Catatan {{name}} beserta riwayat pembayarannya akan dihapus.",
+    "confirmAction": "Hapus",
+    "failTitle": "Gagal menghapus"
+  },
+  "newDebt": {
+    "title": "Tambah catatan",
+    "subtitle": "Di {{name}}",
+    "noPermission": "Anda tidak punya izin menambah utang di space ini.",
+    "detail": "Detail",
+    "type": "Jenis",
+    "nameLabelDebt": "Nama pemberi pinjaman",
+    "nameLabelReceivable": "Nama peminjam",
+    "namePlaceholder": "Contoh: Budi",
+    "principal": "Jumlah total",
+    "remaining": "Sisa (opsional)",
+    "remainingPlaceholder": "Sama dengan total",
+    "due": "Jatuh tempo (opsional, TTTT-BB-HH)",
+    "note": "Keterangan (opsional)",
+    "notePlaceholder": "Contoh: Pinjaman untuk bayar kontrakan",
+    "errName": "Masukkan nama",
+    "errPrincipal": "Masukkan nominal lebih dari 0",
+    "errRemaining": "Sisa tidak boleh melebihi total",
+    "errDate": "Format tanggal: TTTT-BB-HH, contoh 2026-12-31"
+  },
+
+  "editProfile": {
+    "title": "Edit profil",
+    "name": {
+      "label": "Nama",
+      "placeholder": "Nama panggilan Anda"
+    },
+    "username": {
+      "label": "Username",
+      "hint": "3-20 karakter: huruf kecil, angka, atau _",
+      "hintLimited": "3-20 karakter: huruf kecil, angka, atau _. Hanya bisa diganti sekali dalam 30 hari."
+    },
+    "errName": "Masukkan nama Anda",
+    "errNameTooLong": "Nama maksimal 100 karakter",
+    "errUsername": "Username 3-20 karakter: huruf kecil, angka, atau _",
+    "errUsernameTaken": "Username sudah dipakai, coba yang lain",
+    "confirmTitle": "Ganti username?",
+    "confirmBody": "Setelah diganti, username baru hanya bisa diganti lagi setelah 30 hari.",
+    "confirmAction": "Ganti"
+  },
+  "changePassword": {
+    "title": "Ubah password",
+    "save": "Simpan password",
+    "current": "Password saat ini",
+    "new": "Password baru",
+    "newHint": "Minimal 8 karakter",
+    "confirm": "Ulangi password baru",
+    "errCurrent": "Masukkan password saat ini",
+    "errMin": "Password minimal 8 karakter",
+    "errMax": "Password maksimal 72 karakter",
+    "errSame": "Password baru harus berbeda",
+    "errMismatch": "Konfirmasi password tidak sama",
+    "successTitle": "Berhasil",
+    "successBody": "Password Anda sudah diubah."
+  },
+  "onboardingProfile": {
+    "logoutTitle": "Keluar?",
+    "logoutBody": "Anda akan keluar dari akun ini.",
+    "title": "Data diri",
+    "subtitle": "Pilih jenis kelamin dan username. Username dipakai untuk mengundang Anda ke ruang bersama.",
+    "next": "Lanjut",
+    "errGender": "Pilih jenis kelamin"
+  },
+  "genderPicker": {
+    "label": "Jenis kelamin",
+    "MALE": "Laki-laki",
+    "FEMALE": "Perempuan"
+  },
+
+  "apiErrors": {
+    "INVITE_INVALID_DATA": "Data tidak valid",
+    "INVITE_PERSONAL_SPACE": "Space pribadi tidak bisa memiliki anggota lain",
+    "INVITE_ADMIN_OWNER_ONLY": "Hanya pemilik yang bisa mengundang sebagai admin",
+    "INVITE_SELF": "Anda tidak bisa mengundang diri sendiri",
+    "INVITE_USER_NOT_FOUND": "Username tidak ditemukan atau tidak bisa menerima undangan",
+    "INVITE_ALREADY_MEMBER": "User ini sudah menjadi anggota space ini",
+    "INVITE_PENDING_EXISTS": "Undangan untuk user ini masih menunggu jawaban",
+    "INVITATION_NOT_FOUND": "Undangan tidak ditemukan",
+    "INVITATION_INACTIVE": "Undangan ini sudah tidak berlaku",
+    "INVITATION_EXPIRED": "Undangan sudah kedaluwarsa",
+    "INVITATION_ALREADY_MEMBER": "Anda sudah menjadi anggota space ini"
+  },
+  "notificationTypes": {
+    "INVITATION_RECEIVED": {
+      "title": "Undangan ke {{spaceName}}",
+      "body": "{{inviterName}} (@{{inviterUsername}}) mengundang Anda bergabung."
+    },
+    "INVITATION_ACCEPTED": {
+      "title": "{{name}} bergabung",
+      "body": "@{{username}} menerima undangan ke {{spaceName}}."
+    },
+    "INVITATION_DECLINED": {
+      "title": "Undangan ditolak",
+      "body": "@{{username}} menolak undangan ke {{spaceName}}."
+    }
+  },
+
+  "resetPin": {
+    "title": "Atur ulang PIN",
+    "subtitle": "Masukkan password akun Anda untuk membuat PIN baru.",
+    "next": "Lanjut"
+  },
+  "verifyPin": {
+    "title": "Masukkan PIN Anda",
+    "subtitle": "Akun ini sudah punya PIN. Masukkan untuk mengaktifkan kunci di HP ini."
+  },
+
+  "appLock": {
+    "verifyTitle": "Verifikasi PIN",
+    "help": "Bantuan",
+    "enterPin": "Masukkan PIN Kamu",
+    "tooMany": "Terlalu banyak percobaan. Coba lagi pukul {{time}}",
+    "wrongPin": "PIN salah. Sisa percobaan: {{remaining}}",
+    "usePin": "Pakai PIN",
+    "fingerprint": "Sidik Jari",
+    "face": "Wajah",
+    "a11yBiometric": "Biometrik",
+    "a11yDelete": "Hapus",
+    "createTitle": "Buat PIN 6 digit",
+    "createSubtitle": "PIN dipakai untuk membuka aplikasi",
+    "confirmTitle": "Konfirmasi PIN",
+    "confirmSubtitle": "Masukkan PIN yang sama sekali lagi",
+    "weakPin": "PIN terlalu mudah ditebak, coba kombinasi lain",
+    "mismatch": "PIN tidak sama, ulangi dari awal",
+    "saveFailed": "Gagal menyimpan PIN, coba lagi",
+    "bioTitle": "Aktifkan {{label}}?",
+    "bioSubtitle": "Buka aplikasi lebih cepat. PIN tetap bisa dipakai kapan saja.",
+    "bioEnable": "Aktifkan {{label}}",
+    "later": "Nanti saja"
+  },
+
+  "editSpace": {
+    "title": "Ubah info space",
+    "subtitle": "Di {{name}}",
+    "noPermission": "Hanya pemilik dan admin yang bisa mengubah info space.",
+    "info": "Info",
+    "name": {
+      "label": "Nama",
+      "placeholder": "Nama space"
+    },
+    "description": {
+      "label": "Deskripsi (opsional)",
+      "placeholder": "Untuk apa space ini dipakai"
+    },
+    "errName": "Masukkan nama space",
+    "save": "Simpan perubahan"
+  },
+  "onboardingAvatar": {
+    "title": "Pilih avatar",
+    "subtitle": "Pilih avatar yang paling cocok untuk Anda."
+  },
+  "txDetail": {
+    "title": "Detail transaksi",
+    "notFound": "Transaksi tidak ditemukan. Mungkin sudah dihapus atau milik space lain.",
+    "amountA11y": "Nominal",
+    "fee": "Biaya admin",
+    "createdBy": "Dicatat oleh",
+    "visibleTo": "Terlihat oleh",
+    "onlyYou": "Hanya Anda",
+    "allMembers": "Semua anggota",
+    "note": "Catatan",
+    "deleteButton": "Hapus transaksi",
+    "deleteTitle": "Hapus transaksi?",
+    "deleteBody": "Saldo dompet akan dihitung ulang tanpa transaksi ini.",
+    "deleteAction": "Hapus",
+    "deleteFail": "Gagal menghapus"
   }
 }

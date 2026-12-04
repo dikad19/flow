@@ -1,8 +1,16 @@
-import { useEffect, useRef } from "react";
-import { Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
-import { authColors } from "./authTheme";
+import { useEffect } from "react";
+import { Image, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
+import { useResolvedScheme } from "../lib/themeMode";
 
 const LOGO = require("../../assets/logo.png");
+const LOGO_SIZE = 30;
 
 export function LoadingScreen({
   progress,
@@ -14,18 +22,20 @@ export function LoadingScreen({
   onFinish?: () => void;
   instant?: boolean; // lewati fade-in (dipakai sebagai overlay)
 }) {
-  const fade = useRef(new Animated.Value(instant ? 1 : 0)).current;
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
+  const isDark = useResolvedScheme() === "dark";
 
-  // fade-in halus sekali saat layar muncul
+  const fade = useSharedValue(instant ? 1 : 0);
+
+  // fade-in + naik tipis saat layar muncul
   useEffect(() => {
     if (instant) return;
-    Animated.timing(fade, {
-      toValue: 1,
-      duration: 400,
+    fade.value = withTiming(1, {
+      duration: 450,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, []);
+    });
+  }, [fade, instant]);
 
   // tetap memanggil onFinish saat proses selesai (progress >= 1)
   useEffect(() => {
@@ -33,39 +43,50 @@ export function LoadingScreen({
       const t = setTimeout(onFinish, 200);
       return () => clearTimeout(t);
     }
-  }, [progress]);
+  }, [progress, onFinish]);
+
+  const brandStyle = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [{ translateY: (1 - fade.value) * 8 }],
+  }));
 
   return (
     <View style={s.container}>
       <Animated.View
-        style={[s.brand, { opacity: fade }]}
+        style={[s.brand, brandStyle]}
         accessible
-        accessibilityLabel="Poketto"
+        accessibilityLabel="Flow"
       >
-        <Image source={LOGO} style={s.logo} resizeMode="contain" />
-        <Text style={s.brandText}>Poketto</Text>
+        <Image
+          source={LOGO}
+          style={[s.logo, isDark ? { tintColor: c.primary } : null]}
+          resizeMode="contain"
+        />
+        <Text style={s.brandText}>Flow</Text>
       </Animated.View>
     </View>
   );
 }
 
-const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: authColors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  logo: { width: 30, height: 30 },
-  brandText: {
-    fontSize: 18,
-    fontWeight: "500",
-    letterSpacing: -0.5,
-    color: authColors.text,
-  },
-});
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: c.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    brand: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    logo: { width: LOGO_SIZE, height: LOGO_SIZE },
+    brandText: {
+      fontSize: 18,
+      fontWeight: "500",
+      letterSpacing: -0.5,
+      color: c.ink,
+    },
+  });

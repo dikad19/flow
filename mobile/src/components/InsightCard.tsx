@@ -1,6 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, space } from "../lib/theme";
+import { useTranslation } from "react-i18next";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import {
   AreaChart,
   BarTrendChart,
@@ -11,18 +13,19 @@ import {
   TrendPoint,
 } from "./Charts";
 
+// Sama dengan /wallets/new
+const R = 6;
+const TAB_H = 32;
+
 type Tab = "cashflow" | "daily" | "category";
 
-const TABS: { key: Tab; label: string; subtitle: string }[] = [
-  { key: "cashflow", label: "Arus kas", subtitle: "Pemasukan dan pengeluaran 6 bulan terakhir" },
-  { key: "daily", label: "Harian", subtitle: "Pengeluaran per hari" },
-  { key: "category", label: "Kategori", subtitle: "Ke mana uang Anda pergi" },
+// Teks label & subtitle diambil dari i18n: insight.tabs.<key>.label / .subtitle
+const TABS: { key: Tab; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: "cashflow", icon: "stats-chart-outline" },
+  { key: "daily", icon: "pulse-outline" },
+  { key: "category", icon: "pie-chart-outline" },
 ];
 
-/**
- * Satu kartu, tiga sudut pandang. Dashboard tetap ringkas dan pengguna
- * memilih sendiri chart yang ingin dilihat.
- */
 export function InsightCard({
   monthTitle,
   currency,
@@ -36,63 +39,91 @@ export function InsightCard({
   days: DayPoint[];
   categories: DonutItem[];
 }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const [tab, setTab] = useState<Tab>("category");
-  const current = TABS.find((t) => t.key === tab)!;
 
   return (
     <ChartCard
-      title={`Insight · ${monthTitle}`}
-      subtitle={current.subtitle}
+      title={t("insight.title", { month: monthTitle })}
+      subtitle={t(`insight.tabs.${tab}.subtitle`)}
     >
       <View style={styles.segment} accessibilityRole="tablist">
-        {TABS.map((t) => {
-          const active = t.key === tab;
+        {TABS.map((tb) => {
+          const active = tb.key === tab;
           return (
             <Pressable
-              key={t.key}
-              onPress={() => setTab(t.key)}
+              key={tb.key}
+              onPress={() => setTab(tb.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              style={[styles.segmentItem, active && styles.segmentActive]}
+              style={({ pressed }) => [
+                styles.item,
+                active && styles.itemActive,
+                pressed && !active && { opacity: 0.7 },
+              ]}
             >
-              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{t.label}</Text>
+              <Ionicons
+                name={tb.icon}
+                size={14}
+                color={active ? c.onPrimary : c.muted}
+              />
+              <Text
+                style={[styles.text, active && styles.textActive]}
+                numberOfLines={1}
+              >
+                {t(`insight.tabs.${tb.key}.label`)}
+              </Text>
             </Pressable>
           );
         })}
       </View>
 
-      {tab === "cashflow" ? <BarTrendChart points={trend} currency={currency} /> : null}
+      {tab === "cashflow" ? (
+        <BarTrendChart points={trend} currency={currency} />
+      ) : null}
       {tab === "daily" ? (
-        <AreaChart points={days} currency={currency} caption="Total pengeluaran bulan ini" />
+        <AreaChart
+          points={days}
+          currency={currency}
+          caption={t("insight.dailyCaption")}
+        />
       ) : null}
       {tab === "category" ? (
-        <DonutChart items={categories} currency={currency} centerLabel="Pengeluaran" />
+        <DonutChart
+          items={categories}
+          currency={currency}
+          centerLabel={t("insight.centerLabel")}
+        />
       ) : null}
     </ChartCard>
   );
 }
 
-const styles = StyleSheet.create({
-  segment: {
-    flexDirection: "row",
-    backgroundColor: colors.paper,
-    borderRadius: 999,
-    padding: 4,
-    gap: 4,
-  },
-  segmentItem: {
-    flex: 1,
-    minHeight: 38,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.sm,
-  },
-  segmentActive: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  segmentText: { fontSize: 14, fontWeight: "600", color: colors.muted },
-  segmentTextActive: { color: colors.ink },
-});
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    segment: {
+      flexDirection: "row",
+      gap: 2,
+      padding: 4,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    item: {
+      flex: 1,
+      minHeight: TAB_H,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      paddingHorizontal: 4,
+      borderRadius: R - 2,
+    },
+    itemActive: { backgroundColor: c.primary },
+    text: { fontSize: 12, fontWeight: "500", color: c.muted },
+    textActive: { color: c.onPrimary, fontWeight: "600" },
+  });

@@ -1,9 +1,11 @@
 import { Children, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "../lib/theme";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 
-/** Kelompok baris pengaturan dalam satu kartu, dengan pemisah otomatis antar baris. */
+// Sama dengan layar lain
+const R = 6;
+
 export function SettingsSection({
   title,
   children,
@@ -11,16 +13,14 @@ export function SettingsSection({
   title?: string;
   children: ReactNode;
 }) {
+  const s = useThemedStyles(createStyles);
   const rows = Children.toArray(children);
   return (
     <View style={s.section}>
       {title ? <Text style={s.sectionTitle}>{title}</Text> : null}
       <View style={s.card}>
         {rows.map((child, i) => (
-          <View key={i}>
-            {i > 0 ? <View style={s.divider} /> : null}
-            {child}
-          </View>
+          <View key={i}>{child}</View>
         ))}
       </View>
     </View>
@@ -52,15 +52,18 @@ export function SettingsRow({
   right,
   danger,
 }: RowProps) {
-  const content = (
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
+
+  const left = (
     <>
       {leading ??
         (icon ? (
           <View style={[s.iconBox, danger && s.iconBoxDanger]}>
             <Ionicons
               name={icon}
-              size={18}
-              color={danger ? colors.error : colors.primary}
+              size={16}
+              color={danger ? c.error : c.primary}
             />
           </View>
         ) : null)}
@@ -84,74 +87,119 @@ export function SettingsRow({
           <Text style={s.badgeText}>{badge > 9 ? "9+" : badge}</Text>
         </View>
       ) : null}
+    </>
+  );
+
+  const tail = (
+    <>
       {right}
       {onPress && !right ? (
-        <Ionicons name="chevron-forward" size={18} color={colors.placeholder} />
+        <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
       ) : null}
     </>
   );
 
-  if (!onPress) return <View style={s.row}>{content}</View>;
+  if (!onPress) {
+    return (
+      <View style={s.row}>
+        {left}
+        {tail}
+      </View>
+    );
+  }
+
+  // Ada tombol di kanan: jangan bungkus seluruh baris dengan satu tombol
+  if (right) {
+    return (
+      <View style={[s.row, danger && s.rowDanger]}>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          style={({ pressed }) => [s.rowMain, pressed && s.pressed]}
+        >
+          {left}
+        </Pressable>
+        {tail}
+      </View>
+    );
+  }
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [s.row, pressed && s.pressed]}
+      style={({ pressed }) => [
+        s.row,
+        danger && s.rowDanger,
+        pressed && s.pressed,
+      ]}
     >
-      {content}
+      {left}
+      {tail}
     </Pressable>
   );
 }
 
-const s = StyleSheet.create({
-  section: { gap: 8 },
-  sectionTitle: {
-    marginLeft: 4,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.muted,
-  },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: 6 },
 
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 60,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  pressed: { backgroundColor: colors.track },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primarySoft,
-  },
-  iconBoxDanger: { backgroundColor: colors.errorBg },
-  texts: { flex: 1 },
-  title: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  titleDanger: { color: colors.error },
-  subtitle: { marginTop: 2, fontSize: 12.5, color: colors.muted },
-  value: { maxWidth: 120, fontSize: 14, color: colors.muted },
-  badge: {
-    minWidth: 22,
-    height: 22,
-    paddingHorizontal: 6,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.primary,
-  },
-  badgeText: { fontSize: 12, fontWeight: "700", color: "#FFFFFF" },
-});
+    card: {
+      gap: 4,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+      backgroundColor: c.paper,
+      borderRadius: R,
+    },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
+
+    sectionTitle: {
+      marginLeft: 6,
+      fontSize: 11,
+      fontWeight: "500",
+      color: c.muted,
+    },
+    rowDanger: { backgroundColor: c.errorBg },
+    pressed: { backgroundColor: c.track },
+    iconBox: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    rowMain: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    iconBoxDanger: { backgroundColor: "transparent" },
+    texts: { flex: 1 },
+    title: {
+      fontSize: 12,
+      textTransform: "capitalize",
+      fontWeight: "500",
+      color: c.ink,
+    },
+    titleDanger: { color: c.error },
+    subtitle: { marginTop: 2, fontSize: 12, color: c.muted },
+    value: { maxWidth: 120, fontSize: 13, color: c.muted },
+    badge: {
+      minWidth: 20,
+      height: 20,
+      paddingHorizontal: 6,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+    },
+    badgeText: { fontSize: 11, fontWeight: "600", color: c.onPrimary },
+  });

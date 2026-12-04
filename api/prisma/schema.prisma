@@ -18,6 +18,11 @@ enum InvitePolicy {
   NOBODY
 }
 
+enum Gender {
+  MALE
+  FEMALE
+}
+
 enum FinancialStage {
   SURVIVAL
   DEBT_RECOVERY
@@ -208,6 +213,7 @@ model User {
   progress  UserProgress?
   expEvents ExpEvent[]
   badges    UserBadge[]
+  googleId      String?    @unique
 
   username            String    @unique
   usernameChangeCount Int       @default(0)
@@ -258,6 +264,7 @@ model UserProfile {
   avatarKey String?
   fullName    String?
   displayName String?
+  gender      Gender?
   avatarUrl   String?
   bio         String?
   phone       String?

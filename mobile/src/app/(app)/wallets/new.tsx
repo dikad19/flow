@@ -1,18 +1,12 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
 import { BottomSheet } from "../../../components/BottomSheet";
-import { WalletGlyph } from "../../../components/CategoryGlyph";
+import { InputField, SaveButton } from "../../../components/FormKit";
 import {
-  Card,
   ErrorState,
   Screen,
   ScreenHeader,
@@ -27,73 +21,43 @@ import {
 import { digitsOnly, formatMoney, groupThousands } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
-import { colors, space } from "../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../lib/theme";
 import { formErrorMessage } from "../../../lib/validation";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
+
 const TYPES = Object.keys(WALLET_TYPE_LABEL) as WalletType[];
-const HERO = "#7A1D3A";
-type McIcon = ComponentProps<typeof MaterialCommunityIcons>["name"];
-// One source of truth: every field, card, row and button uses the same size/radius
+
+// Sama dengan layar Dompet
+const R = 4;
 const FIELD_H = 40;
-const R = 6;
-const STRIPES = Array.from({ length: 16 });
+
+type McIcon = ComponentProps<typeof MaterialCommunityIcons>["name"];
+
 const TYPE_ICON: Record<string, McIcon> = {
   CASH: "cash",
   BANK: "bank-outline",
   EWALLET: "wallet-outline",
   CREDIT_CARD: "credit-card-outline",
   PAYLATER: "calendar-clock-outline",
+  SAVINGS: "piggy-bank-outline",
+  INVESTMENT: "chart-line",
+  OTHER: "wallet-outline",
 };
-const iconFor = (t: WalletType): McIcon => TYPE_ICON[t] ?? "wallet-outline";
-const webNoOutline = Platform.select({
-  web: { outlineStyle: "none" } as object,
-});
+const iconFor = (wt: WalletType): McIcon => TYPE_ICON[wt] ?? "wallet-outline";
 
-/* ---------- Text field ---------- */
-function InputField({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  maxLength,
-  error,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (v: string) => void;
-  placeholder?: string;
-  maxLength?: number;
-  error?: string;
-}) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <View
-        style={[
-          styles.fieldBox,
-          focused && { borderColor: colors.primary },
-          !!error && { borderColor: colors.error },
-        ]}
-      >
-        <TextInput
-          style={styles.fieldInput}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.muted}
-          maxLength={maxLength}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          accessibilityLabel={label}
-        />
-      </View>
-      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
-    </View>
-  );
+/** Label jenis dompet mengikuti bahasa aktif; fallback ke label bawaan. */
+function useTypeLabel() {
+  const { t } = useTranslation();
+  return (type: WalletType) =>
+    t(`wallet.type.${type}`, { defaultValue: WALLET_TYPE_LABEL[type] });
 }
 
+/* ---------- Pilihan jenis dompet ---------- */
 function TypeField({
   type,
   onPress,
@@ -101,22 +65,29 @@ function TypeField({
   type: WalletType;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
+  const typeLabel = useTypeLabel();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>Jenis dompet</Text>
+      <Text style={styles.fieldLabel}>{t("newWallet.typeLabel")}</Text>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Jenis dompet: ${WALLET_TYPE_LABEL[type]}. Ketuk untuk mengubah`}
+        accessibilityLabel={t("newWallet.typeA11y", {
+          type: typeLabel(type),
+          interpolation: { escapeValue: false },
+        })}
         style={({ pressed }) => [styles.fieldBox, pressed && { opacity: 0.8 }]}
       >
         <MaterialCommunityIcons
           name={iconFor(type)}
-          size={22}
+          size={20}
           color={colors.ink}
         />
         <Text style={styles.typeFieldValue} numberOfLines={1}>
-          {WALLET_TYPE_LABEL[type]}
+          {typeLabel(type)}
         </Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
@@ -133,6 +104,9 @@ function TypeRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const typeLabel = useTypeLabel();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -146,7 +120,7 @@ function TypeRow({
     >
       <MaterialCommunityIcons
         name={iconFor(type)}
-        size={24}
+        size={22}
         color={selected ? colors.primary : colors.ink}
         style={styles.typeRowIcon}
       />
@@ -154,7 +128,7 @@ function TypeRow({
         style={[styles.typeRowLabel, selected && { color: colors.primary }]}
         numberOfLines={1}
       >
-        {WALLET_TYPE_LABEL[type]}
+        {typeLabel(type)}
       </Text>
       <Ionicons
         name={selected ? "checkmark-circle" : "ellipse-outline"}
@@ -165,43 +139,17 @@ function TypeRow({
   );
 }
 
-/* ---------- Save button (rendered in the Screen footer) ---------- */
-function SaveButton({
-  title,
-  onPress,
-  loading,
-}: {
-  title: string;
-  onPress: () => void;
-  loading?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={loading}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.saveBtn,
-        (pressed || loading) && { opacity: 0.7 },
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator color="#FFFFFF" />
-      ) : (
-        <Text style={styles.saveText}>{title}</Text>
-      )}
-    </Pressable>
-  );
-}
-
 export default function NewWalletScreen() {
+  const { t } = useTranslation();
+  const typeLabel = useTypeLabel();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
   const [type, setType] = useState<WalletType>("CASH");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [name, setName] = useState("");
   const [institution, setInstitution] = useState("");
   const [balanceText, setBalanceText] = useState("");
-  const [amountFocused, setAmountFocused] = useState(false);
   const [nameError, setNameError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
@@ -209,8 +157,8 @@ export default function NewWalletScreen() {
   if (!active || !hasRole(active.role, "MEMBER")) {
     return (
       <Screen>
-        <ScreenHeader title="Tambah dompet" />
-        <ErrorState message="Anda tidak punya izin menambah dompet di space ini." />
+        <ScreenHeader title={t("newWallet.title")} />
+        <ErrorState message={t("newWallet.noPermission")} />
       </Screen>
     );
   }
@@ -224,7 +172,7 @@ export default function NewWalletScreen() {
   async function onSubmit() {
     if (submitting || !active) return;
     const trimmed = name.trim();
-    if (!trimmed) return setNameError("Masukkan nama dompet");
+    if (!trimmed) return setNameError(t("newWallet.errName"));
     setNameError(undefined);
     setFormError(undefined);
 
@@ -247,59 +195,71 @@ export default function NewWalletScreen() {
   return (
     <Screen
       footer={
-        <SaveButton title="Simpan" onPress={onSubmit} loading={submitting} />
+        <SaveButton
+          title={t("common.save")}
+          onPress={onSubmit}
+          loading={submitting}
+        />
       }
     >
-      <ScreenHeader title="Tambah dompet" subtitle={`Di ${active.name}`} />
+      <ScreenHeader
+        title={t("newWallet.title")}
+        subtitle={t("newWallet.subtitle", {
+          name: active.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={formError} />
 
-      {/* Preview card */}
+      {/* Pratinjau: gaya sama dengan kartu utama detail dompet */}
       <View
-        style={styles.preview}
+        style={styles.hero}
         accessible
-        accessibilityLabel="Pratinjau dompet"
+        accessibilityLabel={t("newWallet.previewA11y")}
       >
-        {/* diagonal line pattern */}
-        <View style={styles.stripes} pointerEvents="none">
-          {STRIPES.map((_, i) => (
-            <View key={i} style={styles.stripe} />
-          ))}
-        </View>
-
-        <View style={styles.previewTop}>
-          <View style={styles.previewBadge}>
-            <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
-            <Text style={styles.previewType} numberOfLines={1}>
-              {institution.trim() || WALLET_TYPE_LABEL[type]}
+        <View style={styles.heroTop}>
+          <View style={styles.heroBadge}>
+            <MaterialCommunityIcons
+              name={iconFor(type)}
+              size={15}
+              color={colors.onPrimary}
+            />
+            <Text style={styles.heroBadgeText} numberOfLines={1}>
+              {institution.trim() || typeLabel(type)}
             </Text>
           </View>
-          <Text style={styles.previewTag}>
-            {isDebtType ? "Tagihan" : "Saldo"}
+          <Text style={styles.heroNote}>
+            {isDebtType ? t("walletDetail.currentBill") : t("wallets.balance")}
           </Text>
         </View>
 
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 2 }}>
+          <Text style={styles.heroLabel} numberOfLines={1}>
+            {name.trim() || t("newWallet.nameLabel")}
+          </Text>
           <Text
-            style={styles.previewBalance}
+            style={styles.heroBalance}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
             {formatMoney(previewValue, "IDR")}
           </Text>
-          <Text style={styles.previewName} numberOfLines={1}>
-            {name.trim() || "Nama dompet"}
-          </Text>
         </View>
       </View>
 
-      {/* Type + details */}
+      {/* Detail */}
       <View style={styles.section}>
-        <SectionTitle>Detail</SectionTitle>
-        <Card style={{ gap: space.md, borderRadius: R }}>
+        <SectionTitle>{t("newWallet.detail")}</SectionTitle>
+        <View style={styles.card}>
           <TypeField type={type} onPress={() => setPickerOpen(true)} />
+
           <InputField
-            label="Nama dompet"
-            placeholder={type === "CASH" ? "Tunai" : "Contoh: BCA Utama"}
+            label={t("newWallet.nameLabel")}
+            placeholder={
+              type === "CASH"
+                ? t("newWallet.nameCashPlaceholder")
+                : t("newWallet.namePlaceholder")
+            }
             value={name}
             onChangeText={(v) => {
               setName(v);
@@ -308,42 +268,34 @@ export default function NewWalletScreen() {
             error={nameError}
             maxLength={40}
           />
+
           {showInstitution ? (
             <InputField
-              label="Nama institusi (opsional)"
-              placeholder={type === "EWALLET" ? "Contoh: GoPay" : "Contoh: BCA"}
+              label={t("newWallet.institutionLabel")}
+              placeholder={
+                type === "EWALLET"
+                  ? t("newWallet.institutionEwalletPlaceholder")
+                  : t("newWallet.institutionPlaceholder")
+              }
               value={institution}
               onChangeText={setInstitution}
               maxLength={40}
             />
           ) : null}
-        </Card>
-      </View>
 
-      {/* Balance */}
-      <View style={styles.section}>
-        <SectionTitle>
-          {isDebtType ? "Tagihan saat ini (opsional)" : "Saldo awal (opsional)"}
-        </SectionTitle>
-        <View
-          style={[
-            styles.fieldBox,
-            amountFocused && { borderColor: colors.primary },
-          ]}
-        >
-          <Text style={styles.amountPrefix}>Rp</Text>
-          <TextInput
-            style={styles.amountInput}
+          <InputField
+            label={
+              isDebtType
+                ? t("newWallet.debtLabel")
+                : t("newWallet.balanceLabel")
+            }
+            prefix="Rp"
             placeholder="0"
-            placeholderTextColor={colors.muted}
             value={groupThousands(digitsOnly(balanceText))}
             onChangeText={(v) => setBalanceText(digitsOnly(v))}
-            onFocus={() => setAmountFocused(true)}
-            onBlur={() => setAmountFocused(false)}
             keyboardType="number-pad"
             inputMode="numeric"
             maxLength={18}
-            accessibilityLabel={isDebtType ? "Tagihan saat ini" : "Saldo awal"}
           />
         </View>
       </View>
@@ -351,17 +303,17 @@ export default function NewWalletScreen() {
       <BottomSheet
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Jenis Dompet"
-        subtitle="Pilih jenis yang paling sesuai"
+        title={t("newWallet.pickerTitle")}
+        subtitle={t("newWallet.pickerSubtitle")}
       >
         <View style={styles.typeList} accessibilityRole="radiogroup">
-          {TYPES.map((t) => (
+          {TYPES.map((wt) => (
             <TypeRow
-              key={t}
-              type={t}
-              selected={t === type}
+              key={wt}
+              type={wt}
+              selected={wt === type}
               onPress={() => {
-                setType(t);
+                setType(wt);
                 setPickerOpen(false);
               }}
             />
@@ -372,142 +324,96 @@ export default function NewWalletScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: space.sm },
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: space.sm },
 
-  /* preview card */
-  preview: {
-    height: 148,
-    borderRadius: R,
-    backgroundColor: HERO,
-    padding: space.md + 2,
-    justifyContent: "space-between",
-    overflow: "hidden",
-  },
-  stripes: {
-    position: "absolute",
-    top: -220,
-    left: -160,
-    width: 700,
-    gap: 22,
-    transform: [{ rotate: "-35deg" }],
-  },
-  stripe: {
-    height: 1,
-    width: "100%",
-    backgroundColor: "rgba(255,255,255,0.07)",
-  },
-  previewTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  typeRowIcon: { width: 28, textAlign: "center" },
-  previewBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    maxWidth: "70%",
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 4,
-    backgroundColor: "rgba(255,255,255,0.16)",
-  },
-  previewType: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#FFFFFF",
-    letterSpacing: 0.3,
-  },
-  previewTag: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: "rgba(255,255,255,0.6)",
-  },
-  previewBalance: {
-    fontSize: 20,
-    fontWeight: "500",
-    color: "#FFFFFF",
-    letterSpacing: -0.5,
-  },
-  previewName: {
-    fontSize: 14,
-    fontWeight: "400",
-    color: "rgba(255,255,255,0.8)",
-  },
+    /* pratinjau: sama dengan hero di detail dompet */
+    hero: {
+      padding: space.md + 2,
+      gap: space.md + 2,
+      borderRadius: R,
+      backgroundColor: c.primary,
+    },
+    heroTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm,
+    },
+    heroBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "70%",
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      borderRadius: R,
+      backgroundColor: withAlpha(c.onPrimary, 0.16),
+    },
+    heroBadgeText: {
+      flexShrink: 1,
+      fontSize: 12,
+      fontWeight: "600",
+      color: c.onPrimary,
+    },
+    heroLabel: { fontSize: 12, color: withAlpha(c.onPrimary, 0.7) },
+    heroBalance: {
+      fontSize: 28,
+      lineHeight: 34,
+      fontWeight: "700",
+      letterSpacing: -0.5,
+      color: c.onPrimary,
+    },
+    heroNote: { fontSize: 11, color: withAlpha(c.onPrimary, 0.7) },
 
-  /* shared field look */
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  fieldBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    minHeight: FIELD_H,
-    paddingHorizontal: space.md,
-    borderRadius: R,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    overflow: "hidden",
-  },
-  fieldInput: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 14,
-    color: colors.ink,
-    paddingVertical: 0,
-    ...webNoOutline,
-  },
-  fieldError: { fontSize: 12, color: colors.error },
+    /* kartu umum */
+    card: {
+      gap: space.md,
+      padding: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
 
-  typeFieldValue: { flex: 1, fontSize: 16, color: colors.ink },
+    /* field jenis dompet */
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+    fieldBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      minHeight: FIELD_H,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
+    },
+    typeFieldValue: { flex: 1, fontSize: 14, color: c.ink },
 
-  /* type sheet */
-  typeList: { gap: space.sm },
-  typeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm + 2,
-    padding: space.sm + 2,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
-  typeRowActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.paper,
-  },
-  typeRowLabel: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-
-  /* balance */
-  amountPrefix: { fontSize: 16, fontWeight: "500", color: colors.muted },
-  amountInput: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.ink,
-    paddingVertical: 0,
-    ...webNoOutline,
-  },
-  hintRow: { flexDirection: "row", gap: 6, alignItems: "flex-start" },
-  hint: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.muted },
-
-  /* save button */
-  saveBtn: {
-    minHeight: 40,
-    borderRadius: 6,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: space.md,
-  },
-  saveText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
-});
+    /* sheet jenis dompet */
+    typeList: { gap: space.sm },
+    typeRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      padding: space.sm + 2,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    typeRowActive: {
+      borderColor: c.primary,
+      backgroundColor: c.paper,
+    },
+    typeRowIcon: { width: 28, textAlign: "center" },
+    typeRowLabel: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: "600",
+      color: c.ink,
+    },
+  });

@@ -7,14 +7,17 @@ import {
   Modal,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, space } from "../lib/theme";
+import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
+import { useLayout } from "../lib/layout";
 
 const SCREEN_H = Dimensions.get("window").height;
+const MAX_SHEET_RATIO = 0.85; // sheet maksimal 85% tinggi layar
 const DISMISS_DISTANCE = 90;
 const DISMISS_VELOCITY = 0.9;
 
@@ -35,7 +38,10 @@ export function BottomSheet({
   subtitle?: string;
   children: ReactNode;
 }) {
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const { isTablet, contentMax } = useLayout();
   const [mounted, setMounted] = useState(visible);
   const translateY = useRef(new Animated.Value(SCREEN_H)).current;
 
@@ -107,6 +113,7 @@ export function BottomSheet({
       onRequestClose={onClose}
     >
       <View style={styles.root}>
+        {/* Backdrop: menggelap saat sheet naik, ketuk untuk menutup */}
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
@@ -124,6 +131,11 @@ export function BottomSheet({
         <Animated.View
           style={[
             styles.sheet,
+            {
+              maxWidth: contentMax,
+              maxHeight: SCREEN_H * MAX_SHEET_RATIO,
+            },
+            isTablet && styles.sheetTablet,
             {
               paddingBottom: space.lg + insets.bottom,
               transform: [{ translateY }],
@@ -149,51 +161,68 @@ export function BottomSheet({
                 accessibilityLabel="Tutup"
                 style={styles.closeBtn}
               >
-                <Ionicons name="close" size={18} color={colors.muted} />
+                <Ionicons name="close" size={18} color={c.muted} />
               </Pressable>
             </View>
           </View>
 
-          {children}
+          <ScrollView
+            style={styles.body}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
+            {children}
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { backgroundColor: "rgba(26,8,14,0.55)" },
-  sheet: {
-    width: "100%",
-    maxWidth: 560,
-    alignSelf: "center",
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: space.lg,
-    gap: space.md,
-  },
-  dragArea: {
-    alignItems: "center",
-    paddingTop: space.md,
-    paddingBottom: space.sm,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.line,
-  },
-  header: { flexDirection: "row", alignItems: "center", gap: space.md },
-  title: { fontSize: 16, fontWeight: "500", color: colors.ink },
-  subtitle: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.paper,
-  },
-});
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    root: { flex: 1, justifyContent: "flex-end" },
+    backdrop: { backgroundColor: "rgba(26,8,14,0.55)" },
+    sheet: {
+      width: "100%",
+      alignSelf: "center",
+      backgroundColor: c.surface,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      paddingHorizontal: space.lg,
+      gap: space.sm,
+    },
+    sheetTablet: {},
+    dragArea: {
+      alignItems: "center",
+      paddingTop: space.md,
+      paddingBottom: space.sm,
+    },
+    handle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: c.line,
+    },
+    header: {
+      marginBottom: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+    },
+    body: {
+      flexGrow: 0,
+      flexShrink: 1,
+    },
+    title: { fontSize: 14, fontWeight: "500", color: c.ink },
+    subtitle: { fontSize: 13, color: c.muted, marginTop: 2 },
+    closeBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 16,
+      marginRight: -7,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+  });

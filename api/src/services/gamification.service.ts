@@ -1,11 +1,6 @@
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
-/* =====================================================================
-   CONFIGURATION (intentionally slow)
-   Max/month = 30 days x 5 + 100 = 250 EXP. Level 9 needs 5500 EXP
-   => at least ~22 months if PERFECT every time. Realistically much longer.
-   ===================================================================== */
 export const DAILY_EXP = 5; // spent less than yesterday
 export const MONTHLY_EXP = 100; // spent less than last month
 export const LOG_1_EXP = 2; // log >= 1 transaction
@@ -18,18 +13,148 @@ const MAX_CATCHUP_DAYS = 62;
 const MAX_CATCHUP_WEEKS = 9;
 const MAX_CATCHUP_MONTHS = 6;
 
+/* =====================================================================
+   I18N
+   ===================================================================== */
+export type Lang = "id" | "en";
+export const DEFAULT_LANG: Lang = "id";
+
+export function normalizeLang(input?: string | null): Lang {
+  return input?.toLowerCase().startsWith("en") ? "en" : "id";
+}
+
+const TEXT = {
+  id: {
+    quests: {
+      DAILY_SAVE: {
+        title: "Hemat Harian",
+        subtitle: "Belanja lebih sedikit dari kemarin",
+      },
+      DAILY_LOG_1: {
+        title: "Catat Transaksi",
+        subtitle: "Catat minimal 1 transaksi hari ini",
+      },
+      DAILY_LOG_3: {
+        title: "Rajin Mencatat",
+        subtitle: "Catat minimal 3 transaksi hari ini",
+      },
+      WEEKLY_LOG: {
+        title: "Konsisten Seminggu",
+        subtitle: `Catat transaksi di ${WEEKLY_LOG_DAYS} dari 7 hari`,
+      },
+      MONTHLY_SAVE: {
+        title: "Hemat Bulanan",
+        subtitle: "Belanja lebih sedikit dari bulan lalu",
+      },
+    },
+    levelUp: {
+      title: (level: number, emoji: string) =>
+        `Level ${level} tercapai! ${emoji}`,
+      body: (name: string) =>
+        `Kamu mendapatkan badge "${name}". Terus pertahankan kebiasaan hematmu!`,
+    },
+  },
+  en: {
+    quests: {
+      DAILY_SAVE: {
+        title: "Daily Saving",
+        subtitle: "Spend less than yesterday",
+      },
+      DAILY_LOG_1: {
+        title: "Log a Transaction",
+        subtitle: "Log at least 1 transaction today",
+      },
+      DAILY_LOG_3: {
+        title: "Diligent Logger",
+        subtitle: "Log at least 3 transactions today",
+      },
+      WEEKLY_LOG: {
+        title: "Consistent All Week",
+        subtitle: `Log transactions on ${WEEKLY_LOG_DAYS} of 7 days`,
+      },
+      MONTHLY_SAVE: {
+        title: "Monthly Saving",
+        subtitle: "Spend less than last month",
+      },
+    },
+    levelUp: {
+      title: (level: number, emoji: string) =>
+        `Level ${level} reached! ${emoji}`,
+      body: (name: string) =>
+        `You earned the "${name}" badge. Keep up your saving habits!`,
+    },
+  },
+} as const;
+
 export const LEVELS = [
-  { level: 1, minExp: 0, name: "Penny Sprout", emoji: "🌱" },
-  { level: 2, minExp: 100, name: "Ledger Apprentice", emoji: "📒" },
-  { level: 3, minExp: 250, name: "Coin Collector", emoji: "🪙" },
-  { level: 4, minExp: 500, name: "Wallet Warden", emoji: "👛" },
-  { level: 5, minExp: 900, name: "Budget Ninja", emoji: "🥷" },
-  { level: 6, minExp: 1500, name: "Frugal Strategist", emoji: "🎯" },
-  { level: 7, minExp: 2400, name: "Vault Keeper", emoji: "🔐" },
-  { level: 8, minExp: 3700, name: "Wealth Sovereign", emoji: "👑" },
-  { level: 9, minExp: 5500, name: "Fortune Legend", emoji: "🏆" },
+  {
+    level: 1,
+    minExp: 0,
+    name: "Penny Sprout",
+    nameId: "Tunas Receh",
+    emoji: "🌱",
+  },
+  {
+    level: 2,
+    minExp: 100,
+    name: "Ledger Apprentice",
+    nameId: "Murid Pembukuan",
+    emoji: "📒",
+  },
+  {
+    level: 3,
+    minExp: 250,
+    name: "Coin Collector",
+    nameId: "Pengumpul Koin",
+    emoji: "🪙",
+  },
+  {
+    level: 4,
+    minExp: 500,
+    name: "Wallet Warden",
+    nameId: "Penjaga Dompet",
+    emoji: "👛",
+  },
+  {
+    level: 5,
+    minExp: 900,
+    name: "Budget Ninja",
+    nameId: "Ninja Anggaran",
+    emoji: "🥷",
+  },
+  {
+    level: 6,
+    minExp: 1500,
+    name: "Frugal Strategist",
+    nameId: "Ahli Strategi Hemat",
+    emoji: "🎯",
+  },
+  {
+    level: 7,
+    minExp: 2400,
+    name: "Vault Keeper",
+    nameId: "Penjaga Brankas",
+    emoji: "🔐",
+  },
+  {
+    level: 8,
+    minExp: 3700,
+    name: "Wealth Sovereign",
+    nameId: "Penguasa Kekayaan",
+    emoji: "👑",
+  },
+  {
+    level: 9,
+    minExp: 5500,
+    name: "Fortune Legend",
+    nameId: "Legenda Fortuna",
+    emoji: "🏆",
+  },
 ] as const;
 export const MAX_LEVEL = LEVELS.length; // 9
+
+export const levelName = (l: (typeof LEVELS)[number], lang: Lang) =>
+  lang === "id" ? l.nameId : l.name;
 
 export function levelFromExp(exp: number): number {
   let lv = 1;
@@ -37,9 +162,6 @@ export function levelFromExp(exp: number): number {
   return Math.min(lv, MAX_LEVEL);
 }
 
-/* =====================================================================
-   DATE HELPERS (all based on the user's timezone, not the server's)
-   ===================================================================== */
 const dayKey = (d: Date, tz: string) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: tz,
@@ -59,19 +181,12 @@ const addMonths = (mk: string, n: number) => {
 const monthOf = (key: string) => key.slice(0, 7);
 const monthStart = (mk: string) => `${mk}-01`;
 const monthEnd = (mk: string) => addDays(`${addMonths(mk, 1)}-01`, -1);
-// Monday (start of week) for a "YYYY-MM-DD" date. Also used as the weekly periodKey.
 const weekStart = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Monday = 0
   return addDays(key, -dow);
 };
-/* =====================================================================
-   TOTAL SPENDING PER DAY / MONTH
-   - only user-created transactions, deletedAt null
-   - spending = EXPENSE (amount x exchangeRate) + fee (EXPENSE & TRANSFER)
-   - TRANSFERs between the user's own wallets are NOT counted as spending
-   - a day/month only "exists" if at least 1 transaction was logged
-   ===================================================================== */
+
 type Bucket = { expense: number; tx: number; days: number };
 
 async function totals(
@@ -93,15 +208,17 @@ async function totals(
         CASE WHEN "type" = 'EXPENSE' THEN "amount" * COALESCE("exchangeRate", 1) ELSE 0 END
         + CASE WHEN "type" <> 'INCOME' THEN "fee" ELSE 0 END
       ), 0)::text AS expense,
-      COUNT(*)::int AS tx,
-      COUNT(DISTINCT to_char(${local}, 'YYYY-MM-DD'))::int AS days
+      (COUNT(*) FILTER (WHERE "type" = 'EXPENSE'))::int AS tx,
+      (COUNT(DISTINCT to_char(${local}, 'YYYY-MM-DD'))
+        FILTER (WHERE "type" = 'EXPENSE'))::int AS days
     FROM "transactions"
     WHERE "createdById" = ${userId}
       AND "deletedAt" IS NULL
       AND "date" >= (${fromKey}::date - 2) AND "date" < (${toKey}::date + 3)  -- use the index
       AND ${local} >= ${fromKey}::date
       AND ${local} <  (${toKey}::date + 1)
-    GROUP BY 1`;
+    GROUP BY 1
+    HAVING COUNT(*) FILTER (WHERE "type" = 'EXPENSE') > 0`;
 
   return new Map<string, Bucket>(
     rows.map((r) => [
@@ -111,8 +228,6 @@ async function totals(
   );
 }
 
-/* Number of transactions LOGGED per day (based on createdAt, not the transaction date,
-   so it can't be gamed by backdating transactions). */
 async function loggedPerDay(
   userId: string,
   tz: string,
@@ -151,7 +266,11 @@ type NewEvent = {
   count: number;
 };
 
-export async function processUserProgress(userId: string, now = new Date()) {
+export async function processUserProgress(
+  userId: string,
+  now = new Date(),
+  lang: Lang = DEFAULT_LANG,
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -359,12 +478,13 @@ export async function processUserProgress(userId: string, now = new Date()) {
 
       if (level > fresh.level) {
         const l = LEVELS[level - 1];
+        const t = TEXT[lang].levelUp;
         await tx.notification.create({
           data: {
             userId,
             type: "SYSTEM",
-            title: `Level ${level} reached! ${l.emoji}`,
-            body: `You earned the "${l.name}" badge. Keep up your saving habits!`,
+            title: t.title(level, l.emoji),
+            body: t.body(levelName(l, lang)),
             data: { level },
           },
         });
@@ -379,8 +499,11 @@ export async function processUserProgress(userId: string, now = new Date()) {
 /* =====================================================================
    DATA FOR THE UI (called when the app opens; also performs catch-up)
    ===================================================================== */
-export async function getProgressSummary(userId: string) {
-  await processUserProgress(userId);
+export async function getProgressSummary(
+  userId: string,
+  lang: Lang = DEFAULT_LANG,
+) {
+  await processUserProgress(userId, new Date(), lang);
   const p = await prisma.userProgress.findUniqueOrThrow({ where: { userId } });
   const badges = await prisma.userBadge.findMany({
     where: { userId },
@@ -396,11 +519,14 @@ export async function getProgressSummary(userId: string) {
   return {
     totalExp: p.totalExp,
     level: p.level,
-    levelName: cur.name,
+    levelName: levelName(cur, lang),
     nextLevelExp: next?.minExp ?? null,
     progressPct,
     badges: LEVELS.map((l) => ({
-      ...l,
+      level: l.level,
+      minExp: l.minExp,
+      emoji: l.emoji,
+      name: levelName(l, lang),
       earned: badges.some((b) => b.level === l.level),
     })),
   };
@@ -477,7 +603,9 @@ export type QuestDto = {
 export async function getQuestStatus(
   userId: string,
   now = new Date(),
+  lang: Lang = DEFAULT_LANG,
 ): Promise<QuestDto[]> {
+  const q = TEXT[lang].quests;
   const u = await prisma.user.findUnique({
     where: { id: userId },
     select: { profile: { select: { timezone: true } } },
@@ -546,8 +674,8 @@ export async function getQuestStatus(
       id: "DAILY_SAVE",
       type: "DAILY",
       kind: "SAVE",
-      title: "Daily Saving",
-      subtitle: "Spend less than yesterday",
+      title: q.DAILY_SAVE.title,
+      subtitle: q.DAILY_SAVE.subtitle,
       exp: DAILY_EXP,
       state: dState,
       spent: dSpent,
@@ -560,8 +688,8 @@ export async function getQuestStatus(
       id: "DAILY_LOG_1",
       type: "DAILY",
       kind: "LOG",
-      title: "Log a Transaction",
-      subtitle: "Log at least 1 transaction today",
+      title: q.DAILY_LOG_1.title,
+      subtitle: q.DAILY_LOG_1.subtitle,
       exp: LOG_1_EXP,
       state: logState(1),
       progress: Math.min(todayLogs, 1),
@@ -574,8 +702,8 @@ export async function getQuestStatus(
       id: "DAILY_LOG_3",
       type: "DAILY",
       kind: "LOG",
-      title: "Diligent Logger",
-      subtitle: "Log at least 3 transactions today",
+      title: q.DAILY_LOG_3.title,
+      subtitle: q.DAILY_LOG_3.subtitle,
       exp: LOG_3_EXP,
       state: logState(3),
       progress: Math.min(todayLogs, 3),
@@ -588,8 +716,8 @@ export async function getQuestStatus(
       id: "WEEKLY_LOG",
       type: "WEEKLY",
       kind: "LOG",
-      title: "Consistent All Week",
-      subtitle: `Log transactions on ${WEEKLY_LOG_DAYS} of 7 days`,
+      title: q.WEEKLY_LOG.title,
+      subtitle: q.WEEKLY_LOG.subtitle,
       exp: WEEKLY_LOG_EXP,
       state: wState,
       progress: Math.min(weekDays, WEEKLY_LOG_DAYS),
@@ -603,8 +731,8 @@ export async function getQuestStatus(
       id: "MONTHLY_SAVE",
       type: "MONTHLY",
       kind: "SAVE",
-      title: "Monthly Saving",
-      subtitle: "Spend less than last month",
+      title: q.MONTHLY_SAVE.title,
+      subtitle: q.MONTHLY_SAVE.subtitle,
       exp: MONTHLY_EXP,
       state: mState,
       spent: mSpent,

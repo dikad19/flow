@@ -1,18 +1,31 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Button } from "../../../../components/Button";
-import { ErrorState, Loading, Screen, ScreenHeader } from "../../../../components/SpaceUI";
-import { FormError, TextField } from "../../../../components/TextField";
+import { useTranslation } from "react-i18next";
+import { View } from "react-native";
+import { InputField, SaveButton } from "../../../../components/FormKit";
+import {
+  Card,
+  ErrorState,
+  Loading,
+  Screen,
+  ScreenHeader,
+  SectionTitle,
+} from "../../../../components/SpaceUI";
+import { FormError } from "../../../../components/TextField";
 import { hasRole, spacesApi } from "../../../../lib/spaces";
+import { space } from "../../../../lib/theme";
 import { useLoad } from "../../../../lib/useLoad";
 import { formErrorMessage } from "../../../../lib/validation";
 
+// Sama dengan /wallets/new
+const R = 6;
+
 export default function EditSpaceScreen() {
+  const { t } = useTranslation();
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { data, error, loading, retry } = useLoad(() => spacesApi.get(spaceId));
 
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("");
   const [description, setDescription] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [nameError, setNameError] = useState<string | undefined>();
@@ -23,7 +36,6 @@ export default function EditSpaceScreen() {
   useEffect(() => {
     if (data && !loaded) {
       setName(data.name);
-      setEmoji(data.emoji ?? "");
       setDescription(data.description ?? "");
       setLoaded(true);
     }
@@ -32,7 +44,7 @@ export default function EditSpaceScreen() {
   if (loading || (data && !loaded)) {
     return (
       <Screen>
-        <ScreenHeader title="Ubah info space" />
+        <ScreenHeader title={t("editSpace.title")} />
         <Loading />
       </Screen>
     );
@@ -40,16 +52,19 @@ export default function EditSpaceScreen() {
   if (!data) {
     return (
       <Screen>
-        <ScreenHeader title="Ubah info space" />
-        <ErrorState message={error?.message ?? "Gagal memuat space."} onRetry={retry} />
+        <ScreenHeader title={t("editSpace.title")} />
+        <ErrorState
+          message={error?.message ?? t("spaceDetail.loadFailed")}
+          onRetry={retry}
+        />
       </Screen>
     );
   }
   if (!hasRole(data.myRole, "ADMIN")) {
     return (
       <Screen>
-        <ScreenHeader title="Ubah info space" />
-        <ErrorState message="Hanya pemilik dan admin yang bisa mengubah info space." />
+        <ScreenHeader title={t("editSpace.title")} />
+        <ErrorState message={t("editSpace.noPermission")} />
       </Screen>
     );
   }
@@ -57,15 +72,15 @@ export default function EditSpaceScreen() {
   async function onSubmit() {
     if (submitting) return;
     const trimmed = name.trim();
-    if (!trimmed) return setNameError("Masukkan nama space");
+    if (!trimmed) return setNameError(t("editSpace.errName"));
     setNameError(undefined);
     setFormError(undefined);
 
     setSubmitting(true);
     try {
+      // emoji tidak dikirim, jadi nilai yang sudah ada tidak berubah
       await spacesApi.update(spaceId, {
         name: trimmed,
-        emoji: emoji.trim() || null,
         description: description.trim() || null,
       });
       router.back();
@@ -77,28 +92,49 @@ export default function EditSpaceScreen() {
   }
 
   return (
-    <Screen>
-      <ScreenHeader title="Ubah info space" />
+    <Screen
+      footer={
+        <SaveButton
+          title={t("editSpace.save")}
+          onPress={onSubmit}
+          loading={submitting}
+        />
+      }
+    >
+      <ScreenHeader
+        title={t("editSpace.title")}
+        subtitle={t("editSpace.subtitle", {
+          name: data.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
       <FormError message={formError} />
-      <TextField
-        label="Nama"
-        value={name}
-        onChangeText={(v) => {
-          setName(v);
-          setNameError(undefined);
-        }}
-        error={nameError}
-        maxLength={60}
-      />
-      <TextField label="Emoji" placeholder="🏠" value={emoji} onChangeText={setEmoji} maxLength={40} />
-      <TextField
-        label="Deskripsi"
-        value={description}
-        onChangeText={setDescription}
-        maxLength={200}
-        multiline
-      />
-      <Button title="Simpan perubahan" onPress={onSubmit} loading={submitting} />
+
+      <View style={{ gap: space.sm }}>
+        <SectionTitle>{t("editSpace.info")}</SectionTitle>
+        <Card style={{ gap: space.md, borderRadius: R }}>
+          <InputField
+            label={t("editSpace.name.label")}
+            placeholder={t("editSpace.name.placeholder")}
+            value={name}
+            onChangeText={(v) => {
+              setName(v);
+              setNameError(undefined);
+            }}
+            error={nameError}
+            maxLength={60}
+            returnKeyType="next"
+          />
+          <InputField
+            label={t("editSpace.description.label")}
+            placeholder={t("editSpace.description.placeholder")}
+            value={description}
+            onChangeText={setDescription}
+            maxLength={200}
+            multiline
+          />
+        </Card>
+      </View>
     </Screen>
   );
 }

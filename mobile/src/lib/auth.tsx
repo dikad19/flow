@@ -18,12 +18,18 @@ import {
   Tokens,
 } from "./api";
 import { claimDeviceFor, hasLocalPin } from "../components/AppLock";
-
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
+GoogleSignin.configure({
+  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+});
+export type Gender = "MALE" | "FEMALE";
 export type User = {
   id: string;
   email: string;
   username: string;
   name: string | null;
+  gender: Gender | null;
   avatarUrl?: string | null;
   avatarKey?: string | null;
   hasPin: boolean;
@@ -34,11 +40,16 @@ type AuthResponse = Tokens & {
   user: Pick<User, "id" | "email" | "username" | "name">;
 };
 
-type RegisterInput = { name: string; email: string; password: string };
+type RegisterInput = {
+  name: string;
+  email: string;
+  password: string;
+};
 
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   /** true = layar kunci (PIN/biometrik) sedang tampil menutupi app */
   locked: boolean;
   unlock: () => void;
@@ -122,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser({
         ...res.user,
         avatarKey: null,
+        gender: null,
         hasPin: false,
         onboardingDone: false,
       });
@@ -153,6 +165,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [startSession],
   );
 
+  const loginWithGoogle = useCallback(
+    async (idToken: string) => {
+      const res = await api<AuthResponse>("/auth/google", {
+        method: "POST",
+        body: { idToken },
+        auth: false,
+      });
+      await startSession(res);
+    },
+    [startSession],
+  );
+
   const logout = useCallback(async () => {
     const refreshToken = await getRefreshToken();
     if (refreshToken) {
@@ -164,6 +188,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       } catch {}
     }
+    try {
+      await GoogleSignin.signOut();
+    } catch {}
     await clearTokens();
     // PIN lokal sengaja tidak dihapus (lihat startSession / claimDeviceFor)
     setLocked(false);
@@ -180,10 +207,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unlock,
       refreshUser,
       login,
+      loginWithGoogle,
       register,
       logout,
     }),
-    [user, loading, locked, unlock, refreshUser, login, register, logout],
+    [
+      user,
+      loading,
+      locked,
+      unlock,
+      refreshUser,
+      login,
+      loginWithGoogle,
+      register,
+      logout,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

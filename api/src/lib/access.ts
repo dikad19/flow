@@ -15,7 +15,9 @@ export function loadMembership(userId: string, spaceId: string) {
   });
 }
 
-export type ActiveMembership = NonNullable<Awaited<ReturnType<typeof loadMembership>>>;
+export type ActiveMembership = NonNullable<
+  Awaited<ReturnType<typeof loadMembership>>
+>;
 
 declare global {
   namespace Express {
@@ -27,10 +29,19 @@ declare global {
 
 export function requireMember(min: Role = "VIEWER") {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const membership = await loadMembership(req.userId!, String(req.params.spaceId));
-    if (!membership) return res.status(404).json({ error: "Space tidak ditemukan" });
+    if (!req.userId) {
+      return res.status(401).json({ error: "Tidak terautentikasi" });
+    }
+    const membership = await loadMembership(
+      req.userId,
+      String(req.params.spaceId),
+    );
+    if (!membership)
+      return res.status(404).json({ error: "Space tidak ditemukan" });
     if (!hasRole(membership.role as Role, min)) {
-      return res.status(403).json({ error: "Anda tidak punya izin untuk tindakan ini" });
+      return res
+        .status(403)
+        .json({ error: "Anda tidak punya izin untuk tindakan ini" });
     }
     req.membership = membership;
     next();

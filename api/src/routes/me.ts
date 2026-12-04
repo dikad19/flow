@@ -2,11 +2,18 @@ import { Router, Response } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
-import { AVATAR_KEYS } from "../lib/avatars";
+import {
+  AVATAR_KEYS,
+  AVATARS_BY_GENDER,
+  SECRET_AVATAR_KEYS,
+  isSecretAvatar,
+  secretAvatarLevel,
+} from "../lib/avatars";
 import {
   getExpHistory,
   getProgressSummary,
   getQuestStatus,
+  normalizeLang,
 } from "../services/gamification.service";
 
 // Mount di app.ts:  app.use("/me", requireAuth, meRouter);
@@ -43,12 +50,10 @@ const newPin = z
   .regex(/^\d{6}$/, "PIN harus 6 digit angka")
   .refine((p) => !isWeakPin(p), "PIN terlalu mudah ditebak");
 
-/* ------------------------------------------------------------------ */
-/* PROFIL: avatar + nama + username                                    */
-/* ------------------------------------------------------------------ */
 const profileSchema = z
   .object({
-    avatarKey: z.enum(AVATAR_KEYS).optional(),
+    avatarKey: z.enum([...AVATAR_KEYS, ...SECRET_AVATAR_KEYS]).optional(),
+    gender: z.enum(["MALE", "FEMALE"]).optional(),
     name: z
       .string()
       .trim()
@@ -65,7 +70,10 @@ const profileSchema = z
       )
       .optional(),
   })
-  .refine((d) => d.avatarKey || d.name || d.username, "Tidak ada perubahan");
+  .refine(
+    (d) => d.avatarKey || d.gender || d.name || d.username,
+    "Tidak ada perubahan",
+  );
 
 meRouter.patch("/profile", async (req, res) => {
   const parsed = profileSchema.safeParse(req.body);
@@ -75,14 +83,47 @@ meRouter.patch("/profile", async (req, res) => {
       .json({ error: parsed.error.issues[0]?.message ?? "Data tidak valid" });
 
   const userId = req.userId!;
-  const { avatarKey, name, username } = parsed.data;
+  const { avatarKey, gender, name, username } = parsed.data;
 
   try {
     await prisma.$transaction(async (tx) => {
-      if (avatarKey || name) {
-        // nama disimpan ke fullName dan displayName supaya /auth/me membaca nilai yang sama
+      if (avatarKey || gender || name) {
+        const current = await tx.userProfile.findUnique({
+          where: { userId },
+          select: { gender: true, avatarKey: true },
+        });
+
+        const finalGender = gender ?? current?.gender ?? null;
+        let finalAvatar = avatarKey ?? current?.avatarKey ?? null;
+
+        // avatar secret: cek level, tidak terikat gender
+        const pickedSecret = !!avatarKey && isSecretAvatar(avatarKey);
+        if (pickedSecret) {
+          const progress = await tx.userProgress.findUnique({
+            where: { userId },
+            select: { level: true },
+          });
+          const need = secretAvatarLevel(avatarKey!)!;
+          if ((progress?.level ?? 1) < need)
+            throw new HttpError(403, `Avatar ini terbuka di level ${need}`);
+        }
+
+        if (finalGender) {
+          const allowed = AVATARS_BY_GENDER[finalGender] as readonly string[];
+          if (avatarKey && !pickedSecret && !allowed.includes(avatarKey))
+            throw new HttpError(400, "Avatar tidak sesuai jenis kelamin");
+          // avatar secret tidak ikut direset saat ganti gender
+          if (
+            finalAvatar &&
+            !isSecretAvatar(finalAvatar) &&
+            !allowed.includes(finalAvatar)
+          )
+            finalAvatar = allowed[0] ?? null;
+        }
+
         const data = {
-          ...(avatarKey && { avatarKey }),
+          ...(gender && { gender }),
+          ...(finalAvatar && { avatarKey: finalAvatar }),
           ...(name && { fullName: name, displayName: name }),
         };
         await tx.userProfile.upsert({
@@ -343,15 +384,14 @@ meRouter.post("/password", async (req, res) => {
   res.json({ ok: true });
 });
 
-/* ------------------------------------------------------------------ */
-/* Level, EXP, badge (memanggil service yang sudah dibuat sebelumnya)   */
-/* ------------------------------------------------------------------ */
 meRouter.get("/progress", async (req, res) => {
-  res.json(await getProgressSummary(req.userId!));
+  const lang = normalizeLang(req.headers["accept-language"]);
+  res.json(await getProgressSummary(req.userId!, lang));
 });
 
 meRouter.get("/quests", async (req, res) => {
-  res.json(await getQuestStatus(req.userId!));
+  const lang = normalizeLang(req.headers["accept-language"]);
+  res.json(await getQuestStatus(req.userId!, new Date(), lang));
 });
 
 meRouter.get("/exp-history", async (req, res) => {

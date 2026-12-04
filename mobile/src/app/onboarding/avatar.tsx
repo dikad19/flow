@@ -1,180 +1,290 @@
-import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { LOCK_SUPPORTED } from "../../components/AppLock";
-import { AuthField } from "../../components/AuthField";
-import { Avatar } from "../../components/Avatar";
-import { OnboardingLayout } from "../../components/OnboardingLayout";
-import { authColors } from "../../components/authTheme";
-import { AVATAR_KEYS } from "../../lib/avatars";
+import { categoryLabel } from "../../components/CategoryGlyph";
+import {
+  confirmAction,
+  DangerButton,
+  ErrorState,
+  Loading,
+  Screen,
+  ScreenHeader,
+  showMessage,
+} from "../../components/SpaceUI";
 import { useAuth } from "../../lib/auth";
-import { api, ApiError } from "../../lib/api";
+import { financeApi, TX_TYPE_LABEL } from "../../lib/finance";
+import { formatDateTime, formatMoney } from "../../lib/format";
+import { useSpaces } from "../../lib/SpaceContext";
+import { hasRole } from "../../lib/spaces";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../lib/theme";
+import { useLoad } from "../../lib/useLoad";
 import { formErrorMessage } from "../../lib/validation";
 
-const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
-const sanitize = (v: string) =>
-  v
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, "")
-    .slice(0, 20);
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+// Sama dengan layar lain
+const R = 6;
+const TYPE_ICON: Record<string, IconName> = {
+  INCOME: "arrow-down",
+  EXPENSE: "arrow-up",
+  TRANSFER: "swap-horizontal",
+};
 
-// Onboarding langkah 2: avatar + username
-export default function AvatarScreen() {
-  const { user, refreshUser } = useAuth();
-  const router = useRouter();
+export default function TransactionDetailScreen() {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { transactionId } = useLocalSearchParams<{ transactionId: string }>();
+  const { active } = useSpaces();
+  const { user } = useAuth();
+  const spaceId = active?.id ?? null;
+  const [deleting, setDeleting] = useState(false);
 
-  const [avatarKey, setAvatarKey] = useState<string>(
-    user?.avatarKey ?? AVATAR_KEYS[0],
+  const {
+    data: tx,
+    error,
+    loading,
+    retry,
+  } = useLoad(
+    () =>
+      spaceId
+        ? financeApi.transaction(spaceId, transactionId)
+        : Promise.resolve(null),
+    [spaceId, transactionId],
   );
-  const [username, setUsername] = useState(user?.username ?? "");
-  const [usernameError, setUsernameError] = useState<string>();
-  const [error, setError] = useState<string>();
-  const [saving, setSaving] = useState(false);
 
-  // "pop" kecil pada preview setiap ganti avatar
-  const pop = useRef(new Animated.Value(1)).current;
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    pop.setValue(0.9);
-    Animated.spring(pop, {
-      toValue: 1,
-      friction: 5,
-      tension: 120,
-      useNativeDriver: true,
-    }).start();
-  }, [avatarKey, pop]);
+  if (loading) {
+    return (
+      <Screen>
+        <ScreenHeader title={t("txDetail.title")} />
+        <Loading />
+      </Screen>
+    );
+  }
+  if (!tx || !spaceId) {
+    return (
+      <Screen>
+        <ScreenHeader title={t("txDetail.title")} />
+        <ErrorState
+          message={
+            error?.status === 404
+              ? t("txDetail.notFound")
+              : (error?.message ?? t("transactions.loadError"))
+          }
+          onRetry={error?.status === 404 ? undefined : retry}
+        />
+      </Screen>
+    );
+  }
 
-  async function onNext() {
-    if (saving) return;
-    if (!USERNAME_RE.test(username)) {
-      setUsernameError("Username 3-20 karakter: huruf kecil, angka, atau _");
-      return;
-    }
-    setSaving(true);
-    setError(undefined);
+  const txId = tx.id;
+  const canDelete =
+    !!active &&
+    hasRole(active.role, "MEMBER") &&
+    (tx.createdBy.id === user?.id || hasRole(active.role, "ADMIN"));
+  const sign = tx.type === "EXPENSE" ? "-" : tx.type === "INCOME" ? "+" : "";
+  const color =
+    tx.type === "INCOME"
+      ? colors.positive
+      : tx.type === "EXPENSE"
+        ? colors.ink
+        : colors.muted;
+  const isPrivate = tx.visibility === "PRIVATE";
+
+  async function onDelete() {
+    const ok = await confirmAction(
+      t("txDetail.deleteTitle"),
+      t("txDetail.deleteBody"),
+      t("txDetail.deleteAction"),
+    );
+    if (!ok || !spaceId) return;
+    setDeleting(true);
     try {
-      await api("/me/profile", {
-        method: "PATCH",
-        body: { avatarKey, ...(username !== user?.username && { username }) },
-      });
-      await refreshUser();
-      router.replace(LOCK_SUPPORTED ? "/onboarding/pin" : "/");
+      await financeApi.deleteTransaction(spaceId, txId);
+      router.back();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
-        setUsernameError("Username sudah dipakai, coba yang lain");
-      } else {
-        setError(formErrorMessage(e));
-      }
-    } finally {
-      setSaving(false);
+      showMessage(t("txDetail.deleteFail"), formErrorMessage(e));
+      setDeleting(false);
     }
   }
 
-  return (
-    <OnboardingLayout
-      current="profile"
-      title="Pilih avatar"
-      subtitle="Pilih avatar dan username. Username dipakai untuk mengundang Anda ke ruang bersama."
-      error={error}
-      footer={{ label: "Lanjut", onPress: onNext, loading: saving }}
-    >
-      <View style={styles.preview}>
-        <Animated.View style={{ transform: [{ scale: pop }] }}>
-          <Avatar avatarKey={avatarKey} name={username} size={160} />
-        </Animated.View>
-      </View>
+  const rows: [string, string][] = [];
+  if (tx.category) {
+    rows.push([t("addTx.category"), categoryLabel(tx.category.name)]);
+  }
+  rows.push([t("addTx.date"), formatDateTime(tx.date)]);
+  if (tx.fee > 0) rows.push([t("txDetail.fee"), formatMoney(tx.fee)]);
+  rows.push([
+    t("txDetail.createdBy"),
+    tx.createdBy.name ?? `@${tx.createdBy.username}`,
+  ]);
 
-      <View style={styles.grid} accessibilityRole="radiogroup">
-        {AVATAR_KEYS.map((key) => (
-          <AvatarOption
-            key={key}
-            avatarKey={key}
-            selected={key === avatarKey}
-            onPress={() => setAvatarKey(key)}
+  return (
+    <Screen
+      padH={15}
+      footer={
+        canDelete ? (
+          <DangerButton
+            title={t("txDetail.deleteButton")}
+            onPress={onDelete}
+            loading={deleting}
           />
-        ))}
-      </View>
-
-      <AuthField
-        label="Username"
-        value={username}
-        onChangeText={(v) => {
-          setUsername(sanitize(v));
-          setUsernameError(undefined);
-          setError(undefined);
-        }}
-        error={usernameError}
-        hint="3-20 karakter: huruf kecil, angka, atau _"
-        autoCapitalize="none"
-        autoCorrect={false}
-        maxLength={20}
-        returnKeyType="done"
-        onSubmitEditing={onNext}
-      />
-    </OnboardingLayout>
-  );
-}
-
-function AvatarOption({
-  avatarKey,
-  selected,
-  onPress,
-}: {
-  avatarKey: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={4}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
+        ) : undefined
+      }
     >
-      <View style={[styles.option, selected && styles.optionSelected]}>
-        <Avatar avatarKey={avatarKey} size={56} />
-        {selected && (
-          <View style={styles.check}>
-            <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-          </View>
-        )}
+      <ScreenHeader title={tx.title} />
+
+      {/* Ringkasan: tanpa kartu */}
+      <View style={styles.hero}>
+        <View
+          style={[styles.iconWrap, { backgroundColor: withAlpha(color, 0.1) }]}
+        >
+          <Ionicons
+            name={TYPE_ICON[tx.type] ?? "swap-horizontal"}
+            size={20}
+            color={color}
+          />
+        </View>
+        <Text style={styles.typeLabel}>
+          {t(`addTx.types.${tx.type}`, {
+            defaultValue: TX_TYPE_LABEL[tx.type],
+          })}
+        </Text>
+        <Text
+          style={[styles.amount, { color }]}
+          accessibilityLabel={t("txDetail.amountA11y")}
+        >
+          {sign}
+          {formatMoney(tx.amount)}
+        </Text>
+
+        <View style={styles.walletPill}>
+          {tx.type === "TRANSFER" ? (
+            <>
+              <Text style={styles.walletName} numberOfLines={1}>
+                {tx.wallet.name}
+              </Text>
+              <Ionicons name="arrow-forward" size={12} color={colors.muted} />
+              <Text style={styles.walletName} numberOfLines={1}>
+                {tx.toWallet?.name ?? "?"}
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.walletName} numberOfLines={1}>
+              {tx.wallet.name}
+            </Text>
+          )}
+        </View>
       </View>
-    </Pressable>
+
+      {/* Detail: satu baris satu latar lembut */}
+      <View style={styles.list}>
+        {rows.map(([label, value]) => (
+          <View key={label} style={styles.row}>
+            <Text style={styles.label}>{label}</Text>
+            <Text style={styles.value} numberOfLines={2}>
+              {value}
+            </Text>
+          </View>
+        ))}
+
+        <View style={styles.row}>
+          <Text style={styles.label}>{t("txDetail.visibleTo")}</Text>
+          <View style={styles.visibility}>
+            <Text style={styles.value}>
+              {isPrivate ? t("txDetail.onlyYou") : t("txDetail.allMembers")}
+            </Text>
+          </View>
+        </View>
+
+        {tx.note ? (
+          <View style={styles.noteBlock}>
+            <Text style={styles.label}>{t("txDetail.note")}</Text>
+            <Text style={styles.note}>{tx.note}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  preview: { alignItems: "center", marginBottom: 24 },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 12,
-    marginBottom: 28,
-  },
-  option: {
-    padding: 3,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: "transparent",
-  },
-  optionSelected: { borderColor: authColors.primary },
-  check: {
-    position: "absolute",
-    right: -2,
-    bottom: -2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: authColors.primary,
-    borderWidth: 2,
-    borderColor: authColors.surface,
-  },
-});
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    hero: {
+      alignItems: "center",
+      gap: 4,
+      paddingVertical: space.md,
+    },
+    iconWrap: {
+      width: 44,
+      height: 44,
+      borderRadius: R,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 6,
+    },
+    typeLabel: { fontSize: 12, color: c.muted, fontWeight: "500" },
+    amount: {
+      fontSize: 24,
+      lineHeight: 38,
+      fontWeight: "700",
+      letterSpacing: -0.5,
+      textAlign: "center",
+      fontVariant: ["tabular-nums"],
+    },
+    walletPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 8,
+      maxWidth: "100%",
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: R - 2,
+      backgroundColor: c.paper,
+    },
+    walletName: { fontSize: 12, color: c.muted, flexShrink: 1 },
+
+    list: { gap: 6 },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.md,
+      minHeight: 48,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    label: { fontSize: 13, color: c.muted },
+    value: {
+      fontSize: 13,
+      color: c.ink,
+      fontWeight: "500",
+      flexShrink: 1,
+      textAlign: "right",
+    },
+    visibility: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      flexShrink: 1,
+    },
+
+    noteBlock: {
+      gap: 6,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    note: { fontSize: 13, lineHeight: 20, color: c.ink },
+  });

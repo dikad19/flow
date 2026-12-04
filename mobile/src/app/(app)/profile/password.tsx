@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
-import { AuthButton } from "../../../components/AuthButton";
-import { AuthField } from "../../../components/AuthField";
+import { useTranslation } from "react-i18next";
+import { TextInput } from "react-native";
 import { FormScreen } from "../../../components/FormScreen";
+import { InputField, SaveButton } from "../../../components/FormKit";
 import { goBack, showMessage } from "../../../components/SpaceUI";
 import { FormError } from "../../../components/TextField";
 import { api } from "../../../lib/api";
@@ -16,6 +16,7 @@ type Errors = {
 };
 
 export default function ChangePasswordScreen() {
+  const { t } = useTranslation();
   const nextRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
 
@@ -32,11 +33,11 @@ export default function ChangePasswordScreen() {
     if (saving) return;
 
     const found: Errors = {};
-    if (!current) found.current = "Masukkan password saat ini";
-    if (next.length < 8) found.next = "Password minimal 8 karakter";
-    else if (next.length > 72) found.next = "Password maksimal 72 karakter";
-    else if (next === current) found.next = "Password baru harus berbeda";
-    if (confirm !== next) found.confirm = "Konfirmasi password tidak sama";
+    if (!current) found.current = t("changePassword.errCurrent");
+    if (next.length < 8) found.next = t("changePassword.errMin");
+    else if (next.length > 72) found.next = t("changePassword.errMax");
+    else if (next === current) found.next = t("changePassword.errSame");
+    if (confirm !== next) found.confirm = t("changePassword.errMismatch");
 
     setErrors(found);
     if (found.current || found.next || found.confirm) return;
@@ -47,7 +48,10 @@ export default function ChangePasswordScreen() {
         method: "POST",
         body: { currentPassword: current, newPassword: next },
       });
-      showMessage("Berhasil", "Password Anda sudah diubah.");
+      showMessage(
+        t("changePassword.successTitle"),
+        t("changePassword.successBody"),
+      );
       goBack();
     } catch (e) {
       setErrors({ form: formErrorMessage(e) });
@@ -57,9 +61,20 @@ export default function ChangePasswordScreen() {
   }
 
   return (
-    <FormScreen title="Ubah password" onClose={goBack}>
-      <AuthField
-        label="Password saat ini"
+    <FormScreen
+      title={t("changePassword.title")}
+      footer={
+        <SaveButton
+          title={t("changePassword.save")}
+          onPress={onSave}
+          loading={saving}
+        />
+      }
+    >
+      <FormError message={errors.form} />
+
+      <InputField
+        label={t("changePassword.current")}
         value={current}
         onChangeText={(v) => {
           setCurrent(v);
@@ -75,10 +90,10 @@ export default function ChangePasswordScreen() {
         onSubmitEditing={() => nextRef.current?.focus()}
       />
 
-      <AuthField
+      <InputField
         ref={nextRef}
-        label="Password baru"
-        hint="Minimal 8 karakter"
+        label={t("changePassword.new")}
+        hint={t("changePassword.newHint")}
         value={next}
         onChangeText={(v) => {
           setNext(v);
@@ -94,9 +109,9 @@ export default function ChangePasswordScreen() {
         onSubmitEditing={() => confirmRef.current?.focus()}
       />
 
-      <AuthField
+      <InputField
         ref={confirmRef}
-        label="Ulangi password baru"
+        label={t("changePassword.confirm")}
         value={confirm}
         onChangeText={(v) => {
           setConfirm(v);
@@ -111,15 +126,6 @@ export default function ChangePasswordScreen() {
         returnKeyType="go"
         onSubmitEditing={onSave}
       />
-
-      <View style={styles.submit}>
-        <FormError message={errors.form} />
-        <AuthButton title="Simpan password" onPress={onSave} loading={saving} />
-      </View>
     </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  submit: { marginTop: 8 },
-});

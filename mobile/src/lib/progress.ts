@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { api } from "./api";
+import { useTranslation } from "react-i18next";
 
 export type BadgeInfo = {
   level: number;
@@ -72,8 +73,9 @@ export type ExpEvent = {
   createdAt: string;
 };
 
-// Ambil data tiap layar difokuskan lagi, jadi angka selalu segar
 function useApiData<T>(path: string) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -83,11 +85,12 @@ function useApiData<T>(path: string) {
       setData(await api<T>(path));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat data");
+      setError(e instanceof Error ? e.message : t("common.loadError"));
     } finally {
       setLoading(false);
     }
-  }, [path]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, lang]);
 
   useFocusEffect(
     useCallback(() => {

@@ -1,23 +1,25 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Button } from "../../../../components/Button";
 import {
-  Card,
-  ChoiceRow,
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useTranslation } from "react-i18next";
+import { Button } from "../../../../components/Button";
+import { InputField } from "../../../../components/FormKit";
+import {
   confirmAction,
-  DangerButton,
   ErrorState,
   Loading,
-  RoleBadge,
   Screen,
   ScreenHeader,
   SectionTitle,
   showMessage,
-  SmallButton,
-  SpaceEmoji,
 } from "../../../../components/SpaceUI";
-import { TextField } from "../../../../components/TextField";
 import { useAuth } from "../../../../lib/auth";
 import {
   AssignableRole,
@@ -26,25 +28,174 @@ import {
   outranks,
   ROLE_HINT,
   ROLE_LABEL,
+  Role,
   spacesApi,
   SpaceDetail,
   TYPE_LABEL,
 } from "../../../../lib/spaces";
-import { colors, space } from "../../../../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../../lib/theme";
 import { useLoad } from "../../../../lib/useLoad";
 import { formErrorMessage } from "../../../../lib/validation";
+import {
+  SettingsRow,
+  SettingsSection,
+} from "../../../../components/SettingsList";
+import { useSpaces } from "../../../../lib/SpaceContext";
+// Sama dengan layar lain
+const R = 6;
+const SMALL_H = 32;
 
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const TYPE_ICON: Record<string, IconName> = {
+  PERSONAL: "person-outline",
+  COUPLE: "heart-outline",
+  FAMILY: "home-outline",
+  CUSTOM: "people-outline",
+};
+
+/** Label peran/tipe/petunjuk yang ikut bahasa; fallback ke label bawaan lib/spaces. */
+function useSpaceLabels() {
+  const { t } = useTranslation();
+  return {
+    roleLabel: (role: string) =>
+      t(`spaces.roles.${role}`, {
+        defaultValue: (ROLE_LABEL as Record<string, string>)[role],
+      }),
+    roleHint: (role: string) =>
+      t(`spaces.roleHints.${role}`, {
+        defaultValue: (ROLE_HINT as Record<string, string>)[role],
+      }),
+    typeLabel: (type: string) =>
+      t(`spaces.types.${type}`, {
+        defaultValue: (TYPE_LABEL as Record<string, string>)[type],
+      }),
+  };
+}
+
+/* ---------- Chip peran ---------- */
+function RoleChip({ role }: { role: Role }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { roleLabel } = useSpaceLabels();
+  const owner = role === "OWNER";
+  return (
+    <View style={[styles.roleChip, owner && styles.roleChipOwner]}>
+      <Text style={[styles.roleChipText, owner && { color: colors.onPrimary }]}>
+        {roleLabel(role)}
+      </Text>
+    </View>
+  );
+}
+
+/* ---------- Tombol kecil ---------- */
+function SmallBtn({
+  title,
+  icon,
+  tone = "default",
+  onPress,
+  loading,
+  disabled,
+}: {
+  title: string;
+  icon?: IconName;
+  tone?: "default" | "primary" | "danger";
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const inactive = !!(loading || disabled);
+  const fg =
+    tone === "primary"
+      ? colors.onPrimary
+      : tone === "danger"
+        ? colors.error
+        : colors.ink;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={inactive}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.smallBtn,
+        tone === "primary" && styles.smallPrimary,
+        tone === "danger" && styles.smallDanger,
+        (pressed || inactive) && { opacity: 0.6 },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={fg} />
+      ) : (
+        <>
+          {icon ? <Ionicons name={icon} size={14} color={fg} /> : null}
+          <Text style={[styles.smallText, { color: fg }]}>{title}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/* ---------- Glyph space & anggota ---------- */
+function SpaceGlyph({ type, size }: { type: string; size: number }) {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: R,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.primarySoft,
+      }}
+    >
+      <Ionicons
+        name={TYPE_ICON[type] ?? "people-outline"}
+        size={Math.round(size * 0.5)}
+        color={colors.primary}
+      />
+    </View>
+  );
+}
+
+function Initial({ name }: { name: string }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.initial}>
+      <Text style={styles.initialText}>
+        {(name.trim()[0] ?? "?").toUpperCase()}
+      </Text>
+    </View>
+  );
+}
+
+/* ---------- Layar ---------- */
 export default function SpaceDetailScreen() {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+  const { typeLabel } = useSpaceLabels();
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
-  const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(() =>
-    spacesApi.get(spaceId)
+  const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(
+    () => spacesApi.get(spaceId),
   );
   const [busy, setBusy] = useState<"leave" | "archive" | null>(null);
-
+  const { setActiveId } = useSpaces();
+  function openFinance(path: "/goals" | "/budgets" | "/debts") {
+    setActiveId(s.id); // layar tujuan memakai space aktif
+    router.push(path);
+  }
   if (loading) {
     return (
-      <Screen>
-        <ScreenHeader title="Space" />
+      <Screen padH={15}>
+        <ScreenHeader title={t("spaceDetail.title")} />
         <Loading />
       </Screen>
     );
@@ -52,10 +203,14 @@ export default function SpaceDetailScreen() {
 
   if (!data) {
     return (
-      <Screen>
-        <ScreenHeader title="Space" />
+      <Screen padH={15}>
+        <ScreenHeader title={t("spaceDetail.title")} />
         <ErrorState
-          message={error?.status === 404 ? "Space tidak ditemukan atau sudah diarsipkan." : (error?.message ?? "Gagal memuat space.")}
+          message={
+            error?.status === 404
+              ? t("spaceDetail.notFound")
+              : (error?.message ?? t("spaceDetail.loadFailed"))
+          }
           onRetry={error?.status === 404 ? undefined : retry}
         />
       </Screen>
@@ -66,12 +221,13 @@ export default function SpaceDetailScreen() {
   const isPersonal = s.type === "PERSONAL";
   const isOwner = s.myRole === "OWNER";
   const isAdmin = hasRole(s.myRole, "ADMIN");
+  const noEscape = { interpolation: { escapeValue: false } };
 
   async function onLeave() {
     const ok = await confirmAction(
-      "Keluar dari space?",
-      `Anda tidak akan bisa melihat ${s.name} lagi sampai diundang kembali.`,
-      "Keluar"
+      t("spaceDetail.leave.confirmTitle"),
+      t("spaceDetail.leave.confirmBody", { name: s.name, ...noEscape }),
+      t("spaceDetail.leave.confirmAction"),
     );
     if (!ok) return;
     setBusy("leave");
@@ -79,7 +235,7 @@ export default function SpaceDetailScreen() {
       await spacesApi.leave(s.id);
       router.replace("/");
     } catch (e) {
-      showMessage("Gagal keluar", formErrorMessage(e));
+      showMessage(t("spaceDetail.leave.failTitle"), formErrorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -87,9 +243,9 @@ export default function SpaceDetailScreen() {
 
   async function onArchive() {
     const ok = await confirmAction(
-      "Arsipkan space?",
-      `${s.name} akan disembunyikan dari semua anggota.`,
-      "Arsipkan"
+      t("spaceDetail.archive.confirmTitle"),
+      t("spaceDetail.archive.confirmBody", { name: s.name, ...noEscape }),
+      t("spaceDetail.archive.confirmAction"),
     );
     if (!ok) return;
     setBusy("archive");
@@ -97,72 +253,111 @@ export default function SpaceDetailScreen() {
       await spacesApi.archive(s.id);
       router.replace("/");
     } catch (e) {
-      showMessage("Gagal mengarsipkan", formErrorMessage(e));
+      showMessage(t("spaceDetail.archive.failTitle"), formErrorMessage(e));
     } finally {
       setBusy(null);
     }
   }
 
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh}>
+    <Screen
+      padH={15}
+      refreshing={refreshing}
+      onRefresh={refresh}
+      footer={
+        !isPersonal ? (
+          <Button
+            variant="danger"
+            title={
+              isOwner
+                ? t("spaceDetail.archive.button")
+                : t("spaceDetail.leave.button")
+            }
+            onPress={isOwner ? onArchive : onLeave}
+            loading={busy === (isOwner ? "archive" : "leave")}
+          />
+        ) : undefined
+      }
+    >
       <ScreenHeader title={s.name} subtitle={s.description ?? undefined} />
 
+      {/* Info singkat: blok lembut tanpa border */}
       <View style={styles.meta}>
-        <SpaceEmoji emoji={s.emoji} size={52} />
-        <View style={{ gap: 4 }}>
-          <Text style={styles.metaText}>
-            {TYPE_LABEL[s.type]} · {s.currency}
+        <SpaceGlyph type={s.type} size={44} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.metaTitle}>
+            {typeLabel(s.type)} · {s.currency}
           </Text>
-          <RoleBadge role={s.myRole} />
+          <View style={{ alignSelf: "flex-start" }}>
+            <RoleChip role={s.myRole} />
+          </View>
         </View>
       </View>
 
       {isAdmin ? (
         <View style={styles.actions}>
           {!isPersonal ? (
+            <View style={{ flex: 1 }}>
+              <Button
+                title={t("spaceDetail.invite")}
+                onPress={() =>
+                  router.push({
+                    pathname: "/spaces/[spaceId]/invite",
+                    params: { spaceId: s.id },
+                  })
+                }
+              />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
             <Button
-              title="Undang anggota"
+              title={t("spaceDetail.editInfo")}
+              variant="secondary"
               onPress={() =>
-                router.push({ pathname: "/spaces/[spaceId]/invite", params: { spaceId: s.id } })
+                router.push({
+                  pathname: "/spaces/[spaceId]/edit",
+                  params: { spaceId: s.id },
+                })
               }
             />
-          ) : null}
-          <Button
-            title="Ubah info space"
-            variant="secondary"
-            onPress={() =>
-              router.push({ pathname: "/spaces/[spaceId]/edit", params: { spaceId: s.id } })
-            }
-          />
+          </View>
         </View>
       ) : null}
 
-      <SectionTitle>Anggota ({s.members.length})</SectionTitle>
-      {s.members.map((m) => (
-        <MemberCard key={m.id} space={s} member={m} onChanged={reload} />
-      ))}
+      <SettingsSection title={t("spaceDetail.finance.title")}>
+        <SettingsRow
+          icon="flag-outline"
+          title={t("spaceDetail.finance.goals.title")}
+          subtitle={t("spaceDetail.finance.goals.subtitle")}
+          onPress={() => openFinance("/goals")}
+        />
+        <SettingsRow
+          icon="pie-chart-outline"
+          title={t("spaceDetail.finance.budgets.title")}
+          subtitle={t("spaceDetail.finance.budgets.subtitle")}
+          onPress={() => openFinance("/budgets")}
+        />
+        <SettingsRow
+          icon="swap-horizontal-outline"
+          title={t("spaceDetail.finance.debts.title")}
+          subtitle={t("spaceDetail.finance.debts.subtitle")}
+          onPress={() => openFinance("/debts")}
+        />
+      </SettingsSection>
 
-      {!isPersonal ? (
-        <View style={styles.danger}>
-          {isOwner ? (
-            <DangerButton
-              title="Arsipkan space"
-              onPress={onArchive}
-              loading={busy === "archive"}
-            />
-          ) : (
-            <DangerButton
-              title="Keluar dari space"
-              onPress={onLeave}
-              loading={busy === "leave"}
-            />
-          )}
-          {isOwner ? (
-            <Text style={styles.note}>
-              Pemilik tidak bisa keluar. Arsipkan space jika sudah tidak dipakai.
-            </Text>
-          ) : null}
+      <View style={styles.section}>
+        <SectionTitle>
+          {t("spaceDetail.members", { total: s.members.length })}
+        </SectionTitle>
+        <View style={styles.list}>
+          {s.members.map((m) => (
+            <MemberCard key={m.id} space={s} member={m} onChanged={reload} />
+          ))}
         </View>
+      </View>
+
+      {isOwner && !isPersonal ? (
+        <Text style={styles.note}>{t("spaceDetail.ownerNote")}</Text>
       ) : null}
     </Screen>
   );
@@ -177,10 +372,14 @@ function MemberCard({
   member: Member;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { roleLabel, roleHint } = useSpaceLabels();
   const [mode, setMode] = useState<"nickname" | "role" | null>(null);
   const [nickname, setNickname] = useState(m.nickname ?? "");
   const [role, setRole] = useState<AssignableRole>(
-    m.role === "OWNER" ? "MEMBER" : (m.role as AssignableRole)
+    m.role === "OWNER" ? "MEMBER" : (m.role as AssignableRole),
   );
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -194,14 +393,19 @@ function MemberCard({
   const canNickname = isSelf || hasRole(me, "ADMIN");
   const canChangeRole = me === "OWNER" && m.role !== "OWNER" && !isSelf;
   const canRemove =
-    hasRole(me, "ADMIN") && !isSelf && m.role !== "OWNER" && outranks(me, m.role);
+    hasRole(me, "ADMIN") &&
+    !isSelf &&
+    m.role !== "OWNER" &&
+    outranks(me, m.role);
 
   async function save() {
     setSaving(true);
     setFormError(null);
     try {
       if (mode === "nickname") {
-        await spacesApi.updateMember(s.id, m.id, { nickname: nickname.trim() || null });
+        await spacesApi.updateMember(s.id, m.id, {
+          nickname: nickname.trim() || null,
+        });
       } else if (mode === "role") {
         await spacesApi.updateMember(s.id, m.id, { role });
       }
@@ -216,9 +420,12 @@ function MemberCard({
 
   async function remove() {
     const ok = await confirmAction(
-      "Keluarkan anggota?",
-      `${displayName} tidak akan bisa mengakses space ini lagi.`,
-      "Keluarkan"
+      t("spaceDetail.member.removeConfirmTitle"),
+      t("spaceDetail.member.removeConfirmBody", {
+        name: displayName,
+        interpolation: { escapeValue: false },
+      }),
+      t("spaceDetail.member.removeConfirmAction"),
     );
     if (!ok) return;
     setRemoving(true);
@@ -226,70 +433,120 @@ function MemberCard({
       await spacesApi.removeMember(s.id, m.id);
       onChanged();
     } catch (e) {
-      showMessage("Gagal mengeluarkan", formErrorMessage(e));
+      showMessage(t("spaceDetail.member.removeFailTitle"), formErrorMessage(e));
     } finally {
       setRemoving(false);
     }
   }
 
   return (
-    <Card>
+    <View style={styles.member}>
       <View style={styles.memberTop}>
-        <View style={{ flex: 1, gap: 2 }}>
+        <Initial name={displayName} />
+        <View style={{ flex: 1, gap: 1 }}>
           <Text style={styles.memberName} numberOfLines={1}>
             {displayName}
-            {isSelf ? " (Anda)" : ""}
+            {isSelf ? t("spaceDetail.member.you") : ""}
           </Text>
           <Text style={styles.metaText}>@{m.username}</Text>
         </View>
-        <RoleBadge role={m.role} />
+        <RoleChip role={m.role} />
       </View>
 
       {mode === null && (canNickname || canChangeRole || canRemove) ? (
         <View style={styles.memberActions}>
           {canNickname ? (
-            <SmallButton title="Ubah panggilan" onPress={() => setMode("nickname")} />
+            <SmallBtn
+              title={t("spaceDetail.member.nickname")}
+              onPress={() => setMode("nickname")}
+            />
           ) : null}
           {canChangeRole ? (
-            <SmallButton title="Ubah peran" onPress={() => setMode("role")} />
+            <SmallBtn
+              title={t("spaceDetail.member.role")}
+              icon="shield-checkmark-outline"
+              onPress={() => setMode("role")}
+            />
           ) : null}
           {canRemove ? (
-            <SmallButton title="Keluarkan" tone="danger" onPress={remove} loading={removing} />
+            <SmallBtn
+              title={t("spaceDetail.member.remove")}
+              icon="person-remove-outline"
+              tone="danger"
+              onPress={remove}
+              loading={removing}
+            />
           ) : null}
         </View>
       ) : null}
 
       {mode === "nickname" ? (
         <View style={styles.edit}>
-          <TextField
-            label="Panggilan"
-            hint="Kosongkan untuk menghapus panggilan"
+          <InputField
+            label={t("spaceDetail.member.nickname")}
+            hint={t("spaceDetail.member.nicknameHint")}
             value={nickname}
             onChangeText={setNickname}
             maxLength={40}
             error={formError ?? undefined}
           />
-          <EditButtons saving={saving} onSave={save} onCancel={() => setMode(null)} />
+          <EditButtons
+            saving={saving}
+            onSave={save}
+            onCancel={() => setMode(null)}
+          />
         </View>
       ) : null}
 
       {mode === "role" ? (
         <View style={styles.edit}>
-          <ChoiceRow<AssignableRole>
-            label="Peran"
-            value={role}
-            onChange={setRole}
-            options={(["ADMIN", "MEMBER", "VIEWER"] as const).map((r) => ({
-              value: r,
-              label: ROLE_LABEL[r],
-              hint: ROLE_HINT[r],
-            }))}
+          <Text style={styles.fieldLabel}>{t("spaceDetail.member.role")}</Text>
+          <View style={{ gap: 6 }} accessibilityRole="radiogroup">
+            {(["ADMIN", "MEMBER", "VIEWER"] as const).map((r) => {
+              const selected = role === r;
+              return (
+                <Pressable
+                  key={r}
+                  onPress={() => setRole(r)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  style={({ pressed }) => [
+                    styles.roleRow,
+                    selected && styles.roleRowActive,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Text
+                      style={[
+                        styles.roleLabel,
+                        selected && { color: colors.primary },
+                      ]}
+                    >
+                      {roleLabel(r)}
+                    </Text>
+                    <Text style={styles.hint}>{roleHint(r)}</Text>
+                  </View>
+                  <Ionicons
+                    name={selected ? "checkmark-circle" : "ellipse-outline"}
+                    size={20}
+                    color={selected ? colors.primary : colors.line}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+          {formError ? (
+            <Text style={styles.fieldError}>{formError}</Text>
+          ) : null}
+          <EditButtons
+            saving={saving}
+            onSave={save}
+            onCancel={() => setMode(null)}
           />
-          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
-          <EditButtons saving={saving} onSave={save} onCancel={() => setMode(null)} />
         </View>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -302,23 +559,108 @@ function EditButtons({
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.memberActions}>
-      <SmallButton title="Simpan" tone="primary" onPress={onSave} loading={saving} />
-      <SmallButton title="Batal" onPress={onCancel} disabled={saving} />
+      <SmallBtn
+        title={t("common.save")}
+        icon="checkmark"
+        tone="primary"
+        onPress={onSave}
+        loading={saving}
+      />
+      <SmallBtn
+        title={t("common.cancel")}
+        onPress={onCancel}
+        disabled={saving}
+      />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  meta: { flexDirection: "row", alignItems: "center", gap: space.md },
-  metaText: { fontSize: 14, color: colors.muted },
-  actions: { gap: space.sm },
-  memberTop: { flexDirection: "row", alignItems: "center", gap: space.md },
-  memberName: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  memberActions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  edit: { gap: space.md, marginTop: space.xs },
-  formError: { color: colors.error, fontSize: 14 },
-  danger: { marginTop: space.lg, gap: space.sm },
-  note: { fontSize: 13, lineHeight: 18, color: colors.muted },
-});
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    section: { gap: 8 },
+    list: { gap: 6 },
+
+    /* info */
+    meta: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      padding: 14,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    metaTitle: { fontSize: 14, fontWeight: "500", color: c.ink },
+    metaText: { fontSize: 12, color: c.muted },
+
+    roleChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+      backgroundColor: c.primarySoft,
+    },
+    roleChipOwner: { backgroundColor: c.primary },
+    roleChipText: { fontSize: 11, fontWeight: "600", color: c.primary },
+
+    actions: { flexDirection: "row", gap: space.sm },
+
+    /* anggota */
+    member: {
+      gap: 10,
+      padding: 12,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    memberTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+    memberName: { fontSize: 14, fontWeight: "600", color: c.ink },
+    initial: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    initialText: { fontSize: 14, fontWeight: "600", color: c.primary },
+    memberActions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    smallBtn: {
+      minHeight: SMALL_H,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 5,
+      paddingHorizontal: 10,
+      borderRadius: R,
+      backgroundColor: c.surface,
+    },
+    smallPrimary: { backgroundColor: c.primary },
+    smallDanger: { backgroundColor: withAlpha(c.error, 0.08) },
+    smallText: { fontSize: 12, fontWeight: "500" },
+
+    /* edit anggota */
+    edit: { gap: 10 },
+    fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+    fieldError: { fontSize: 12, color: c.error },
+    hint: { fontSize: 12, lineHeight: 17, color: c.muted },
+    roleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: "transparent",
+      backgroundColor: c.surface,
+    },
+    roleRowActive: {
+      borderColor: c.primary,
+      backgroundColor: c.primarySoft,
+    },
+    roleLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
+
+    note: { fontSize: 12, lineHeight: 17, color: c.muted },
+  });

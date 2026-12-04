@@ -1,10 +1,16 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
-import { colors, space, withAlpha } from "../lib/theme";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../lib/theme";
 import type { Progress, Quest, Quests } from "../lib/progress";
-import { STATE_STYLE, TYPE_LABEL, formatRp } from "./QuestCard";
-
+import { useStateStyles, formatRp } from "./QuestCard";
 // Sama dengan /wallets/new
 const R = 6;
 
@@ -20,6 +26,9 @@ function pickQuests(all: Quest[]) {
 
 /* ---------- Satu quest = satu kartu ---------- */
 function QuestRow({ quest }: { quest: Quest }) {
+  const s = useThemedStyles(createStyles);
+  const STATE_STYLE = useStateStyles();
+  const { t } = useTranslation();
   const st = STATE_STYLE[quest.state];
   const isLog = quest.kind === "LOG";
   const hasBar = isLog
@@ -33,7 +42,10 @@ function QuestRow({ quest }: { quest: Quest }) {
   const detail = isLog
     ? `${quest.progress}/${quest.goal}`
     : hasBar
-      ? `${formatRp(quest.spent)} dari ${formatRp(quest.target!)}`
+      ? t("quest.widget.spentOf", {
+          spent: formatRp(quest.spent),
+          target: formatRp(quest.target!),
+        })
       : null;
 
   return (
@@ -60,10 +72,12 @@ function QuestRow({ quest }: { quest: Quest }) {
 
       <View style={s.questBottom}>
         <Text style={s.questMeta} numberOfLines={1}>
-          {TYPE_LABEL[quest.type]}
+          {t(`quest.type.${quest.type}`)}
           {detail ? ` · ${detail}` : ""}
         </Text>
-        <Text style={[s.questState, { color: st.color }]}>{st.label}</Text>
+        <Text style={[s.questState, { color: st.color }]}>
+          {t(`quest.state.${quest.state}`)}
+        </Text>
       </View>
     </View>
   );
@@ -78,6 +92,11 @@ export function QuestWidget({
   quests: Quests | null;
   onPress: () => void;
 }) {
+  // Hook harus dipanggil sebelum early return
+  const { t } = useTranslation();
+  const c = useColors();
+  const s = useThemedStyles(createStyles);
+
   if (!progress && !quests) return null;
 
   const color = levelColor(progress?.level ?? 1);
@@ -88,7 +107,7 @@ export function QuestWidget({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Buka progres dan quest"
+      accessibilityLabel={t("quest.widget.open")}
       style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
     >
       {progress ? (
@@ -113,7 +132,7 @@ export function QuestWidget({
                 ]}
               >
                 <Text style={[s.levelPillText, { color }]}>
-                  Lv {progress.level}
+                  {t("quest.widget.levelShort", { level: progress.level })}
                 </Text>
               </View>
             </View>
@@ -133,17 +152,15 @@ export function QuestWidget({
               </Text>
               <Text style={s.levelMeta}>
                 {progress.nextLevelExp !== null
-                  ? `${progress.nextLevelExp.toLocaleString("id-ID")} berikutnya`
-                  : "Level maksimum"}
+                  ? t("quest.widget.next", {
+                      exp: progress.nextLevelExp.toLocaleString("id-ID"),
+                    })
+                  : t("quest.widget.maxLevel")}
               </Text>
             </View>
           </View>
 
-          <Ionicons
-            name="chevron-forward"
-            size={16}
-            color={colors.placeholder}
-          />
+          <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
         </View>
       ) : null}
 
@@ -158,101 +175,101 @@ export function QuestWidget({
   );
 }
 
-const s = StyleSheet.create({
-  card: {
-    padding: space.md - 2,
-    gap: space.sm + 4,
-    borderRadius: R,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
+/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
+const createStyles = (c: Colors) =>
+  StyleSheet.create({
+    card: {
+      padding: space.md - 2,
+      gap: space.sm + 4,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
 
-  levelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 6,
-  },
-  badge: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeImg: { width: 32, height: 32, marginBottom: 5 },
-  levelBody: { flex: 1, gap: 6 },
-  levelTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  },
-  levelName: {
-    flexShrink: 1,
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.ink,
-  },
-  levelPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  levelPillText: { fontSize: 11, fontWeight: "700" },
-  levelMetaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  levelMeta: { fontSize: 11, color: colors.muted },
-  levelMetaStrong: { fontWeight: "600", color: colors.ink },
+    levelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 6,
+    },
+    badge: {
+      width: 48,
+      height: 48,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badgeImg: { width: 32, height: 32, marginBottom: 5 },
+    levelBody: { flex: 1, gap: 6 },
+    levelTop: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 8,
+    },
+    levelName: {
+      flexShrink: 1,
+      fontSize: 15,
+      fontWeight: "700",
+      color: c.ink,
+    },
+    levelPill: {
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 999,
+    },
+    levelPillText: { fontSize: 11, fontWeight: "700" },
+    levelMetaRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    levelMeta: { fontSize: 11, color: c.muted },
+    levelMetaStrong: { fontWeight: "600", color: c.ink },
 
-  /* bar progres */
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.track,
-    overflow: "hidden",
-  },
-  fill: { height: 6, borderRadius: 3 },
+    /* bar progres */
+    track: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: c.track,
+      overflow: "hidden",
+    },
+    fill: { height: 6, borderRadius: 3 },
 
-  levelNum: { fontSize: 12, color: colors.muted },
-
-  /* daftar quest */
-  questList: { gap: 8 },
-  questCard: {
-    padding: space.sm + 4,
-    gap: 8,
-    borderRadius: R,
-    backgroundColor: colors.paper,
-  },
-  questTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  questTitle: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  expChip: {
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-    borderRadius: R - 2,
-    backgroundColor: colors.primarySoft,
-  },
-  expText: { fontSize: 11, fontWeight: "600", color: colors.primary },
-  questBottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  questMeta: { flex: 1, fontSize: 11, color: colors.muted },
-  questState: { fontSize: 11, fontWeight: "600" },
-});
+    /* daftar quest */
+    questList: { gap: 8 },
+    questCard: {
+      padding: space.sm + 4,
+      gap: 8,
+      borderRadius: R,
+      backgroundColor: c.paper,
+    },
+    questTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    questTitle: {
+      flex: 1,
+      fontSize: 13,
+      fontWeight: "600",
+      color: c.ink,
+    },
+    expChip: {
+      paddingVertical: 2,
+      paddingHorizontal: 6,
+      borderRadius: R - 2,
+      backgroundColor: c.primarySoft,
+    },
+    expText: { fontSize: 11, fontWeight: "600", color: c.primary },
+    questBottom: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    questMeta: { flex: 1, fontSize: 11, color: c.muted },
+    questState: { fontSize: 11, fontWeight: "600" },
+  });

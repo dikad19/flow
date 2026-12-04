@@ -1,15 +1,35 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { AmountField } from "../../components/AmountField";
-import { AuthButton } from "../../components/AuthButton";
-import { AuthField } from "../../components/AuthField";
-import { AuthTabs } from "../../components/AuthTabs";
-import { CategoryGrid } from "../../components/CategoryGrid";
-import { FormScreen } from "../../components/FormScreen";
-import { SelectField } from "../../components/SelectField";
-import { EmptyState, ErrorState, Loading } from "../../components/SpaceUI";
-import { SwitchRow } from "../../components/SwitchRow";
+import { useState, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TextInputProps,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useTranslation } from "react-i18next";
+import { BottomSheet } from "../../components/BottomSheet";
+import {
+  CategoryIconName,
+  categoryLabel,
+  Glyph,
+} from "../../components/CategoryGlyph";
+import { InlineState } from "../../components/InlineState";
+import {
+  Card,
+  ErrorState,
+  Loading,
+  Screen,
+  ScreenHeader,
+  SectionTitle,
+} from "../../components/SpaceUI";
 import { FormError } from "../../components/TextField";
 import {
   Category,
@@ -27,9 +47,23 @@ import {
 } from "../../lib/format";
 import { useSpaces } from "../../lib/SpaceContext";
 import { hasRole, SpaceSummary } from "../../lib/spaces";
+import {
+  space,
+  useColors,
+  useThemedStyles,
+  type Colors,
+} from "../../lib/theme";
 import { useLoad } from "../../lib/useLoad";
 import { formErrorMessage } from "../../lib/validation";
 
+// Sama dengan /wallets/new: satu ukuran untuk semua field, kartu, dan tombol
+const R = 6;
+const FIELD_H = 32;
+const webNoOutline = Platform.select({
+  web: { outlineStyle: "none" } as object,
+});
+
+type IconName = keyof typeof Ionicons.glyphMap;
 type DayChoice = "0" | "1" | "2" | "custom";
 type Visibility = "SHARED" | "PRIVATE";
 type Errors = {
@@ -41,35 +75,465 @@ type Errors = {
   form?: string;
 };
 
-const TYPE_TABS = (["EXPENSE", "INCOME", "TRANSFER"] as const).map((t) => ({
-  key: t,
-  label: TX_TYPE_LABEL[t],
-}));
-
-const DAY_OPTIONS: { value: DayChoice; label: string }[] = [
-  { value: "0", label: "Hari ini" },
-  { value: "1", label: "Kemarin" },
-  { value: "2", label: "2 hari lalu" },
-  { value: "custom", label: "Tanggal lain" },
+// Label jenis diambil dari i18n: addTx.types.<key>
+const TYPE_TABS: { key: TxType; icon: IconName }[] = [
+  { key: "EXPENSE", icon: "arrow-up-outline" },
+  { key: "INCOME", icon: "arrow-down-outline" },
+  { key: "TRANSFER", icon: "swap-horizontal-outline" },
 ];
 
-const close = () => router.back();
+const DAY_KEYS: DayChoice[] = ["0", "1", "2", "custom"];
+
+/* ---------- Pemilih jenis transaksi ---------- */
+function TypeTabs({
+  value,
+  onChange,
+}: {
+  value: TxType;
+  onChange: (t: TxType) => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View
+      style={styles.segment}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t("addTx.typeA11y")}
+    >
+      {TYPE_TABS.map((tab) => {
+        const selected = tab.key === value;
+        return (
+          <Pressable
+            key={tab.key}
+            onPress={() => onChange(tab.key)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            style={({ pressed }) => [
+              styles.segItem,
+              selected && styles.segItemActive,
+              pressed && !selected && { opacity: 0.7 },
+            ]}
+          >
+            <Ionicons
+              name={tab.icon}
+              size={16}
+              color={selected ? "#FFFFFF" : colors.muted}
+            />
+            <Text
+              style={[styles.segText, selected && styles.segTextActive]}
+              numberOfLines={1}
+            >
+              {t(`addTx.types.${tab.key}`, {
+                defaultValue: TX_TYPE_LABEL[tab.key],
+              })}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/* ---------- Field teks ---------- */
+function InputField({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  maxLength,
+  error,
+  prefix,
+  big,
+  autoFocus,
+  keyboardType,
+  inputMode,
+  returnKeyType,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder?: string;
+  maxLength?: number;
+  error?: string;
+  prefix?: string;
+  big?: boolean;
+  autoFocus?: boolean;
+  keyboardType?: TextInputProps["keyboardType"];
+  inputMode?: TextInputProps["inputMode"];
+  returnKeyType?: TextInputProps["returnKeyType"];
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View
+        style={[
+          styles.fieldBox,
+          big && styles.fieldBoxBig,
+          focused && { borderColor: colors.primary },
+          !!error && { borderColor: colors.error },
+        ]}
+      >
+        {prefix ? (
+          <Text style={[styles.prefix, big && styles.prefixBig]}>{prefix}</Text>
+        ) : null}
+        <TextInput
+          style={[styles.fieldInput, big && styles.fieldInputBig]}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.muted}
+          maxLength={maxLength}
+          autoFocus={autoFocus}
+          keyboardType={keyboardType}
+          inputMode={inputMode}
+          returnKeyType={returnKeyType}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel={label}
+        />
+      </View>
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/* ---------- Field pilihan (membuka bottom sheet) ---------- */
+function SelectField<T extends string>({
+  label,
+  sheetTitle,
+  value,
+  options,
+  onChange,
+  error,
+  half,
+}: {
+  label: string;
+  sheetTitle?: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  error?: string;
+  half?: boolean;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const { height } = useWindowDimensions();
+  const current = options.find((o) => o.value === value);
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={[{ gap: 6 }, half && { flex: 1, minWidth: 0 }]}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t("addTx.select.a11y", {
+          label,
+          value: current?.label ?? t("addTx.select.unselected"),
+          interpolation: { escapeValue: false },
+        })}
+        style={({ pressed }) => [
+          styles.fieldBox,
+          !!error && { borderColor: colors.error },
+          pressed && { opacity: 0.8 },
+        ]}
+      >
+        <Text style={styles.selectValue} numberOfLines={1}>
+          {current?.label ?? t("addTx.select.choose")}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+      </Pressable>
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+
+      <BottomSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title={sheetTitle ?? label}
+      >
+        <ScrollView
+          style={{ maxHeight: height * 0.45 }}
+          contentContainerStyle={styles.optionList}
+          showsVerticalScrollIndicator={false}
+        >
+          {options.map((o) => {
+            const selected = o.value === value;
+            return (
+              <Pressable
+                key={o.value}
+                onPress={() => {
+                  onChange(o.value);
+                  setOpen(false);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
+                  styles.optionRow,
+                  selected && styles.optionRowActive,
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.optionLabel,
+                    selected && { color: colors.primary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {o.label}
+                </Text>
+                <Ionicons
+                  name={selected ? "checkmark-circle" : "ellipse-outline"}
+                  size={22}
+                  color={selected ? colors.primary : colors.line}
+                />
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </BottomSheet>
+    </View>
+  );
+}
+
+const CAT_LIMIT = 8;
+
+function CategoryPicker({
+  categories,
+  value,
+  onChange,
+  error,
+}: {
+  categories: Category[];
+  value: string | null;
+  onChange: (id: string) => void;
+  error?: string;
+}) {
+  const { t } = useTranslation();
+  const [w, setW] = useState(0);
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const cols = 4;
+  const gap = 8;
+  const tileW = w ? Math.floor((w - gap * (cols - 1)) / cols) : 0;
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  if (categories.length === 0) {
+    return <Text style={styles.hint}>{t("addTx.categories.empty")}</Text>;
+  }
+
+  const q = query.trim().toLowerCase();
+  const searching = q.length > 0;
+  const collapsible = !searching && categories.length > CAT_LIMIT;
+
+  let shown: Category[];
+  if (searching) {
+    // saat mencari: tampilkan semua hasil yang cocok
+    shown = categories.filter((c) =>
+      categoryLabel(c.name).toLowerCase().includes(q),
+    );
+  } else if (collapsible && !expanded) {
+    shown = categories.slice(0, CAT_LIMIT);
+    // kategori terpilih selalu kelihatan
+    const picked = categories.find((c) => c.id === value);
+    if (picked && !shown.includes(picked)) shown[CAT_LIMIT - 1] = picked;
+  } else {
+    shown = categories;
+  }
+
+  return (
+    <View style={{ gap: 8 }}>
+      {categories.length > CAT_LIMIT ? (
+        <View
+          style={[styles.fieldBox, focused && { borderColor: colors.primary }]}
+        >
+          <Ionicons name="search" size={18} color={colors.muted} />
+          <TextInput
+            style={styles.fieldInput}
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("addTx.categories.search")}
+            placeholderTextColor={colors.muted}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            returnKeyType="search"
+            autoCorrect={false}
+            accessibilityLabel={t("addTx.categories.search")}
+          />
+          {query ? (
+            <Pressable
+              onPress={() => setQuery("")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("addTx.categories.clearSearch")}
+            >
+              <Ionicons name="close-circle" size={18} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View
+        style={styles.catGrid}
+        onLayout={(e) => setW(e.nativeEvent.layout.width)}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t("addTx.category")}
+      >
+        {w > 0
+          ? shown.map((c) => {
+              const selected = c.id === value;
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => onChange(c.id)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={categoryLabel(c.name)}
+                  style={({ pressed }) => [
+                    styles.catTile,
+                    { width: tileW },
+                    selected && styles.catTileActive,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <Glyph
+                    name={CategoryIconName(c.icon)}
+                    size={28}
+                    tint={colors.primary}
+                    bg="transparent"
+                  />
+                  <Text
+                    style={[
+                      styles.catLabel,
+                      selected && { color: colors.primary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {categoryLabel(c.name)}
+                  </Text>
+                </Pressable>
+              );
+            })
+          : null}
+      </View>
+
+      {searching && shown.length === 0 ? (
+        <Text style={styles.hint}>{t("addTx.categories.noMatch")}</Text>
+      ) : null}
+
+      {collapsible ? (
+        <Pressable
+          onPress={() => setExpanded((e) => !e)}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={styles.more}
+        >
+          <Text style={styles.moreText}>
+            {expanded
+              ? t("addTx.categories.showLess")
+              : t("addTx.categories.showAll", { total: categories.length })}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/* ---------- Baris sakelar ---------- */
+function ToggleRow({
+  title,
+  description,
+  value,
+  onValueChange,
+}: {
+  title: string;
+  description: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.toggleRow}>
+      <Ionicons name="lock-closed-outline" size={18} color={colors.ink} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.toggleTitle}>{title}</Text>
+        <Text style={styles.hint}>{description}</Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: colors.line, true: colors.primary }}
+        thumbColor="#FFFFFF"
+        accessibilityLabel={title}
+      />
+    </View>
+  );
+}
+
+/* ---------- Tombol simpan (footer) ---------- */
+function SaveButton({
+  title,
+  onPress,
+  loading,
+}: {
+  title: string;
+  onPress: () => void;
+  loading?: boolean;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={loading}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.saveBtn,
+        (pressed || loading) && { opacity: 0.7 },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color="#FFFFFF" />
+      ) : (
+        <Text style={styles.saveText}>{title}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+/* ---------- Layar ---------- */
+function Shell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <Screen>
+      <ScreenHeader title={t("addTx.title")} />
+      {children}
+    </Screen>
+  );
+}
 
 export default function AddScreen() {
+  const { t } = useTranslation();
   const { active, loading } = useSpaces();
 
   if (loading || !active) {
     return (
-      <FormScreen title="Catat transaksi" onClose={close}>
+      <Shell>
         <Loading />
-      </FormScreen>
+      </Shell>
     );
   }
   if (!hasRole(active.role, "MEMBER")) {
     return (
-      <FormScreen title="Catat transaksi" onClose={close}>
-        <ErrorState message="Peran Anda di space ini hanya bisa melihat. Minta pemilik mengubah peran Anda untuk mencatat transaksi." />
-      </FormScreen>
+      <Shell>
+        <ErrorState message={t("addTx.viewerOnly")} />
+      </Shell>
     );
   }
   // key: ganti space = form baru
@@ -77,6 +541,8 @@ export default function AddScreen() {
 }
 
 function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(makeStyles);
   const spaceId = spaceInfo.id;
   const isShared = spaceInfo.type !== "PERSONAL";
 
@@ -103,19 +569,19 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
   if (refs.loading) {
     return (
-      <FormScreen title="Catat transaksi" onClose={close}>
+      <Shell>
         <Loading />
-      </FormScreen>
+      </Shell>
     );
   }
   if (!refs.data) {
     return (
-      <FormScreen title="Catat transaksi" onClose={close}>
+      <Shell>
         <ErrorState
-          message={refs.error?.message ?? "Gagal memuat data."}
+          message={refs.error?.message ?? t("common.loadError")}
           onRetry={refs.retry}
         />
-      </FormScreen>
+      </Shell>
     );
   }
 
@@ -124,22 +590,21 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     (c) => c.type === type,
   );
 
+  // Dompet kosong: pakai InlineState (sama seperti layar lain) dengan satu
+  // tombol aksi utama, bukan tombol simpan selebar layar.
   if (wallets.length === 0) {
     return (
-      <FormScreen title="Catat transaksi" onClose={close}>
-        <EmptyState
-          title="Buat dompet dulu"
-          body="Transaksi dicatat ke sebuah dompet, misalnya Tunai atau rekening bank."
-        >
-          <AuthButton
-            title="Buat dompet"
-            onPress={() => {
-              router.back();
-              router.push("/wallets/new");
-            }}
-          />
-        </EmptyState>
-      </FormScreen>
+      <Shell>
+        <InlineState
+          icon="wallet-outline"
+          title={t("addTx.noWallet.title")}
+          body={t("addTx.noWallet.body")}
+          action={{
+            label: t("addTx.noWallet.action"),
+            onPress: () => router.push("/wallets/new"),
+          }}
+        />
+      </Shell>
     );
   }
 
@@ -157,13 +622,12 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     const next: Errors = {};
 
     const amount = Number(digitsOnly(amountText));
-    if (!amount) next.amount = "Masukkan nominal lebih dari 0";
+    if (!amount) next.amount = t("addTx.errors.amount");
 
     if (type === "TRANSFER") {
-      if (!toWalletId)
-        next.toWallet = "Perlu minimal dua dompet untuk transfer";
+      if (!toWalletId) next.toWallet = t("addTx.errors.needTwoWallets");
     } else if (!categoryId) {
-      next.category = "Pilih kategori";
+      next.category = t("addTx.errors.category");
     }
 
     let date: Date | null = null;
@@ -171,9 +635,9 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     else if (day === "1" || day === "2") date = noonDaysAgo(Number(day));
     else {
       date = parseIsoDay(customDay);
-      if (!date) next.date = "Format tanggal: TTTT-BB-HH, contoh 2026-11-20";
+      if (!date) next.date = t("addTx.errors.dateFormat");
       else if (date.getTime() > Date.now())
-        next.date = "Tanggal tidak boleh di masa depan";
+        next.date = t("addTx.errors.dateFuture");
     }
 
     setErrors(next);
@@ -198,7 +662,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     setSubmitting(true);
     try {
       await financeApi.createTransaction(spaceId, body);
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace("/");
     } catch (e) {
       setErrors({ form: formErrorMessage(e) });
     } finally {
@@ -207,15 +672,19 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   }
 
   const walletOptions = wallets.map((w) => ({ value: w.id, label: w.name }));
+  const dayOptions = DAY_KEYS.map((k) => ({
+    value: k,
+    label: t(`addTx.days.${k}`),
+  }));
   const isTransfer = type === "TRANSFER";
 
   const dateSelect = (
     <SelectField<DayChoice>
-      style={isTransfer ? undefined : styles.half}
-      label="Tanggal"
-      sheetTitle="Pilih tanggal"
+      half={!isTransfer}
+      label={t("addTx.date")}
+      sheetTitle={t("addTx.dateSheet")}
       value={day}
-      options={DAY_OPTIONS}
+      options={dayOptions}
       onChange={(d) => {
         setDay(d);
         clear("date");
@@ -224,23 +693,37 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   );
 
   return (
-    <FormScreen
-      title="Catat transaksi"
-      subtitle={`Ke ${spaceInfo.name}`}
-      onClose={close}
+    <Screen
+      footer={
+        <SaveButton
+          title={t("addTx.save")}
+          onPress={onSubmit}
+          loading={submitting}
+        />
+      }
     >
-      <AuthTabs
-        tabs={TYPE_TABS}
+      <ScreenHeader
+        title={t("addTx.title")}
+        subtitle={t("addTx.subtitle", {
+          name: spaceInfo.name,
+          interpolation: { escapeValue: false },
+        })}
+      />
+      <FormError message={errors.form} />
+
+      <TypeTabs
         value={type}
-        onChange={(t) => {
-          setType(t);
+        onChange={(tx) => {
+          setType(tx);
           setCategoryId(null);
           setErrors({});
         }}
       />
 
-      <AmountField
-        label="Nominal"
+      <InputField
+        big
+        label={t("addTx.amount")}
+        prefix="Rp"
         placeholder="0"
         value={groupThousands(digitsOnly(amountText))}
         onChangeText={(v) => {
@@ -254,45 +737,10 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         autoFocus
       />
 
-      {isTransfer ? (
-        <>
-          <View style={styles.pair}>
-            <SelectField
-              style={styles.half}
-              label="Dari dompet"
-              value={walletId}
-              options={walletOptions}
-              onChange={(id) => {
-                setWalletSel(id);
-                clear("wallet");
-              }}
-            />
-            <SelectField
-              style={styles.half}
-              label="Ke dompet"
-              value={toWalletId}
-              options={walletOptions.filter((o) => o.value !== walletId)}
-              onChange={(id) => {
-                setToWalletSel(id);
-                clear("toWallet");
-              }}
-              error={errors.toWallet}
-            />
-          </View>
-          <AuthField
-            label="Biaya admin (opsional)"
-            placeholder="0"
-            value={groupThousands(digitsOnly(feeText))}
-            onChangeText={(v) => setFeeText(digitsOnly(v))}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            maxLength={12}
-          />
-          {dateSelect}
-        </>
-      ) : (
-        <>
-          <CategoryGrid
+      {!isTransfer ? (
+        <View style={styles.section}>
+          <SectionTitle>{t("addTx.category")}</SectionTitle>
+          <CategoryPicker
             categories={categories}
             value={categoryId}
             error={errors.category}
@@ -301,71 +749,235 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
               clear("category");
             }}
           />
-          <View style={styles.pair}>
-            <SelectField
-              style={styles.half}
-              label="Dompet"
-              value={walletId}
-              options={walletOptions}
-              onChange={(id) => {
-                setWalletSel(id);
-                clear("wallet");
-              }}
-            />
-            {dateSelect}
-          </View>
-        </>
-      )}
-
-      {day === "custom" ? (
-        <AuthField
-          label="Tanggal (TTTT-BB-HH)"
-          placeholder="2026-11-20"
-          value={customDay}
-          onChangeText={(v) => {
-            setCustomDay(v);
-            clear("date");
-          }}
-          error={errors.date}
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
-        />
+        </View>
       ) : null}
 
-      <AuthField
-        label="Keterangan (opsional)"
-        placeholder={
-          isTransfer ? "Contoh: Isi saldo e-wallet" : "Contoh: Makan siang"
-        }
-        value={title}
-        onChangeText={setTitle}
-        maxLength={100}
-        returnKeyType="done"
-      />
+      <View style={styles.section}>
+        <SectionTitle>{t("addTx.detail")}</SectionTitle>
+        <Card style={{ gap: space.sm, borderRadius: R }}>
+          {isTransfer ? (
+            <>
+              <View style={styles.pair}>
+                <SelectField
+                  half
+                  label={t("addTx.fromWallet")}
+                  value={walletId}
+                  options={walletOptions}
+                  onChange={(id) => {
+                    setWalletSel(id);
+                    clear("wallet");
+                  }}
+                />
+                <SelectField
+                  half
+                  label={t("addTx.toWallet")}
+                  value={toWalletId}
+                  options={walletOptions.filter((o) => o.value !== walletId)}
+                  onChange={(id) => {
+                    setToWalletSel(id);
+                    clear("toWallet");
+                  }}
+                  error={errors.toWallet}
+                />
+              </View>
+              <InputField
+                label={t("addTx.fee")}
+                prefix="Rp"
+                placeholder="0"
+                value={groupThousands(digitsOnly(feeText))}
+                onChangeText={(v) => setFeeText(digitsOnly(v))}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={12}
+              />
+              {dateSelect}
+            </>
+          ) : (
+            <View style={styles.pair}>
+              <SelectField
+                half
+                label={t("addTx.wallet")}
+                value={walletId}
+                options={walletOptions}
+                onChange={(id) => {
+                  setWalletSel(id);
+                  clear("wallet");
+                }}
+              />
+              {dateSelect}
+            </View>
+          )}
+
+          {day === "custom" ? (
+            <InputField
+              label={t("addTx.customDate")}
+              placeholder={t("addTx.customDatePlaceholder")}
+              value={customDay}
+              onChangeText={(v) => {
+                setCustomDay(v);
+                clear("date");
+              }}
+              error={errors.date}
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+            />
+          ) : null}
+
+          <InputField
+            label={t("addTx.note")}
+            placeholder={
+              isTransfer
+                ? t("addTx.notePlaceholderTransfer")
+                : t("addTx.notePlaceholderExpense")
+            }
+            value={title}
+            onChangeText={setTitle}
+            maxLength={100}
+            returnKeyType="done"
+          />
+        </Card>
+      </View>
 
       {isShared ? (
-        <SwitchRow
-          title="Hanya saya"
-          description="Transaksi ini tidak muncul di daftar anggota lain"
+        <ToggleRow
+          title={t("addTx.private.title")}
+          description={t("addTx.private.description")}
           value={visibility === "PRIVATE"}
           onValueChange={(on) => setVisibility(on ? "PRIVATE" : "SHARED")}
         />
       ) : null}
-
-      <View style={styles.submit}>
-        <FormError message={errors.form} />
-        <AuthButton
-          title="Simpan transaksi"
-          onPress={onSubmit}
-          loading={submitting}
-        />
-      </View>
-    </FormScreen>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  pair: { flexDirection: "row", gap: 12 },
-  half: { flex: 1 },
-  submit: { marginTop: 8 },
-});
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+    section: { gap: space.sm },
+    pair: { flexDirection: "row", gap: space.md },
+    hint: { fontSize: 12, lineHeight: 17, color: colors.muted },
+    more: { alignSelf: "center", paddingVertical: 4 },
+    moreText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+    /* jenis transaksi */
+    segment: {
+      flexDirection: "row",
+      gap: 2,
+      padding: 4,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    segItem: {
+      flex: 1,
+      minHeight: FIELD_H,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingHorizontal: 4,
+      borderRadius: R - 2,
+    },
+    segItemActive: { backgroundColor: colors.primary },
+    segText: { fontSize: 12, fontWeight: "500", color: colors.muted },
+    segTextActive: { color: "#FFFFFF", fontWeight: "600" },
+
+    /* field */
+    fieldLabel: { fontSize: 12, fontWeight: "500", color: colors.ink },
+    fieldBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      minHeight: FIELD_H,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+      overflow: "hidden",
+    },
+    fieldBoxBig: { minHeight: 48 },
+    fieldInput: {
+      flex: 1,
+      minWidth: 0,
+      fontSize: 13,
+      color: colors.ink,
+      paddingVertical: 0,
+      ...webNoOutline,
+    },
+    fieldInputBig: { fontSize: 20, fontWeight: "700" },
+    prefix: { fontSize: 16, fontWeight: "500", color: colors.muted },
+    prefixBig: { fontSize: 18 },
+    fieldError: { fontSize: 12, color: colors.error },
+    selectValue: { flex: 1, fontSize: 14, color: colors.ink },
+
+    /* sheet pilihan */
+    optionList: { gap: space.sm },
+    optionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      padding: space.sm,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    optionRowActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
+    optionLabel: {
+      flex: 1,
+      fontSize: 13,
+      fontWeight: "500",
+      color: colors.ink,
+    },
+
+    /* kategori */
+    catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    catTile: {
+      alignItems: "center",
+      gap: 4,
+      paddingVertical: 8,
+      paddingHorizontal: 4,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    catTileActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
+    catLabel: {
+      maxWidth: "100%",
+      fontSize: 11,
+      fontWeight: "500",
+      color: colors.ink,
+      textAlign: "center",
+    },
+
+    /* sakelar */
+    toggleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      padding: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    toggleTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
+
+    /* tombol simpan */
+    saveBtn: {
+      minHeight: 40,
+      borderRadius: R,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: space.md,
+    },
+    saveText: { fontSize: 14, fontWeight: "500", color: "#FFFFFF" },
+  });
