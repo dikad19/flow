@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLayout } from "../lib/layout";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
+import { AnimatedLogo } from "./AnimatedLogo";
 import { AuthButton } from "./AuthButton";
 import { FormError } from "./TextField";
 
@@ -31,6 +32,14 @@ type Props = {
   footer?: Action;
   secondary?: Action;
   onBack?: () => void;
+  /**
+   * true = children memenuhi sisa layar sampai ke dasar, tanpa padding
+   * samping dan bawah (dipakai untuk numpad PIN). Header tetap berpadding.
+   * Layar jadi tidak bisa di-scroll.
+   */
+  edgeToEdge?: boolean;
+  /** tampilkan logo di tengah, paling atas (di atas judul) */
+  showLogo?: boolean;
   children: ReactNode;
 };
 
@@ -42,6 +51,8 @@ export function OnboardingLayout({
   footer,
   secondary,
   onBack,
+  edgeToEdge = false,
+  showLogo = false,
   children,
 }: Props) {
   const colors = useColors();
@@ -57,48 +68,61 @@ export function OnboardingLayout({
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!edgeToEdge}
+        bounces={!edgeToEdge}
         contentContainerStyle={[
           styles.content,
           {
             paddingTop: insets.top + 20,
-            paddingBottom: insets.bottom + 20,
-            paddingHorizontal: padH,
+            paddingBottom: edgeToEdge ? 0 : insets.bottom + 20,
+            paddingHorizontal: edgeToEdge ? 0 : padH,
           },
         ]}
       >
         {/* kolom konten: dibatasi lebarnya dan di-center di tablet/desktop */}
         <View style={[styles.column, { maxWidth: contentMax }]}>
-          <View style={styles.titleRow}>
-            {onBack ? (
-              <Pressable
-                onPress={onBack}
-                style={styles.back}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Kembali"
-              >
-                <Ionicons name="chevron-back" size={22} color={colors.ink} />
-              </Pressable>
-            ) : (
-              <View style={styles.back} />
-            )}
+          <View style={edgeToEdge ? { paddingHorizontal: padH } : undefined}>
+            {showLogo ? (
+              <View style={styles.logo} accessible accessibilityLabel="Flow">
+                <AnimatedLogo size={48} />
+              </View>
+            ) : null}
 
-            <View style={styles.titleBlock}>
-              <Text style={styles.title} accessibilityRole="header">
-                {title}
-              </Text>
-              {subtitle ? (
-                <Text style={styles.subtitle}>{subtitle}</Text>
-              ) : null}
+            <View style={styles.titleRow}>
+              {onBack ? (
+                <Pressable
+                  onPress={onBack}
+                  style={styles.back}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Kembali"
+                >
+                  <Ionicons name="chevron-back" size={22} color={colors.ink} />
+                </Pressable>
+              ) : (
+                <View style={styles.back} />
+              )}
+
+              <View style={styles.titleBlock}>
+                <Text style={styles.title} accessibilityRole="header">
+                  {title}
+                </Text>
+                {subtitle ? (
+                  <Text style={styles.subtitle}>{subtitle}</Text>
+                ) : null}
+              </View>
+
+              {/* penyeimbang di kanan, selebar tombol back */}
+              <View style={styles.back} />
             </View>
 
-            {/* penyeimbang di kanan, selebar tombol back */}
-            <View style={styles.back} />
+            {hasSteps && <StepBar index={index} total={TOTAL} />}
           </View>
 
-          {hasSteps && <StepBar index={index} total={TOTAL} />}
-
-          <View style={styles.body}>{children}</View>
+          {/* body mengisi sisa tinggi kalau tidak ada footer */}
+          <View style={[styles.body, !footer && styles.bodyFill]}>
+            {children}
+          </View>
 
           {footer && (
             <>
@@ -175,6 +199,8 @@ const createStyles = (c: Colors) =>
       alignSelf: "center",
     },
 
+    logo: { alignItems: "center", marginBottom: 12 },
+
     titleRow: {
       flexDirection: "row",
       alignItems: "flex-start",
@@ -221,6 +247,7 @@ const createStyles = (c: Colors) =>
     },
 
     body: { marginTop: 24 },
+    bodyFill: { flex: 1 },
 
     spacer: { flex: 1, minHeight: 24 },
     gap: { marginTop: 12 },

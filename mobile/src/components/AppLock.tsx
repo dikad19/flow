@@ -32,7 +32,16 @@ import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
 import { OnboardingLayout } from "./OnboardingLayout";
+import { AnimatedLogo } from "./AnimatedLogo";
 import { authColors } from "./authTheme";
+
+export function AuthLogo({ size = 48 }: { size?: number }) {
+  return (
+    <View accessible accessibilityLabel="Flow">
+      <AnimatedLogo size={size} />
+    </View>
+  );
+}
 
 // tetap diekspor dari sini supaya import lama (_layout, lib/auth) tidak berubah
 export { LOCK_SUPPORTED };
@@ -229,6 +238,15 @@ type KeypadProps = {
   extra?: React.ReactNode;
   /** jarak aman bawah (home indicator) supaya numpad tetap di dasar layar */
   bottomInset?: number;
+  /**
+   * tinggi minimum blok keypad. Dipakai kalau induknya tidak flex penuh
+   * (mis. di dalam OnboardingLayout) supaya numpad tetap terdorong ke bawah.
+   */
+  minHeight?: number;
+  /** tampilkan logo di tengah, tepat di atas titik PIN */
+  showLogo?: boolean;
+  /** elemen di antara logo dan titik PIN (mis. teks "Masukkan PIN Kamu") */
+  header?: React.ReactNode;
 };
 
 function Key({
@@ -266,6 +284,9 @@ export function PinKeypad({
   biometricIcon = "finger-print",
   extra,
   bottomInset = 0,
+  minHeight,
+  showLogo = false,
+  header,
 }: KeypadProps) {
   const { t } = useTranslation();
   const [pin, setPin] = useState("");
@@ -312,21 +333,28 @@ export function PinKeypad({
   const del = () => setPin((p) => p.slice(0, -1));
 
   return (
-    <View style={s.keypad}>
-      {/* Titik + error di atas */}
-      <View style={s.dotsBlock}>
-        <Animated.View style={[s.dots, { transform: [{ translateX: shake }] }]}>
-          {Array.from({ length: PIN_LENGTH }, (_, i) => (
-            <View key={i} style={[s.dot, i < pin.length && s.dotOn]} />
-          ))}
-        </Animated.View>
-        <Text style={s.error}>{error ?? " "}</Text>
+    <View style={[s.keypad, minHeight ? { minHeight } : null]}>
+      {/* Logo + titik + error + extra: satu grup di tengah ruang kosong,
+          jadi jarak ke numpad tidak kejauhan */}
+      <View style={s.mid}>
+        {showLogo ? (
+          <View style={s.logo}>
+            <AuthLogo />
+          </View>
+        ) : null}
+        {header}
+        <View style={s.dotsBlock}>
+          <Animated.View
+            style={[s.dots, { transform: [{ translateX: shake }] }]}
+          >
+            {Array.from({ length: PIN_LENGTH }, (_, i) => (
+              <View key={i} style={[s.dot, i < pin.length && s.dotOn]} />
+            ))}
+          </Animated.View>
+          <Text style={s.error}>{error ?? " "}</Text>
+        </View>
+        {extra}
       </View>
-
-      {/* Dorong sisanya ke bawah */}
-      <View style={s.flex} />
-
-      {extra}
 
       {/* Numpad selebar layar, menempel di dasar */}
       <View style={[s.numpad, { paddingBottom: bottomInset }]}>
@@ -404,6 +432,7 @@ export function PinSetupScreen({
   inOnboarding?: boolean;
 }) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState<"enter" | "confirm" | "bio">("enter");
   const [first, setFirst] = useState("");
   const [error, setError] = useState<string>();
@@ -495,9 +524,15 @@ export function PinSetupScreen({
           : t("appLock.confirmSubtitle")
       }
       onBack={step === "confirm" ? backToEnter : onBack}
+      edgeToEdge
+      showLogo
     >
       <View style={s.center}>
-        <PinKeypad error={error} onComplete={handle} />
+        <PinKeypad
+          error={error}
+          onComplete={handle}
+          bottomInset={insets.bottom}
+        />
       </View>
     </OnboardingLayout>
   );
@@ -585,14 +620,6 @@ export function LockScreen({
         </View>
       </View>
 
-      {/* Ikon + judul */}
-      <View style={s.lockHero}>
-        <View style={s.lockIcon}>
-          <Ionicons name="lock-closed" size={30} color={authColors.primary} />
-        </View>
-        <Text style={s.lockTitle}>{t("appLock.enterPin")}</Text>
-      </View>
-
       {/* Titik di atas, numpad menempel di dasar */}
       <PinKeypad
         error={error}
@@ -600,6 +627,8 @@ export function LockScreen({
         onBiometric={bio ? () => tryBio(bio) : undefined}
         biometricIcon={bio?.icon}
         bottomInset={insets.bottom}
+        showLogo
+        header={<Text style={s.lockTitle}>{t("appLock.enterPin")}</Text>}
         extra={
           onForgot ? (
             <Pressable
@@ -745,11 +774,18 @@ const s = StyleSheet.create({
     textAlign: "center",
   },
 
-  center: { flex: 1, alignSelf: "stretch" },
+  center: { flex: 1, alignSelf: "stretch", width: "100%" },
 
   // keypad: titik di atas, numpad di dasar
   keypad: { flex: 1, alignSelf: "stretch" },
-  dotsBlock: { alignItems: "center", paddingTop: 20 },
+  mid: {
+    flex: 1,
+    alignSelf: "stretch",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logo: { marginBottom: 16 },
+  dotsBlock: { alignItems: "center", paddingTop: 8 },
   dots: { flexDirection: "row", gap: 14 },
   dot: {
     width: 10,
@@ -844,8 +880,9 @@ const s = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     color: authColors.text,
+    marginBottom: 20,
   },
-  forgot: { alignSelf: "center", paddingVertical: 12, marginBottom: 12 },
+  forgot: { alignSelf: "center", paddingVertical: 8 },
   link: {
     fontSize: 13,
     fontWeight: "700",

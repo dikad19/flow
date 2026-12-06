@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { AppState } from "react-native";
+
 import {
   api,
   clearTokens,
@@ -18,11 +19,8 @@ import {
   Tokens,
 } from "./api";
 import { claimDeviceFor, hasLocalPin } from "../components/AppLock";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
-GoogleSignin.configure({
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-});
+import { GoogleSignin, configureGoogleSignin } from "./google-signin";
+
 export type Gender = "MALE" | "FEMALE";
 export type User = {
   id: string;
@@ -68,6 +66,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
+
+  // Setup Google Sign-In sekali saja. Aman di Expo Go: kalau modul native
+  // tidak ada, fungsi ini tidak melakukan apa-apa.
+  useEffect(() => {
+    configureGoogleSignin();
+  }, []);
 
   const refreshUser = useCallback(async () => {
     const me = await api<User>("/auth/me");
@@ -189,7 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {}
     }
     try {
-      await GoogleSignin.signOut();
+      await GoogleSignin?.signOut();
     } catch {}
     await clearTokens();
     // PIN lokal sengaja tidak dihapus (lihat startSession / claimDeviceFor)

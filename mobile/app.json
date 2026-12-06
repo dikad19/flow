@@ -8,7 +8,9 @@
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.namakamu.poketto",
+      "infoPlist": {}
     },
     "android": {
       "adaptiveIcon": {
@@ -17,35 +19,49 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "predictiveBackGestureEnabled": false,
+      "package": "com.namakamu.poketto"
     },
     "plugins": [
       "expo-router",
       [
         "@react-native-google-signin/google-signin",
         {
-          "iosUrlScheme": "com.googleusercontent.apps.XXXXXXXX"
+          "iosUrlScheme": "com.googleusercontent.apps.ISI_ID_ASLI_KAMU"
         }
       ],
       [
         "expo-splash-screen",
         {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
           "backgroundColor": "#FFFFFF",
-          "dark": { "backgroundColor": "#121212" }
+          "dark": {
+            "backgroundColor": "#121212"
+          }
         }
       ],
       "expo-secure-store",
       "expo-font",
-      "expo-localization",
-      "@react-native-google-signin/google-signin"
+      "expo-localization"
     ],
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/favicon.png"
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "47516442-dd55-4265-a961-9291cbf8444a"
+      }
     }
   }
 }

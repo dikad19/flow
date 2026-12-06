@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { PinKeypad, savePinLocally } from "../../components/AppLock";
 import { OnboardingLayout } from "../../components/OnboardingLayout";
@@ -13,6 +14,7 @@ import { formErrorMessage } from "../../lib/validation";
 export default function VerifyPinScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [error, setError] = useState<string>();
   const busy = useRef(false);
 
@@ -35,12 +37,15 @@ export default function VerifyPinScreen() {
     <OnboardingLayout
       title={t("verifyPin.title")}
       subtitle={t("verifyPin.subtitle")}
+      edgeToEdge
+      showLogo
     >
       <View style={styles.center}>
         {/* "Lupa PIN?" lewat prop extra supaya muncul tepat di atas numpad */}
         <PinKeypad
           error={error}
           onComplete={onComplete}
+          bottomInset={insets.bottom}
           extra={
             <Pressable
               onPress={() => router.push("/onboarding/reset-pin")}
@@ -58,7 +63,7 @@ export default function VerifyPinScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignSelf: "stretch" },
-  forgot: { alignSelf: "center", paddingVertical: 12, marginBottom: 12 },
+  center: { flex: 1, alignSelf: "stretch", width: "100%" },
+  forgot: { alignSelf: "center", paddingVertical: 8 },
   forgotText: { fontSize: 13, fontWeight: "700", color: authColors.primary },
 });

@@ -12,16 +12,17 @@ import { AuthTabs } from "../components/AuthTabs";
 import { GoogleButton } from "../components/GoogleButton";
 import { FormError } from "../components/TextField";
 import { useAuth } from "../lib/auth";
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isGoogleSigninAvailable,
+  isSuccessResponse,
+  statusCodes,
+} from "../lib/google-signin";
 import { ApiError } from "../lib/api";
 import { useLayout } from "../lib/layout";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { formErrorMessage, isEmail } from "../lib/validation";
-import {
-  GoogleSignin,
-  isErrorWithCode,
-  isSuccessResponse,
-  statusCodes,
-} from "@react-native-google-signin/google-signin";
 
 type Mode = "login" | "signup";
 type Errors = {
@@ -123,7 +124,7 @@ export default function AuthScreen() {
   }
 
   async function onGoogle() {
-    if (submitting) return;
+    if (submitting || !GoogleSignin) return; // null = modul native tidak ada
     setSubmitting(true);
     setErrors({});
     try {
@@ -134,7 +135,7 @@ export default function AuthScreen() {
       if (!idToken) throw new Error(t("auth.errors.googleNoToken"));
       await loginWithGoogle(idToken);
     } catch (e) {
-      if (isErrorWithCode(e) && e.code === statusCodes.SIGN_IN_CANCELLED)
+      if (isErrorWithCode(e) && e.code === statusCodes?.SIGN_IN_CANCELLED)
         return;
       setErrors({ form: formErrorMessage(e) });
     } finally {
@@ -273,13 +274,18 @@ export default function AuthScreen() {
             </View>
           </View>
 
-          <View style={styles.divider}>
-            <View style={styles.line} />
-            <Text style={styles.dividerText}>{t("auth.or")}</Text>
-            <View style={styles.line} />
-          </View>
+          {/* Tombol Google disembunyikan kalau modul native tidak tersedia (Expo Go) */}
+          {isGoogleSigninAvailable && (
+            <>
+              <View style={styles.divider}>
+                <View style={styles.line} />
+                <Text style={styles.dividerText}>{t("auth.or")}</Text>
+                <View style={styles.line} />
+              </View>
 
-          <GoogleButton onPress={onGoogle} disabled={submitting} />
+              <GoogleButton onPress={onGoogle} disabled={submitting} />
+            </>
+          )}
         </View>
       </KeyboardAwareScrollView>
     </View>
