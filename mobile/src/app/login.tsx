@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { Link, useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AnimatedLogo } from "../components/AnimatedLogo";
 import { AuthButton } from "../components/AuthButton";
@@ -42,7 +42,7 @@ export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { contentMax, padH } = useLayout();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
-
+  const router = useRouter();
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
 
@@ -109,12 +109,24 @@ export default function AuthScreen() {
       const cleanEmail = email.trim().toLowerCase();
       if (isSignup) {
         await register({ name: trimmedName, email: cleanEmail, password });
-      } else {
-        await login(cleanEmail, password);
+        // kode sudah dikirim ke email, lanjut ke layar verifikasi
+        router.replace({
+          pathname: "/verify-email",
+          params: { email: cleanEmail },
+        });
+        return;
       }
+      await login(cleanEmail, password);
     } catch (e) {
       if (isSignup && e instanceof ApiError && e.status === 409) {
         setErrors({ email: t("auth.errors.emailTaken") });
+      } else if (!isSignup && e instanceof ApiError && e.status === 403) {
+        // password benar tapi email belum diverifikasi: kode baru sudah dikirim
+        router.replace({
+          pathname: "/verify-email",
+          params: { email: email.trim().toLowerCase() },
+        });
+        return;
       } else {
         setErrors({ form: formErrorMessage(e) });
       }

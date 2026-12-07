@@ -4,8 +4,8 @@ import i18n from "../i18n";
 const BASE_URL = (
   process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000"
 ).replace(/\/$/, "");
-const ACCESS_KEY = "poketto.accessToken";
-const REFRESH_KEY = "poketto.refreshToken";
+const ACCESS_KEY = "flow.accessToken";
+const REFRESH_KEY = "flow.refreshToken";
 
 export class ApiError extends Error {
   status: number;

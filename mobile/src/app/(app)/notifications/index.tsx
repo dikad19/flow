@@ -77,6 +77,72 @@ function open(n: AppNotification) {
   }
 }
 
+/**
+ * Teks dirender di klien dari `type` + `data` supaya ikut bahasa user.
+ * Kalau kunci terjemahan belum ada, jatuh ke teks Indonesia dari server.
+ */
+function titleOf(n: AppNotification, t: TFunction): string {
+  const d = n.data ?? {};
+  switch (n.type) {
+    case "BUDGET_ALERT":
+      return t(
+        d.level === 2
+          ? "notifications.budget.over"
+          : "notifications.budget.warn",
+        { defaultValue: n.title },
+      );
+    case "DEBT_DUE": {
+      const kind = d.debtType === "RECEIVABLE" ? "receivable" : "debt";
+      return t(`notifications.debt.${kind}.${String(d.state)}`, {
+        defaultValue: n.title,
+      });
+    }
+    case "GOAL_ACHIEVED":
+      return t("notifications.goal.title", { defaultValue: n.title });
+    default:
+      return n.title;
+  }
+}
+
+function bodyOf(n: AppNotification, t: TFunction): string | null {
+  const d = n.data ?? {};
+  switch (n.type) {
+    case "BUDGET_ALERT": {
+      const text = t("notifications.budget.body", {
+        pct: d.pct,
+        defaultValue: n.body ?? "",
+      });
+      return typeof d.name === "string"
+        ? `${categoryLabel(d.name)} · ${text}`
+        : text;
+    }
+    case "DEBT_DUE": {
+      const name = typeof d.name === "string" ? d.name : "";
+      const days = typeof d.daysLeft === "number" ? d.daysLeft : 0;
+      if (d.state === "soon")
+        return t("notifications.debt.bodySoon", {
+          name,
+          count: days,
+          defaultValue: n.body ?? "",
+        });
+      if (d.state === "today")
+        return t("notifications.debt.bodyToday", {
+          name,
+          defaultValue: n.body ?? "",
+        });
+      return t("notifications.debt.bodyOverdue", {
+        name,
+        count: Math.abs(days),
+        defaultValue: n.body ?? "",
+      });
+    }
+    case "GOAL_ACHIEVED":
+      return typeof d.name === "string" ? d.name : n.body;
+    default:
+      return n.body;
+  }
+}
+
 export default function NotificationsScreen() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language?.startsWith("id") ? "id-ID" : "en-US";
@@ -107,13 +173,6 @@ export default function NotificationsScreen() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function bodyOf(n: AppNotification) {
-    if (n.type === "BUDGET_ALERT" && typeof n.data?.name === "string") {
-      return `${categoryLabel(n.data.name)} · ${n.body ?? ""}`;
-    }
-    return n.body;
   }
 
   return (
@@ -150,36 +209,39 @@ export default function NotificationsScreen() {
         />
       ) : (
         <View style={styles.list}>
-          {items.map((n) => (
-            <Pressable
-              key={n.id}
-              onPress={() => onPressItem(n)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.row,
-                !n.isRead && styles.rowUnread,
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <View style={styles.icon}>
-                <Ionicons name={ICON[n.type]} size={16} color={c.primary} />
-              </View>
-              <View style={styles.texts}>
-                <Text style={styles.title} numberOfLines={1}>
-                  {n.title}
-                </Text>
-                {bodyOf(n) ? (
-                  <Text style={styles.body} numberOfLines={2}>
-                    {bodyOf(n)}
+          {items.map((n) => {
+            const body = bodyOf(n, t);
+            return (
+              <Pressable
+                key={n.id}
+                onPress={() => onPressItem(n)}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.row,
+                  !n.isRead && styles.rowUnread,
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <View style={styles.icon}>
+                  <Ionicons name={ICON[n.type]} size={16} color={c.primary} />
+                </View>
+                <View style={styles.texts}>
+                  <Text style={styles.title} numberOfLines={1}>
+                    {titleOf(n, t)}
                   </Text>
-                ) : null}
-                <Text style={styles.time}>
-                  {timeAgo(n.createdAt, t, locale)}
-                </Text>
-              </View>
-              {!n.isRead ? <View style={styles.dot} /> : null}
-            </Pressable>
-          ))}
+                  {body ? (
+                    <Text style={styles.body} numberOfLines={2}>
+                      {body}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.time}>
+                    {timeAgo(n.createdAt, t, locale)}
+                  </Text>
+                </View>
+                {!n.isRead ? <View style={styles.dot} /> : null}
+              </Pressable>
+            );
+          })}
         </View>
       )}
     </Screen>

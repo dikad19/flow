@@ -11,8 +11,8 @@ import { deleteItem, getItem, setItem } from "./storage";
 
 export type ChecklistState = "active" | "dismissed" | null;
 
-const pendingKey = (uid: string) => `poketto.welcomePending.${uid}`;
-const checklistKey = (uid: string) => `poketto.checklist.${uid}`;
+const pendingKey = (uid: string) => `flow.welcomePending.${uid}`;
+const checklistKey = (uid: string) => `flow.checklist.${uid}`;
 
 export async function markWelcomePending(uid: string): Promise<void> {
   await setItem(pendingKey(uid), "1").catch(() => {});

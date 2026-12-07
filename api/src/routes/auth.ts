@@ -8,6 +8,14 @@ import { requireAuth } from "../middleware/auth";
 import { DEFAULT_CATEGORIES } from "../lib/defaultCategories";
 import { OAuth2Client } from "google-auth-library";
 import { passwordResetRouter } from "./passwordReset";
+import {
+  ipLimited,
+  isValidCode,
+  sendVerification,
+  verifyBlocked,
+  verifyCleared,
+  verifyFailed,
+} from "../lib/emailVerification";
 
 export const authRouter = Router();
 authRouter.use(passwordResetRouter);
@@ -31,6 +39,15 @@ const loginSchema = z.object({
 
 const refreshSchema = z.object({
   refreshToken: z.string().min(1),
+});
+
+const verifySchema = z.object({
+  email: z.email().transform((s) => s.trim().toLowerCase()),
+  code: z.string().regex(/^\d{6}$/),
+});
+
+const resendSchema = z.object({
+  email: z.email().transform((s) => s.trim().toLowerCase()),
 });
 
 const generateUsername = () => "user_" + crypto.randomBytes(5).toString("hex");
@@ -121,25 +138,118 @@ authRouter.post("/register", async (req, res) => {
   }
   const { email, name, password } = parsed.data;
 
-  const exists = await prisma.user.findUnique({ where: { email } });
-  if (exists) return res.status(409).json({ error: "Email sudah terdaftar" });
+  // Setiap register mengirim email, jadi dibatasi per IP
+  if (ipLimited("register", req.ip, 10)) {
+    return res
+      .status(429)
+      .json({ error: "Terlalu banyak percobaan. Coba lagi nanti." });
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (
+    existing &&
+    (existing.emailVerified ||
+      existing.deletedAt ||
+      existing.status !== "ACTIVE")
+  ) {
+    return res.status(409).json({ error: "Email sudah terdaftar" });
+  }
 
   const passwordHash = await bcrypt.hash(password, 12);
 
   let user;
-  try {
-    user = await createUserWithDefaults({ email, name, passwordHash });
-  } catch (e) {
-    if (isUniqueViolation(e))
-      return res.status(409).json({ error: "Email sudah terdaftar" });
-    throw e;
+  if (existing) {
+    // Akun lama belum terverifikasi (pendaftaran yang tidak diselesaikan):
+    // perbarui data dan kirim ulang kode, supaya email tidak "terkunci".
+    user = await prisma.user.update({
+      where: { id: existing.id },
+      data: { passwordHash },
+    });
+    await prisma.userProfile.updateMany({
+      where: { userId: existing.id },
+      data: { fullName: name, displayName: name },
+    });
+  } else {
+    try {
+      user = await createUserWithDefaults({ email, name, passwordHash });
+    } catch (e) {
+      if (isUniqueViolation(e))
+        return res.status(409).json({ error: "Email sudah terdaftar" });
+      throw e;
+    }
   }
 
-  const tokens = await issueTokens(user.id, req);
-  res.status(201).json({
-    ...tokens,
-    user: { id: user.id, email: user.email, username: user.username, name },
+  await sendVerification(user.id, user.email);
+
+  // Belum ada token: user harus verifikasi email dulu
+  res.status(201).json({ email: user.email, verificationRequired: true });
+});
+
+authRouter.post("/verify-email", async (req, res) => {
+  const parsed = verifySchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "Data tidak valid" });
+  const { email, code } = parsed.data;
+
+  if (verifyBlocked(email) || ipLimited("verify", req.ip, 30)) {
+    return res
+      .status(429)
+      .json({ error: "Terlalu banyak percobaan. Coba lagi nanti." });
+  }
+
+  const user = await prisma.user.findFirst({
+    where: { email, deletedAt: null, status: "ACTIVE" },
+    include: { profile: true },
   });
+
+  // Akun yang sudah terverifikasi tidak boleh login lewat kode (anti brute force)
+  if (!user || user.emailVerified || !isValidCode(user.id, code)) {
+    verifyFailed(email);
+    return res.status(400).json({ error: "Kode salah atau sudah kedaluwarsa" });
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { emailVerified: new Date(), lastLoginAt: new Date() },
+  });
+  verifyCleared(email);
+
+  const tokens = await issueTokens(user.id, req);
+  res.json({
+    ...tokens,
+    user: {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      name: user.profile?.displayName ?? null,
+    },
+  });
+});
+
+authRouter.post("/resend-verification", async (req, res) => {
+  const parsed = resendSchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "Email tidak valid" });
+
+  if (ipLimited("resend", req.ip, 20)) {
+    return res
+      .status(429)
+      .json({ error: "Terlalu banyak permintaan. Coba lagi nanti." });
+  }
+
+  const user = await prisma.user.findFirst({
+    where: {
+      email: parsed.data.email,
+      deletedAt: null,
+      status: "ACTIVE",
+      emailVerified: null,
+    },
+    select: { id: true, email: true },
+  });
+
+  // Respons selalu sama supaya email tidak bisa ditebak
+  if (user) await sendVerification(user.id, user.email);
+  res.status(204).end();
 });
 
 authRouter.post("/google", async (req, res) => {
@@ -235,6 +345,16 @@ authRouter.post("/login", async (req, res) => {
   );
   if (!user || !user.passwordHash || user.status !== "ACTIVE" || !match) {
     return res.status(401).json({ error: "Email atau password salah" });
+  }
+
+  // Password benar tapi email belum diverifikasi: kirim kode baru, app
+  // mengarahkan user ke layar verifikasi (status 403).
+  if (!user.emailVerified) {
+    await sendVerification(user.id, user.email);
+    return res.status(403).json({
+      error: "Email belum diverifikasi",
+      code: "EMAIL_NOT_VERIFIED",
+    });
   }
 
   await prisma.user.update({

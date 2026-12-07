@@ -935,81 +935,81 @@
     "subtitle": "Pilih avatar yang paling cocok untuk Anda."
   },
   "welcome": {
-  "skip": "Lewati",
-  "next": "Lanjut",
-  "start": "Mulai pakai Poketto",
-  "fallbackName": "teman",
-  "pageA11y": "Halaman {{current}} dari {{total}}",
-  "hello": {
-    "title": "Selamat datang, {{name}}!",
-    "body": "Akunmu sudah siap. Kenalan singkat dulu dengan cara Poketto membantu mengatur keuanganmu."
+    "skip": "Lewati",
+    "next": "Lanjut",
+    "start": "Mulai pakai Flow",
+    "fallbackName": "teman",
+    "pageA11y": "Halaman {{current}} dari {{total}}",
+    "hello": {
+      "title": "Selamat datang, {{name}}!",
+      "body": "Akunmu sudah siap. Kenalan singkat dulu dengan cara Flow membantu mengatur keuanganmu."
+    },
+    "wallets": {
+      "title": "Kumpulkan semua dompetmu",
+      "body": "Tunai, rekening bank, e-wallet, sampai kartu kredit. Lihat total saldo di satu tempat."
+    },
+    "track": {
+      "title": "Catat dalam hitungan detik",
+      "body": "Tambah pengeluaran, pemasukan, atau transfer. Rajin mencatat memberimu EXP dan lencana."
+    },
+    "plan": {
+      "title": "Atur anggaran dan target",
+      "body": "Batasi pengeluaran per kategori, lalu menabung sedikit demi sedikit untuk dana darurat atau liburan."
+    },
+    "together": {
+      "title": "Atur bareng orang tersayang",
+      "body": "Buat space bersama pasangan atau keluarga, undang lewat username, dan kelola keuangan bareng."
+    }
   },
-  "wallets": {
-    "title": "Kumpulkan semua dompetmu",
-    "body": "Tunai, rekening bank, e-wallet, sampai kartu kredit. Lihat total saldo di satu tempat."
+  "gettingStarted": {
+    "title": "Langkah pertama",
+    "progress": "{{done}} dari {{total}} selesai",
+    "dismiss": "Tutup panduan",
+    "wallet": {
+      "title": "Buat dompet pertama",
+      "body": "Tempat uangmu: tunai, bank, atau e-wallet."
+    },
+    "tx": {
+      "title": "Catat transaksi pertama",
+      "body": "Mulai dari pengeluaran hari ini."
+    },
+    "budget": {
+      "title": "Buat anggaran",
+      "body": "Batasi pengeluaran bulananmu."
+    },
+    "allDone": {
+      "title": "Semua langkah selesai",
+      "body": "Keuanganmu sudah siap dipantau.",
+      "close": "Tutup"
+    }
   },
-  "track": {
-    "title": "Catat dalam hitungan detik",
-    "body": "Tambah pengeluaran, pemasukan, atau transfer. Rajin mencatat memberimu EXP dan lencana."
+  "forgot": {
+    "back": "Kembali",
+    "email": {
+      "title": "Lupa password?",
+      "subtitle": "Masukkan email akunmu. Kami kirim kode 6 digit untuk membuat password baru.",
+      "submit": "Kirim kode"
+    },
+    "reset": {
+      "title": "Buat password baru",
+      "subtitle": "Kode dikirim ke {{email}}. Berlaku 15 menit.",
+      "code": "Kode 6 digit",
+      "password": "Password baru",
+      "confirm": "Ulangi password baru",
+      "submit": "Simpan password",
+      "resend": "Kirim ulang kode",
+      "resendIn": "Kirim ulang dalam {{seconds}} detik"
+    },
+    "done": {
+      "title": "Password diperbarui",
+      "body": "Masuk dengan password barumu. Semua perangkat lain otomatis keluar.",
+      "action": "Masuk"
+    },
+    "errors": {
+      "code": "Masukkan kode 6 digit dari email",
+      "mismatch": "Konfirmasi password tidak sama"
+    }
   },
-  "plan": {
-    "title": "Atur anggaran dan target",
-    "body": "Batasi pengeluaran per kategori, lalu menabung sedikit demi sedikit untuk dana darurat atau liburan."
-  },
-  "together": {
-    "title": "Atur bareng orang tersayang",
-    "body": "Buat space bersama pasangan atau keluarga, undang lewat username, dan kelola keuangan bareng."
-  }
-},
-"gettingStarted": {
-  "title": "Langkah pertama",
-  "progress": "{{done}} dari {{total}} selesai",
-  "dismiss": "Tutup panduan",
-  "wallet": {
-    "title": "Buat dompet pertama",
-    "body": "Tempat uangmu: tunai, bank, atau e-wallet."
-  },
-  "tx": {
-    "title": "Catat transaksi pertama",
-    "body": "Mulai dari pengeluaran hari ini."
-  },
-  "budget": {
-    "title": "Buat anggaran",
-    "body": "Batasi pengeluaran bulananmu."
-  },
-  "allDone": {
-    "title": "Semua langkah selesai",
-    "body": "Keuanganmu sudah siap dipantau.",
-    "close": "Tutup"
-  }
-},
-"forgot": {
-  "back": "Kembali",
-  "email": {
-    "title": "Lupa password?",
-    "subtitle": "Masukkan email akunmu. Kami kirim kode 6 digit untuk membuat password baru.",
-    "submit": "Kirim kode"
-  },
-  "reset": {
-    "title": "Buat password baru",
-    "subtitle": "Kode dikirim ke {{email}}. Berlaku 15 menit.",
-    "code": "Kode 6 digit",
-    "password": "Password baru",
-    "confirm": "Ulangi password baru",
-    "submit": "Simpan password",
-    "resend": "Kirim ulang kode",
-    "resendIn": "Kirim ulang dalam {{seconds}} detik"
-  },
-  "done": {
-    "title": "Password diperbarui",
-    "body": "Masuk dengan password barumu. Semua perangkat lain otomatis keluar.",
-    "action": "Masuk"
-  },
-  "errors": {
-    "code": "Masukkan kode 6 digit dari email",
-    "mismatch": "Konfirmasi password tidak sama"
-  }
-},
   "txDetail": {
     "title": "Detail transaksi",
     "notFound": "Transaksi tidak ditemukan. Mungkin sudah dihapus atau milik space lain.",
@@ -1025,5 +1025,39 @@
     "deleteBody": "Saldo dompet akan dihitung ulang tanpa transaksi ini.",
     "deleteAction": "Hapus",
     "deleteFail": "Gagal menghapus"
-  }
+  },
+  "verify": {
+    "back": "Kembali",
+    "title": "Verifikasi email",
+    "subtitle": "Kami mengirim kode 6 digit ke {{email}}. Masukkan untuk mengaktifkan akunmu.",
+    "code": "Kode 6 digit",
+    "submit": "Verifikasi",
+    "resend": "Kirim ulang kode",
+    "resendIn": "Kirim ulang dalam {{seconds}} detik",
+    "sent": "Kode baru sudah dikirim",
+    "errors": {
+      "code": "Masukkan kode 6 digit dari email"
+    }
+  },
+  "budget": {
+    "warn": "Anggaran hampir habis",
+    "over": "Anggaran terlampaui",
+    "body": "{{pct}}% dari batas sudah terpakai"
+  },
+  "debt": {
+    "debt": {
+      "soon": "Utang segera jatuh tempo",
+      "today": "Utang jatuh tempo hari ini",
+      "overdue": "Utang sudah lewat jatuh tempo"
+    },
+    "receivable": {
+      "soon": "Piutang segera jatuh tempo",
+      "today": "Piutang jatuh tempo hari ini",
+      "overdue": "Piutang sudah lewat jatuh tempo"
+    },
+    "bodySoon_other": "{{name}} · {{count}} hari lagi",
+    "bodyToday": "{{name}} · jatuh tempo hari ini",
+    "bodyOverdue_other": "{{name}} · telat {{count}} hari"
+  },
+  "goal": { "title": "Target tercapai" }
 }

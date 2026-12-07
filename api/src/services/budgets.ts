@@ -226,10 +226,15 @@ export async function notifyBudgetAlerts(
       data: members.map((m) => ({
         userId: m.userId,
         type: "BUDGET_ALERT" as const,
+        // teks cadangan; aplikasi merender sesuai bahasa user dari `data`
         title: now2 === 2 ? "Anggaran terlampaui" : "Anggaran hampir habis",
         body: `${pct}% dari batas sudah terpakai`,
-        data: { budgetId: b.id, name: b.name },
+        data: { budgetId: b.id, name: b.name, pct, level: now2 },
+        // satu peringatan per anggaran, periode, dan tingkat. Mengedit/menghapus lalu
+        // menambah transaksi lagi tidak memicu peringatan yang sama dua kali.
+        dedupeKey: `budget:${b.id}:${startKey}:L${now2}`,
       })),
+      skipDuplicates: true,
     });
   }
 }

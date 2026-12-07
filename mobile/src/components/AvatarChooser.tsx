@@ -13,15 +13,11 @@ import { authColors } from "./authTheme";
 type Props = {
   value: string;
   onChange: (key: string) => void;
-  /** nama/username untuk inisial pada preview */
   name?: string;
-  /** kalau diisi, hanya avatar untuk gender ini yang ditampilkan */
   gender?: Gender | null;
-  /** level user saat ini; menentukan avatar secret mana yang terbuka (default 1) */
   level?: number;
 };
 
-/** Preview avatar besar di atas, grid pilihan di bawahnya. */
 export function AvatarChooser({
   value,
   onChange,

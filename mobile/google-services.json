@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1048052996596",
+    "project_id": "flow-517009",
+    "storage_bucket": "flow-517009.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1048052996596:android:ea78594369a2c17992c1a1",
+        "android_client_info": {
+          "package_name": "com.flow.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1048052996596-isq09rc6khgtqtbemcaduptejiudn1re.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAF2lIphmByuCaXenwRTRhrzbzq-yoBMkQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1048052996596-isq09rc6khgtqtbemcaduptejiudn1re.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

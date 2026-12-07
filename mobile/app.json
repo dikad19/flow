@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "Flow",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,10 +9,11 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.namakamu.poketto",
+      "bundleIdentifier": "com.flow.app",
       "infoPlist": {}
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -20,7 +21,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.namakamu.poketto"
+      "package": "com.flow.app"
     },
     "plugins": [
       "expo-router",
@@ -30,6 +31,7 @@
           "iosUrlScheme": "com.googleusercontent.apps.ISI_ID_ASLI_KAMU"
         }
       ],
+      ["expo-notifications", { "color": "#263B63" }],
       [
         "expo-splash-screen",
         {

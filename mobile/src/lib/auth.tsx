@@ -20,6 +20,7 @@ import {
 } from "./api";
 import { claimDeviceFor, hasLocalPin } from "../components/AppLock";
 import { GoogleSignin, configureGoogleSignin } from "./google-signin";
+import { unregisterPushToken } from "./push";
 
 export type Gender = "MALE" | "FEMALE";
 export type User = {
@@ -54,7 +55,15 @@ type AuthContextValue = {
   /** ambil ulang /auth/me (dipanggil setelah avatar/PIN berubah) */
   refreshUser: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  /**
+   * Membuat akun lalu mengirim kode verifikasi ke email.
+   * TIDAK login: lanjutkan dengan verifyEmail().
+   */
   register: (input: RegisterInput) => Promise<void>;
+  /** Cocokkan kode 6 digit dari email; kalau benar, langsung login */
+  verifyEmail: (email: string, code: string) => Promise<void>;
+  /** Kirim ulang kode verifikasi */
+  resendVerification: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -126,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [user]);
 
-  // Login/register berhasil: password baru saja diketik -> tidak perlu PIN lagi.
+  // Login/verifikasi berhasil: password baru saja diketik -> tidak perlu PIN lagi.
   // PIN lokal hanya dihapus kalau yang login adalah akun lain di HP ini.
   const startSession = useCallback(async (res: AuthResponse) => {
     await saveTokens(res);
@@ -157,17 +166,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [startSession],
   );
 
-  const register = useCallback(
-    async (input: RegisterInput) => {
-      const res = await api<AuthResponse>("/auth/register", {
+  // Register hanya membuat akun + mengirim kode. Sesi baru dibuat di verifyEmail.
+  const register = useCallback(async (input: RegisterInput) => {
+    await api("/auth/register", {
+      method: "POST",
+      body: input,
+      auth: false,
+    });
+  }, []);
+
+  const verifyEmail = useCallback(
+    async (email: string, code: string) => {
+      const res = await api<AuthResponse>("/auth/verify-email", {
         method: "POST",
-        body: input,
+        body: { email, code },
         auth: false,
       });
       await startSession(res);
     },
     [startSession],
   );
+
+  const resendVerification = useCallback(async (email: string) => {
+    await api("/auth/resend-verification", {
+      method: "POST",
+      body: { email },
+      auth: false,
+    });
+  }, []);
 
   const loginWithGoogle = useCallback(
     async (idToken: string) => {
@@ -182,6 +208,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    // lepas token push perangkat ini selagi masih login, supaya notifikasi
+    // akun ini tidak lagi masuk ke HP ini setelah keluar
+    await unregisterPushToken().catch(() => {});
     const refreshToken = await getRefreshToken();
     if (refreshToken) {
       try {
@@ -213,6 +242,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       loginWithGoogle,
       register,
+      verifyEmail,
+      resendVerification,
       logout,
     }),
     [
@@ -224,6 +255,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       loginWithGoogle,
       register,
+      verifyEmail,
+      resendVerification,
       logout,
     ],
   );

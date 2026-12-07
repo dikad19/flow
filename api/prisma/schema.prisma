@@ -218,7 +218,7 @@ model User {
   username            String    @unique
   usernameChangeCount Int       @default(0)
   usernameChangedAt   DateTime?
-
+  
   lastLoginAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -228,6 +228,8 @@ model User {
   sessions            Session[]
   usernameHistory     UsernameHistory[]
   passwordResets      PasswordResetToken[]
+  pinResets           PinResetToken[]
+  pushTokens          PushToken[]
   memberships         SpaceMember[]
   sentInvitations     Invitation[]          @relation("InvitationInviter")
   receivedInvitations Invitation[]          @relation("InvitationInvitee")
@@ -342,6 +344,20 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model PinResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("pin_reset_tokens")
 }
 
 model UserBlock {
@@ -906,14 +922,21 @@ model Notification {
   title     String
   body      String?
   data      Json?
+  pushedAt  DateTime?
   actionUrl String?
   isRead    Boolean          @default(false)
   readAt    DateTime?
   createdAt DateTime         @default(now())
 
+  // Kunci anti-duplikat, mis. "debt:<id>:2026-12-10:soon".
+  // Null boleh berkali-kali; yang terisi harus unik per user.
+  dedupeKey String?
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, dedupeKey])
   @@index([userId, isRead, createdAt])
+  @@index([pushedAt, createdAt])
   @@map("notifications")
 }
 
@@ -934,6 +957,21 @@ model ActivityLog {
   @@index([spaceId, createdAt])
   @@index([userId, createdAt])
   @@map("activity_logs")
+}
+
+model PushToken {
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique // ExponentPushToken[...]
+  platform   String?
+  deviceName String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_tokens")
 }
 
 model ImportJob {

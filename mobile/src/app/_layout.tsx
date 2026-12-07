@@ -32,7 +32,7 @@ import { LogBox } from "react-native";
 LogBox.ignoreLogs(["ROUTE_NAMES_CHANGED"]);
 SplashScreen.preventAutoHideAsync();
 
-const AUTH_ROUTES = ["login", "register", "forgot-password"];
+const AUTH_ROUTES = ["login", "register", "forgot-password", "verify-email"];
 const ONBOARDING_FLOW = [
   "/onboarding/profile",
   "/onboarding/avatar",
@@ -99,7 +99,10 @@ function RootNavigator() {
         // Hanya akun yang baru register: mereka selalu mulai dari langkah profile
         // (gender masih kosong). Akun lama, atau login di HP baru (verify-pin),
         // tidak pernah ditandai, jadi tidak melihat welcome.
-        if (required === "/onboarding/profile" && markedFor.current !== user.id) {
+        if (
+          required === "/onboarding/profile" &&
+          markedFor.current !== user.id
+        ) {
           markedFor.current = user.id;
           await markWelcomePending(user.id);
           if (off) return;

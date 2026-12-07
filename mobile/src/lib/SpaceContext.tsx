@@ -12,7 +12,7 @@ import { getItem, setItem } from "./storage";
 import { SpaceSummary, spacesApi } from "./spaces";
 import { formErrorMessage } from "./validation";
 
-const ACTIVE_KEY = "poketto.activeSpace";
+const ACTIVE_KEY = "flow.activeSpace";
 
 type SpaceContextValue = {
   spaces: SpaceSummary[];
@@ -90,10 +90,12 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
       setActiveId,
       reload,
     }),
-    [spaces, activeId, loading, error, setActiveId, reload]
+    [spaces, activeId, loading, error, setActiveId, reload],
   );
 
-  return <SpaceContext.Provider value={value}>{children}</SpaceContext.Provider>;
+  return (
+    <SpaceContext.Provider value={value}>{children}</SpaceContext.Provider>
+  );
 }
 
 export function useSpaces() {

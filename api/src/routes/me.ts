@@ -15,8 +15,13 @@ import {
   getQuestStatus,
   normalizeLang,
 } from "../services/gamification.service";
-
-// Mount di app.ts:  app.use("/me", requireAuth, meRouter);
+import crypto from "node:crypto";
+import {
+  PIN_RESET_CODE_TTL_MINUTES,
+  sendPinChangedNotice,
+  sendPinResetCode,
+} from "../lib/mailer";
+import { bump, clear, count } from "../lib/rateLimit";
 export const meRouter = Router();
 
 const MAX_PIN_FAILS = 5;
@@ -31,6 +36,26 @@ class HttpError extends Error {
     message: string,
   ) {
     super(message);
+  }
+}
+
+async function assertValidPinCode(userId: string, code: string) {
+  const failKey = `pr:fail:${userId}`;
+  if (count(failKey) >= PIN_CODE_MAX_FAILS)
+    throw new HttpError(429, "Terlalu banyak percobaan. Coba lagi nanti.");
+
+  const token = await prisma.pinResetToken.findUnique({
+    where: { tokenHash: hashPinCode(userId, code) },
+  });
+  const valid =
+    !!token &&
+    token.userId === userId &&
+    !token.usedAt &&
+    token.expiresAt > new Date();
+
+  if (!valid) {
+    bump(failKey, PIN_CODE_WINDOW_MS);
+    throw new HttpError(400, "Kode salah atau sudah kedaluwarsa");
   }
 }
 
@@ -194,9 +219,70 @@ meRouter.patch("/profile", async (req, res) => {
   res.json({ ok: true });
 });
 
-/* ------------------------------------------------------------------ */
-/* PIN pertama (onboarding langkah 3). Sekaligus menandai onboarding selesai */
-/* ------------------------------------------------------------------ */
+meRouter.post("/pin/forgot", async (req, res) => {
+  const userId = req.userId!;
+
+  if (bump(`pf:send:${userId}`, PIN_CODE_WINDOW_MS) > PIN_CODE_MAX_SENDS)
+    return res
+      .status(429)
+      .json({ error: "Terlalu banyak permintaan. Coba lagi nanti." });
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  });
+  if (!user) return res.status(404).json({ error: "Akun tidak ditemukan" });
+
+  // jeda 60 detik; kalau terlalu cepat, diam-diam dilewati (klien punya hitung mundur sendiri)
+  const recent = await prisma.pinResetToken.findFirst({
+    where: {
+      userId,
+      createdAt: { gt: new Date(Date.now() - PIN_CODE_RESEND_MS) },
+    },
+    select: { id: true },
+  });
+
+  if (!recent) {
+    const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
+    await prisma.$transaction([
+      // kode lama otomatis hangus
+      prisma.pinResetToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      prisma.pinResetToken.create({
+        data: {
+          userId,
+          tokenHash: hashPinCode(userId, code),
+          expiresAt: new Date(Date.now() + PIN_RESET_CODE_TTL_MINUTES * 60_000),
+        },
+      }),
+    ]);
+    try {
+      await sendPinResetCode(user.email, code);
+    } catch (e) {
+      console.error("Gagal mengirim email reset PIN", e);
+    }
+  }
+
+  res.status(204).end();
+});
+
+meRouter.post("/pin/verify-code", async (req, res) => {
+  const parsed = z
+    .object({ code: z.string().regex(/^\d{6}$/) })
+    .safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "Kode harus 6 digit angka" });
+
+  try {
+    await assertValidPinCode(req.userId!, parsed.data.code);
+  } catch (e) {
+    return fail(res, e);
+  }
+  res.json({ ok: true });
+});
+
 meRouter.post("/pin", async (req, res) => {
   const parsed = z.object({ pin: newPin }).safeParse(req.body);
   if (!parsed.success)
@@ -224,6 +310,67 @@ meRouter.post("/pin", async (req, res) => {
     return fail(res, e, "PIN sudah dibuat");
   }
   res.status(201).json({ ok: true });
+});
+
+meRouter.post("/pin/reset", async (req, res) => {
+  const parsed = z
+    .object({
+      pin: newPin,
+      code: z
+        .string()
+        .regex(/^\d{6}$/)
+        .optional(),
+      password: z.string().min(1).max(72).optional(),
+    })
+    .refine((d) => d.code || d.password, "Data tidak valid")
+    .safeParse(req.body);
+  if (!parsed.success)
+    return res
+      .status(400)
+      .json({ error: parsed.error.issues[0]?.message ?? "Data tidak valid" });
+
+  const userId = req.userId!;
+  const { pin, code, password } = parsed.data;
+
+  try {
+    if (code) await assertValidPinCode(userId, code);
+    else await checkPassword(userId, password!);
+  } catch (e) {
+    return fail(res, e);
+  }
+
+  const pinHash = await bcrypt.hash(pin, 12);
+  await prisma.$transaction([
+    prisma.userSecurity.upsert({
+      where: { userId },
+      update: {
+        pinHash,
+        pinSetAt: new Date(),
+        pinFailedCount: 0,
+        pinLockedUntil: null,
+      },
+      create: { userId, pinHash },
+    }),
+    // semua kode reset PIN yang belum dipakai hangus
+    prisma.pinResetToken.updateMany({
+      where: { userId, usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+  ]);
+  clear(`pr:fail:${userId}`);
+
+  // pemberitahuan supaya pemilik akun tahu kalau PIN-nya diganti
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    if (user) await sendPinChangedNotice(user.email);
+  } catch (e) {
+    console.error("Gagal mengirim pemberitahuan PIN diganti", e);
+  }
+
+  res.json({ ok: true });
 });
 
 /* ------------------------------------------------------------------ */
@@ -279,9 +426,6 @@ meRouter.post("/pin/verify", async (req, res) => {
     .json({ error: `PIN salah. Sisa percobaan: ${MAX_PIN_FAILS - fails}` });
 });
 
-/* ------------------------------------------------------------------ */
-/* Lupa / ganti PIN: wajib konfirmasi password                          */
-/* ------------------------------------------------------------------ */
 async function checkPassword(userId: string, password: string) {
   const u = await prisma.user.findUnique({
     where: { id: userId },
@@ -295,6 +439,17 @@ async function checkPassword(userId: string, password: string) {
   if (!(await bcrypt.compare(password, u.passwordHash)))
     throw new HttpError(401, "Password salah");
 }
+
+const PIN_CODE_RESEND_MS = 60_000;
+const PIN_CODE_WINDOW_MS = 15 * 60_000;
+const PIN_CODE_MAX_FAILS = 5;
+const PIN_CODE_MAX_SENDS = 5;
+
+const hashPinCode = (userId: string, code: string) =>
+  crypto
+    .createHmac("sha256", process.env.JWT_SECRET!)
+    .update(`pinreset:${userId}:${code}`)
+    .digest("hex");
 
 meRouter.post("/verify-password", async (req, res) => {
   const parsed = z
@@ -310,39 +465,6 @@ meRouter.post("/verify-password", async (req, res) => {
   res.json({ ok: true });
 });
 
-meRouter.post("/pin/reset", async (req, res) => {
-  const parsed = z
-    .object({ password: z.string().min(1).max(72), pin: newPin })
-    .safeParse(req.body);
-  if (!parsed.success)
-    return res
-      .status(400)
-      .json({ error: parsed.error.issues[0]?.message ?? "Data tidak valid" });
-
-  const userId = req.userId!;
-  try {
-    await checkPassword(userId, parsed.data.password);
-  } catch (e) {
-    return fail(res, e);
-  }
-
-  const pinHash = await bcrypt.hash(parsed.data.pin, 12);
-  await prisma.userSecurity.upsert({
-    where: { userId },
-    update: {
-      pinHash,
-      pinSetAt: new Date(),
-      pinFailedCount: 0,
-      pinLockedUntil: null,
-    },
-    create: { userId, pinHash },
-  });
-  res.json({ ok: true });
-});
-
-/* ------------------------------------------------------------------ */
-/* Ganti password (wajib password lama)                                 */
-/* ------------------------------------------------------------------ */
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Masukkan password saat ini").max(72),
   newPassword: z

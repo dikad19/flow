@@ -17,7 +17,6 @@ const sanitize = (v: string) =>
     .replace(/[^a-z0-9_]/g, "")
     .slice(0, 20);
 
-// Onboarding langkah 1: gender + username
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const { user, refreshUser, logout } = useAuth();

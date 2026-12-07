@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { AuthButton } from "../components/AuthButton";
 import { AuthField } from "../components/AuthField";
-import { FormError } from "../components/TextField";
+import { OnboardingLayout } from "../components/OnboardingLayout";
 import { api } from "../lib/api";
-import { useLayout } from "../lib/layout";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { formErrorMessage, isEmail } from "../lib/validation";
 
@@ -28,9 +24,7 @@ export default function ForgotPasswordScreen() {
   const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { contentMax, padH } = useLayout();
 
   const passwordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
@@ -42,6 +36,7 @@ export default function ForgotPasswordScreen() {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
   // hitung mundur tombol "kirim ulang"
@@ -68,12 +63,13 @@ export default function ForgotPasswordScreen() {
   }
 
   async function sendCode(moveToReset: boolean) {
-    if (submitting) return;
+    if (submitting || resending) return;
     if (!isEmail(email)) {
       setErrors({ email: t("auth.errors.emailInvalid") });
       return;
     }
-    setSubmitting(true);
+    const setBusy = moveToReset ? setSubmitting : setResending;
+    setBusy(true);
     setErrors({});
     try {
       await api("/auth/forgot-password", {
@@ -86,7 +82,7 @@ export default function ForgotPasswordScreen() {
     } catch (e) {
       setErrors({ form: formErrorMessage(e) });
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
@@ -117,222 +113,140 @@ export default function ForgotPasswordScreen() {
     }
   }
 
-  return (
-    <View style={styles.root}>
-      <KeyboardAwareScrollView
-        bottomOffset={24}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: padH,
-          paddingTop: insets.top + 16,
-          paddingBottom: insets.bottom + 24,
+  if (step === "email") {
+    return (
+      <OnboardingLayout
+        onBack={goBack}
+        title={t("forgot.email.title")}
+        subtitle={t("forgot.email.subtitle")}
+        error={errors.form}
+        footer={{
+          label: t("forgot.email.submit"),
+          onPress: () => sendCode(true),
+          loading: submitting,
         }}
       >
-        <View style={[styles.column, { maxWidth: contentMax }]}>
-          {step !== "done" && (
-            <Pressable
-              onPress={goBack}
-              hitSlop={10}
-              style={styles.back}
-              accessibilityRole="button"
-              accessibilityLabel={t("forgot.back")}
-            >
-              <Ionicons name="chevron-back" size={22} color={colors.ink} />
-            </Pressable>
-          )}
+        <AuthField
+          label={t("auth.email.label")}
+          placeholder={t("auth.email.placeholder")}
+          value={email}
+          onChangeText={(v) => {
+            setEmail(v);
+            clear("email");
+          }}
+          error={errors.email}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType="go"
+          onSubmitEditing={() => sendCode(true)}
+        />
+      </OnboardingLayout>
+    );
+  }
 
-          {step === "email" && (
-            <>
-              <View style={styles.header}>
-                <Text style={styles.title} accessibilityRole="header">
-                  {t("forgot.email.title")}
-                </Text>
-                <Text style={styles.subtitle}>{t("forgot.email.subtitle")}</Text>
-              </View>
+  if (step === "reset") {
+    return (
+      <OnboardingLayout
+        onBack={goBack}
+        title={t("forgot.reset.title")}
+        subtitle={t("forgot.reset.subtitle", { email: email.trim() })}
+        error={errors.form}
+        footer={{
+          label: t("forgot.reset.submit"),
+          onPress: onReset,
+          loading: submitting,
+        }}
+        secondary={{
+          label:
+            cooldown > 0
+              ? t("forgot.reset.resendIn", { seconds: cooldown })
+              : t("forgot.reset.resend"),
+          onPress: () => sendCode(false),
+          loading: resending,
+          disabled: cooldown > 0 || submitting,
+        }}
+      >
+        <AuthField
+          label={t("forgot.reset.code")}
+          placeholder="123456"
+          textAlign="center"
+          value={code}
+          onChangeText={(v) => {
+            setCode(v.replace(/\D/g, "").slice(0, 6));
+            clear("code");
+          }}
+          error={errors.code}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+        />
+        <AuthField
+          ref={passwordRef}
+          label={t("forgot.reset.password")}
+          placeholder={t("auth.password.placeholderSignup")}
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            clear("password");
+          }}
+          error={errors.password}
+          secure
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="next"
+          onSubmitEditing={() => confirmRef.current?.focus()}
+        />
+        <AuthField
+          ref={confirmRef}
+          label={t("forgot.reset.confirm")}
+          placeholder={t("forgot.reset.confirm")}
+          value={confirm}
+          onChangeText={(v) => {
+            setConfirm(v);
+            clear("confirm");
+          }}
+          error={errors.confirm}
+          secure
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="go"
+          onSubmitEditing={onReset}
+        />
+      </OnboardingLayout>
+    );
+  }
 
-              <FormError message={errors.form} />
-              <AuthField
-                label={t("auth.email.label")}
-                placeholder={t("auth.email.placeholder")}
-                value={email}
-                onChangeText={(v) => {
-                  setEmail(v);
-                  clear("email");
-                }}
-                error={errors.email}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                textContentType="emailAddress"
-                returnKeyType="go"
-                onSubmitEditing={() => sendCode(true)}
-              />
-              <View style={styles.submit}>
-                <AuthButton
-                  title={t("forgot.email.submit")}
-                  onPress={() => sendCode(true)}
-                  loading={submitting}
-                />
-              </View>
-            </>
-          )}
-
-          {step === "reset" && (
-            <>
-              <View style={styles.header}>
-                <Text style={styles.title} accessibilityRole="header">
-                  {t("forgot.reset.title")}
-                </Text>
-                <Text style={styles.subtitle}>
-                  {t("forgot.reset.subtitle", { email: email.trim() })}
-                </Text>
-              </View>
-
-              <FormError message={errors.form} />
-              <AuthField
-                label={t("forgot.reset.code")}
-                placeholder="123456"
-                value={code}
-                onChangeText={(v) => {
-                  setCode(v.replace(/\D/g, "").slice(0, 6));
-                  clear("code");
-                }}
-                error={errors.code}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-              />
-              <AuthField
-                ref={passwordRef}
-                label={t("forgot.reset.password")}
-                placeholder={t("auth.password.placeholderSignup")}
-                value={password}
-                onChangeText={(v) => {
-                  setPassword(v);
-                  clear("password");
-                }}
-                error={errors.password}
-                secure
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="new-password"
-                textContentType="newPassword"
-                returnKeyType="next"
-                onSubmitEditing={() => confirmRef.current?.focus()}
-              />
-              <AuthField
-                ref={confirmRef}
-                label={t("forgot.reset.confirm")}
-                placeholder={t("forgot.reset.confirm")}
-                value={confirm}
-                onChangeText={(v) => {
-                  setConfirm(v);
-                  clear("confirm");
-                }}
-                error={errors.confirm}
-                secure
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="new-password"
-                textContentType="newPassword"
-                returnKeyType="go"
-                onSubmitEditing={onReset}
-              />
-
-              <View style={styles.submit}>
-                <AuthButton
-                  title={t("forgot.reset.submit")}
-                  onPress={onReset}
-                  loading={submitting}
-                />
-              </View>
-
-              <Pressable
-                onPress={() => sendCode(false)}
-                disabled={cooldown > 0 || submitting}
-                style={styles.resend}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={[styles.resendText, cooldown > 0 && styles.resendOff]}
-                >
-                  {cooldown > 0
-                    ? t("forgot.reset.resendIn", { seconds: cooldown })
-                    : t("forgot.reset.resend")}
-                </Text>
-              </Pressable>
-            </>
-          )}
-
-          {step === "done" && (
-            <View style={styles.done}>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={64}
-                color={colors.positive}
-              />
-              <Text style={styles.title} accessibilityRole="header">
-                {t("forgot.done.title")}
-              </Text>
-              <Text style={styles.subtitle}>{t("forgot.done.body")}</Text>
-              <View style={[styles.submit, { alignSelf: "stretch" }]}>
-                <AuthButton
-                  title={t("forgot.done.action")}
-                  onPress={() => router.replace("/login")}
-                />
-              </View>
-            </View>
-          )}
-        </View>
-      </KeyboardAwareScrollView>
-    </View>
+  // step === "done": tanpa tombol kembali
+  return (
+    <OnboardingLayout
+      title={t("forgot.done.title")}
+      subtitle={t("forgot.done.body")}
+      footer={{
+        label: t("forgot.done.action"),
+        onPress: () => router.replace("/login"),
+      }}
+    >
+      <View style={styles.done}>
+        <Ionicons
+          name="checkmark-circle-outline"
+          size={64}
+          color={colors.positive}
+        />
+      </View>
+    </OnboardingLayout>
   );
 }
 
-const createStyles = (c: Colors) =>
+const createStyles = (_c: Colors) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: c.surface },
-    column: { width: "100%", alignSelf: "center" },
-
-    back: {
-      width: 32,
-      height: 32,
-      marginLeft: -6,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-
-    header: { alignItems: "center", marginTop: 8, marginBottom: 24 },
-    title: {
-      fontSize: 23,
-      lineHeight: 30,
-      fontWeight: "500",
-      letterSpacing: -0.4,
-      color: c.ink,
-      textAlign: "center",
-    },
-    subtitle: {
-      marginTop: 6,
-      maxWidth: 320,
-      fontSize: 13,
-      lineHeight: 19,
-      color: c.muted,
-      textAlign: "center",
-    },
-
-    submit: { marginTop: 20 },
-
-    resend: { alignSelf: "center", marginTop: 16, padding: 8 },
-    resendText: { fontSize: 13, fontWeight: "600", color: c.primary },
-    resendOff: { color: c.muted, fontWeight: "400" },
-
-    done: {
-      alignItems: "center",
-      gap: 12,
-      paddingTop: 64,
-    },
+    done: { alignItems: "center", paddingTop: 24 },
   });

@@ -1,0 +1,30 @@
+# Taruh di ROOT repo (sejajar folder api/ dan mobile/).
+# Sesuaikan buildCommand/startCommand dengan scripts di api/package.json.
+services:
+  - type: web
+    name: poketto-api
+    runtime: node
+    plan: free
+    region: singapore # terdekat dengan Indonesia; samakan dengan region Supabase
+    rootDir: api
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npm start
+    healthCheckPath: /internal/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GOOGLE_WEB_CLIENT_ID
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: EXPO_ACCESS_TOKEN # opsional
+        sync: false

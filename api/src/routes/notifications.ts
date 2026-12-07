@@ -10,6 +10,19 @@ const listSchema = z.object({
   cursor: z.string().min(1).optional(),
 });
 
+const pushTokenSchema = z.object({
+  token: z
+    .string()
+    .max(200)
+    .regex(/^(Exponent|Expo)PushToken\[.+\]$/),
+  platform: z.enum(["ios", "android"]).optional(),
+  deviceName: z.string().max(100).optional(),
+});
+
+const pushTokenRemoveSchema = z.object({
+  token: z.string().min(1).max(200),
+});
+
 notificationsRouter.get("/", async (req, res) => {
   const q = listSchema.parse(req.query);
   const userId = req.userId!;
@@ -52,6 +65,30 @@ notificationsRouter.post("/read-all", async (req, res) => {
   await prisma.notification.updateMany({
     where: { userId: req.userId!, isRead: false },
     data: { isRead: true, readAt: new Date() },
+  });
+  res.status(204).end();
+});
+
+/**
+ * Daftarkan token push perangkat ini. Dipanggil app setiap kali dibuka.
+ * Kalau token sudah ada (misalnya dipakai akun lain di HP yang sama),
+ * kepemilikannya dipindah ke user yang sekarang login.
+ */
+notificationsRouter.post("/push-token", async (req, res) => {
+  const { token, platform, deviceName } = pushTokenSchema.parse(req.body);
+  await prisma.pushToken.upsert({
+    where: { token },
+    create: { userId: req.userId!, token, platform, deviceName },
+    update: { userId: req.userId!, platform, deviceName },
+  });
+  res.status(204).end();
+});
+
+/** Lepas token perangkat ini (dipanggil saat logout) */
+notificationsRouter.post("/push-token/remove", async (req, res) => {
+  const { token } = pushTokenRemoveSchema.parse(req.body);
+  await prisma.pushToken.deleteMany({
+    where: { token, userId: req.userId! },
   });
   res.status(204).end();
 });
