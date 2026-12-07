@@ -7,8 +7,10 @@ import { prisma } from "../lib/prisma";
 import { requireAuth } from "../middleware/auth";
 import { DEFAULT_CATEGORIES } from "../lib/defaultCategories";
 import { OAuth2Client } from "google-auth-library";
+import { passwordResetRouter } from "./passwordReset";
 
 export const authRouter = Router();
+authRouter.use(passwordResetRouter);
 const REFRESH_TTL_DAYS = 30;
 const DUMMY_HASH = bcrypt.hashSync("password-palsu-untuk-timing", 12);
 const googleClient = new OAuth2Client();

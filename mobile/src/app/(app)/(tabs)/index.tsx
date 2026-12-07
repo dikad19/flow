@@ -17,6 +17,7 @@ import {
   DonutItem,
   TrendPoint,
 } from "../../../components/Charts";
+import { GettingStarted } from "../../../components/GettingStarted";
 import {
   StickyTopBar,
   TOPBAR_H,
@@ -308,6 +309,12 @@ export default function DashboardScreen() {
         ) : data ? (
           <FadeIn key={`${spaceId}-${offset}`} style={{ gap: 16 }}>
             <>
+            <GettingStarted
+              walletCount={data.wallets.length}
+              hasTx={data.count > 0 || data.recent.length > 0}
+              hasBudget={(budgets.data?.length ?? 0) > 0}
+              canAdd={canAdd}
+            />
               {active ? (
                 <BillCalendar
                   spaceId={active.id}

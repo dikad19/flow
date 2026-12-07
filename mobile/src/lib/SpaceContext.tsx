@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useAuth } from "./auth";
 import { getItem, setItem } from "./storage";
 import { SpaceSummary, spacesApi } from "./spaces";
 import { formErrorMessage } from "./validation";
@@ -25,12 +26,16 @@ type SpaceContextValue = {
 const SpaceContext = createContext<SpaceContextValue | null>(null);
 
 export function SpaceProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+
   const [spaces, setSpaces] = useState<SpaceSummary[]>([]);
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
+    if (!userId) return;
     try {
       const list = await spacesApi.list();
       setSpaces(list);
@@ -45,15 +50,31 @@ export function SpaceProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
+    // Belum login / sudah logout: kosongkan state, jangan fetch
+    if (!userId) {
+      setSpaces([]);
+      setActiveIdState(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    let off = false;
+    setLoading(true);
     (async () => {
       const stored = await getItem(ACTIVE_KEY).catch(() => null);
+      if (off) return;
       if (stored) setActiveIdState(stored);
       await reload();
     })();
-  }, [reload]);
+
+    return () => {
+      off = true;
+    };
+  }, [userId, reload]);
 
   const setActiveId = useCallback((id: string) => {
     setActiveIdState(id);

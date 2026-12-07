@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { AuthProvider, useAuth } from "../lib/auth";
+import { SpaceProvider } from "../lib/SpaceContext";
 import { LoadingScreen } from "../components/LoadingScreen";
 import {
   LOCK_SUPPORTED,
@@ -16,6 +17,7 @@ import { initI18n } from "../i18n";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useColors } from "../lib/theme";
 import { loadThemeMode, useResolvedScheme } from "../lib/themeMode";
+import { isWelcomePending, markWelcomePending } from "../lib/welcome";
 import {
   Stack,
   ThemeProvider,
@@ -25,7 +27,9 @@ import {
   useRouter,
   useSegments,
 } from "expo-router";
+import { LogBox } from "react-native";
 
+LogBox.ignoreLogs(["ROUTE_NAMES_CHANGED"]);
 SplashScreen.preventAutoHideAsync();
 
 const AUTH_ROUTES = ["login", "register", "forgot-password"];
@@ -56,6 +60,8 @@ function RootNavigator() {
   const segments = useSegments();
   const router = useRouter();
   const navState = useRootNavigationState();
+  // user yang sudah ditandai "perlu welcome" di sesi ini (hindari tulis berulang)
+  const markedFor = useRef<string | null>(null);
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -90,6 +96,15 @@ function RootNavigator() {
       const onReset = path === "/onboarding/reset-pin";
 
       if (required) {
+        // Hanya akun yang baru register: mereka selalu mulai dari langkah profile
+        // (gender masih kosong). Akun lama, atau login di HP baru (verify-pin),
+        // tidak pernah ditandai, jadi tidak melihat welcome.
+        if (required === "/onboarding/profile" && markedFor.current !== user.id) {
+          markedFor.current = user.id;
+          await markWelcomePending(user.id);
+          if (off) return;
+        }
+
         const reqIdx = ONBOARDING_FLOW.indexOf(required);
         const pathIdx = ONBOARDING_FLOW.indexOf(path);
         const allowed =
@@ -98,11 +113,19 @@ function RootNavigator() {
           // boleh mundur ke langkah sebelumnya
           (reqIdx !== -1 && pathIdx !== -1 && pathIdx < reqIdx);
         if (!allowed) router.replace(required as any);
-      } else if (
-        (first === "onboarding" && !onReset) ||
-        AUTH_ROUTES.includes(first)
-      ) {
-        router.replace("/");
+      } else {
+        // Onboarding selesai
+        const pending = await isWelcomePending(user.id);
+        if (off) return;
+
+        if (pending) {
+          if (first !== "welcome") router.replace("/welcome" as any);
+        } else if (
+          (first === "onboarding" && !onReset) ||
+          AUTH_ROUTES.includes(first)
+        ) {
+          router.replace("/");
+        }
       }
     })();
 
@@ -180,8 +203,10 @@ export default function RootLayout() {
   return (
     <KeyboardProvider>
       <AuthProvider>
-        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-        <RootNavigator />
+        <SpaceProvider>
+          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+          <RootNavigator />
+        </SpaceProvider>
       </AuthProvider>
     </KeyboardProvider>
   );

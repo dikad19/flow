@@ -936,6 +936,82 @@
     "title": "Choose an avatar",
     "subtitle": "Pick the avatar that suits you best."
   },
+  "welcome": {
+  "skip": "Skip",
+  "next": "Next",
+  "start": "Start using Poketto",
+  "fallbackName": "there",
+  "pageA11y": "Page {{current}} of {{total}}",
+  "hello": {
+    "title": "Welcome, {{name}}!",
+    "body": "Your account is ready. Here's a quick look at how Poketto helps you manage your money."
+  },
+  "wallets": {
+    "title": "Bring all your wallets together",
+    "body": "Cash, bank accounts, e-wallets, even credit cards. See your total balance in one place."
+  },
+  "track": {
+    "title": "Log in seconds",
+    "body": "Add expenses, income, or transfers. Logging regularly earns you EXP and badges."
+  },
+  "plan": {
+    "title": "Set budgets and goals",
+    "body": "Cap spending per category, then save bit by bit for an emergency fund or a trip."
+  },
+  "together": {
+    "title": "Manage it together",
+    "body": "Create a shared space with your partner or family, invite them by username, and handle money as a team."
+  }
+},
+"forgot": {
+  "back": "Back",
+  "email": {
+    "title": "Forgot password?",
+    "subtitle": "Enter your account email. We'll send a 6-digit code to set a new password.",
+    "submit": "Send code"
+  },
+  "reset": {
+    "title": "Create a new password",
+    "subtitle": "We sent a code to {{email}}. It expires in 15 minutes.",
+    "code": "6-digit code",
+    "password": "New password",
+    "confirm": "Repeat new password",
+    "submit": "Save password",
+    "resend": "Resend code",
+    "resendIn": "Resend in {{seconds}}s"
+  },
+  "done": {
+    "title": "Password updated",
+    "body": "Sign in with your new password. All other devices have been signed out.",
+    "action": "Sign in"
+  },
+  "errors": {
+    "code": "Enter the 6-digit code from the email",
+    "mismatch": "Passwords don't match"
+  }
+},
+"gettingStarted": {
+  "title": "First steps",
+  "progress": "{{done}} of {{total}} done",
+  "dismiss": "Dismiss guide",
+  "wallet": {
+    "title": "Create your first wallet",
+    "body": "Where your money lives: cash, bank, or e-wallet."
+  },
+  "tx": {
+    "title": "Log your first transaction",
+    "body": "Start with today's spending."
+  },
+  "budget": {
+    "title": "Create a budget",
+    "body": "Set a limit for your monthly spending."
+  },
+  "allDone": {
+    "title": "All steps done",
+    "body": "Your finances are ready to track.",
+    "close": "Close"
+  }
+},
   "txDetail": {
     "title": "Transaction details",
     "notFound": "Transaction not found. It may have been deleted or belongs to another space.",
