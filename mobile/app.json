@@ -21,7 +21,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.flow.app"
+      "package": "com.flow.app",
+      "versionCode": 1
     },
     "plugins": [
       "expo-router",
