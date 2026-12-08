@@ -1,11 +1,13 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { ApiError } from "./api";
 import { formErrorMessage } from "./validation";
 
 /**
  * Ambil data saat layar dibuka dan setiap kali layar kembali fokus
- * (misalnya setelah kembali dari form). Tidak butuh library tambahan.
+ * (misalnya setelah kembali dari form). Juga mengambil ulang saat app
+ * kembali aktif dari background. Tidak butuh library tambahan.
  */
 export function useLoad<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -20,6 +22,7 @@ export function useLoad<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   fetcherRef.current = fetcher;
   const requestId = useRef(0);
   const mounted = useRef(true);
+  const focused = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -63,9 +66,22 @@ export function useLoad<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
 
   useFocusEffect(
     useCallback(() => {
+      focused.current = true;
       load();
+      return () => {
+        focused.current = false;
+      };
     }, [load]),
   );
+
+  // Koneksi lama sering mati saat app di background: ambil ulang begitu aktif,
+  // hanya untuk layar yang sedang fokus.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active" && focused.current) load();
+    });
+    return () => sub.remove();
+  }, [load]);
 
   const refresh = useCallback(() => {
     setRefreshing(true);

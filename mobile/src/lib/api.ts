@@ -7,6 +7,10 @@ const BASE_URL = (
 const ACCESS_KEY = "flow.accessToken";
 const REFRESH_KEY = "flow.refreshToken";
 
+// Request yang tidak dijawab dalam waktu ini dibatalkan dan menjadi error.
+// Naikkan ke 40000 kalau backend di hosting gratis yang suka "tidur".
+const TIMEOUT_MS = 20000;
+
 export class ApiError extends Error {
   status: number;
   details?: unknown;
@@ -59,22 +63,27 @@ async function send(
 ) {
   const headers: Record<string, string> = {
     Accept: "application/json",
-    AcceptLanguage: i18n.language,
+    "Accept-Language": i18n.language,
   };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (withAuth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     return await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
     });
   } catch {
     throw new ApiError(
       0,
       "Tidak bisa terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi.",
     );
+  } finally {
+    clearTimeout(timer);
   }
 }
 
