@@ -886,8 +886,14 @@
   },
   "resetPin": {
     "title": "Reset PIN",
-    "subtitle": "Enter your account password to create a new PIN.",
-    "next": "Continue"
+    "subtitle": "We sent a 6-digit code to {{email}}. Enter it to create a new PIN.",
+    "code": "6-digit code",
+    "next": "Continue",
+    "resend": "Resend code",
+    "resendIn": "Resend in {{seconds}}s",
+    "errors": {
+      "code": "Enter the 6-digit code from the email"
+    }
   },
   "verifyPin": {
     "title": "Enter your PIN",

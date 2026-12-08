@@ -882,8 +882,14 @@
 
   "resetPin": {
     "title": "Atur ulang PIN",
-    "subtitle": "Masukkan password akun Anda untuk membuat PIN baru.",
-    "next": "Lanjut"
+    "subtitle": "Kami mengirim kode 6 digit ke {{email}}. Masukkan untuk membuat PIN baru.",
+    "code": "Kode 6 digit",
+    "next": "Lanjut",
+    "resend": "Kirim ulang kode",
+    "resendIn": "Kirim ulang dalam {{seconds}} detik",
+    "errors": {
+      "code": "Masukkan kode 6 digit dari email"
+    }
   },
   "verifyPin": {
     "title": "Masukkan PIN Anda",

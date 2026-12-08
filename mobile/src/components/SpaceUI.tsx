@@ -195,7 +195,7 @@ export function Loading() {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={c.primary} />
+      <ActivityIndicator size="large" color={c.primary} />
     </View>
   );
 }
@@ -429,16 +429,21 @@ export function ChoiceRow<T extends string>({
 
 const createStyles = (c: Colors) =>
   StyleSheet.create({
-    safe: { flex: 1, backgroundColor: c.surface },
-    // Padding ada di kolom (bukan di ScrollView) supaya `header` bisa menempel penuh
-    scroll: { paddingBottom: space.xl },
+      safe: { flex: 1, backgroundColor: c.surface },
+
+    // 1) isi ScrollView minimal setinggi layar
+    scroll: { flexGrow: 1, paddingBottom: space.xl },
+
+    // 2) sheet dan kolom ikut mengisi tinggi tersebut
     sheet: {
       width: "100%",
+      flexGrow: 1,
       marginTop: -SHEET_OVERLAP,
       backgroundColor: c.surface,
     },
     column: {
       width: "100%",
+      flexGrow: 1,
       alignSelf: "center",
       gap: space.md,
       paddingVertical: space.md,
@@ -481,7 +486,7 @@ const createStyles = (c: Colors) =>
       textAlign: "center",
     },
 
-    center: { paddingVertical: space.xl * 2, alignItems: "center" },
+    center: { flex: 1, alignItems: "center", justifyContent: "center" },
     errorBox: {
       backgroundColor: c.errorBg,
       borderColor: c.errorLine,
