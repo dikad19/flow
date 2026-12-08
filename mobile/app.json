@@ -9,10 +9,11 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.flow.app",
+      "bundleIdentifier": "com.dwiandika.flow",
       "infoPlist": {}
     },
     "android": {
+      "permissions": ["POST_NOTIFICATIONS"],
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -21,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.flow.app"
+      "package": "com.dwiandika.flow"
     },
     "plugins": [
       "expo-router",

@@ -28,6 +28,8 @@ import {
   useSegments,
 } from "expo-router";
 import { LogBox } from "react-native";
+import { askNotificationPermission } from "../lib/push";
+import { usePushNotifications } from "../hooks/usePushNotifications";
 
 LogBox.ignoreLogs(["ROUTE_NAMES_CHANGED"]);
 SplashScreen.preventAutoHideAsync();
@@ -60,9 +62,9 @@ function RootNavigator() {
   const segments = useSegments();
   const router = useRouter();
   const navState = useRootNavigationState();
-  // user yang sudah ditandai "perlu welcome" di sesi ini (hindari tulis berulang)
-  const markedFor = useRef<string | null>(null);
 
+  const markedFor = useRef<string | null>(null);
+  usePushNotifications(!!user);
   useEffect(() => {
     SplashScreen.hideAsync();
   }, []);
@@ -199,6 +201,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     Promise.all([initI18n(), loadThemeMode()]).finally(() => setReady(true));
+  }, []);
+
+  useEffect(() => {
+    askNotificationPermission().catch(() => {});
   }, []);
 
   if (!ready) return null;

@@ -7,7 +7,6 @@ import { deleteItem, getItem, setItem } from "./storage";
 
 const TOKEN_KEY = "poketto.pushToken";
 
-// Notifikasi yang masuk saat app sedang terbuka tetap tampil sebagai banner
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -19,10 +18,20 @@ if (Platform.OS !== "web") {
   });
 }
 
-/**
- * Minta izin (hanya kalau belum pernah ditanya) lalu ambil Expo push token.
- * Mengembalikan null di web, simulator, izin ditolak, atau projectId belum diatur.
- */
+export async function askNotificationPermission(): Promise<void> {
+  if (Platform.OS === "web" || !Device.isDevice) return;
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("default", {
+      name: "Umum",
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+  const { status } = await Notifications.getPermissionsAsync();
+  if (status === "undetermined") {
+    await Notifications.requestPermissionsAsync();
+  }
+}
+
 export async function registerForPush(): Promise<string | null> {
   if (Platform.OS === "web" || !Device.isDevice) return null;
 
@@ -35,7 +44,6 @@ export async function registerForPush(): Promise<string | null> {
 
   const current = await Notifications.getPermissionsAsync();
   let status = current.status;
-  // Hanya tanya sekali; kalau sudah ditolak, jangan ganggu lagi
   if (status === "undetermined") {
     status = (await Notifications.requestPermissionsAsync()).status;
   }
@@ -55,7 +63,6 @@ export async function registerForPush(): Promise<string | null> {
   return data;
 }
 
-/** Daftarkan perangkat ini ke server (aman dipanggil berulang) */
 export async function syncPushToken(): Promise<void> {
   const token = await registerForPush();
   if (!token) return;
@@ -70,7 +77,6 @@ export async function syncPushToken(): Promise<void> {
   await setItem(TOKEN_KEY, token).catch(() => {});
 }
 
-/** Lepas perangkat ini dari akun. Panggil SEBELUM token login dihapus. */
 export async function unregisterPushToken(): Promise<void> {
   const token = await getItem(TOKEN_KEY).catch(() => null);
   if (!token) return;
