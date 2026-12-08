@@ -20,11 +20,10 @@ import { budgetsRouter } from "./routes/budgets";
 import { goalsRouter } from "./routes/goals";
 import { debtsRouter } from "./routes/debts";
 import { notificationsRouter } from "./routes/notifications";
+import { internalRouter } from "./routes/internal";
 
 export const app = express();
-
-// Aktifkan kalau di belakang reverse proxy (jumlah proxy sesuai deployment)
-// app.set("trust proxy", 1);
+app.set("trust proxy", 1);
 
 app.use(helmet());
 // app.use(
@@ -63,14 +62,14 @@ app.use("/spaces/:spaceId/bills", requireAuth, billsRouter);
 app.use("/spaces", requireAuth, spacesRouter);
 app.use("/invitations", requireAuth, myInvitationsRouter);
 app.use("/me", requireAuth, meRouter);
-
+app.use("/internal", internalRouter);
 app.use("/notifications", requireAuth, notificationsRouter);
 app.use((_req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan" });
 });
 
 // error handler tetap di paling bawah
-app.use("/spaces/:spaceId/debts", debtsRouter);
+// app.use("/spaces/:spaceId/debts", debtsRouter);
 app.use(
   (
     err: unknown,
