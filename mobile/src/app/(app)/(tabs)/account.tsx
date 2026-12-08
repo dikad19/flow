@@ -215,6 +215,15 @@ export default function AccountScreen() {
     if (ok) await logout();
   }
 
+  async function onChangePin() {
+    const ok = await confirmAction(
+      t("account.changePinConfirmTitle"),
+      t("account.changePinConfirmBody"),
+      t("account.changePinConfirmCta"),
+    );
+    if (ok) router.push("/onboarding/reset-pin");
+  }
+
   return (
     <Screen
       edges={[]}
@@ -448,7 +457,7 @@ export default function AccountScreen() {
           <SettingsRow
             icon="keypad-outline"
             title={t("account.changePin")}
-            onPress={() => router.push("/onboarding/reset-pin")}
+            onPress={onChangePin}
           />
         ) : null}
         {bio.info?.available ? (

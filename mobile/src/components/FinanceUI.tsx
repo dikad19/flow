@@ -54,10 +54,13 @@ const LOGO_DARK_TINT = "#B8C7E8"; // biru-navy terang, kontras di latar gelap
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
+// Satu orang untuk space pribadi, banyak orang untuk space bersama.
+// Dipakai di SpaceGlyph (daftar space) dan tombol SpaceSwitcher.
+const spaceIcon = (type?: string): IconName =>
+  type === "PERSONAL" ? "account-outline" : "account-group-outline";
+
 function SpaceGlyph({ type, size }: { type?: string; size: number }) {
   const c = useColors();
-  const icon: IconName =
-    type === "PERSONAL" ? "account-outline" : "account-group-outline";
   return (
     <View
       style={{
@@ -70,7 +73,7 @@ function SpaceGlyph({ type, size }: { type?: string; size: number }) {
       }}
     >
       <MaterialCommunityIcons
-        name={icon}
+        name={spaceIcon(type)}
         size={Math.round(size * 0.55)}
         color={c.primary}
       />
@@ -447,8 +450,9 @@ export function SpaceSwitcher({
           accessibilityLabel={a11yLabel}
           style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
         >
+          {/* personal: satu orang, space bersama: banyak orang */}
           <MaterialCommunityIcons
-            name="layers-outline"
+            name={spaceIcon(active.type)}
             size={20}
             color={c.primaryLight}
           />

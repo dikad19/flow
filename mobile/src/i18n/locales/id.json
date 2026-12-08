@@ -175,6 +175,10 @@
       "members": "Anggota",
       "invitations": "Undangan"
     },
+    "changePin": "Ubah PIN",
+    "changePinConfirmTitle": "Ubah PIN?",
+    "changePinConfirmBody": "Kami akan mengirim kode 6 digit ke email Anda untuk verifikasi. Lanjutkan?",
+    "changePinConfirmCta": "Kirim kode",
     "activeSpaceRole": "Space aktif - {{role}}",
     "openSpaceDetail": "Buka detail space",
     "pendingInvites_other": "{{count}} undangan menunggu",
@@ -191,7 +195,6 @@
     "myInvites": "Undangan saya",
     "security": "Keamanan",
     "changePassword": "Ubah password",
-    "changePin": "Ubah PIN",
     "biometricUnlock": "Buka dengan {{label}}",
     "preferences": "Preferensi",
     "language": "Bahasa",
@@ -426,6 +429,14 @@
     "invite": "Undang anggota",
     "editInfo": "Ubah info",
     "finance": {
+      "settlements": {
+        "title": "Split bill",
+        "subtitle": "Utang dan piutang antar anggota"
+      },
+      "leaderboard": {
+        "title": "Leaderboard",
+        "subtitle": "Siapa paling banyak mencatat"
+      },
       "title": "Keuangan",
       "goals": {
         "title": "Target tabungan",
@@ -480,6 +491,13 @@
   },
   "addTx": {
     "title": "Catat transaksi",
+    "split": {
+      "title": "Bagi tagihan",
+      "description": "Bagi rata ke anggota yang dipilih",
+      "errMin": "Pilih minimal 2 orang untuk dibagi",
+      "you": "(Anda)",
+      "perPerson": "Sekitar {{amount}} per orang"
+    },
     "subtitle": "Ke {{name}}",
     "viewerOnly": "Peran Anda di space ini hanya bisa melihat. Minta pemilik mengubah peran Anda untuk mencatat transaksi.",
     "noWallet": {
@@ -865,10 +883,30 @@
     "INVITATION_EXPIRED": "Undangan sudah kedaluwarsa",
     "INVITATION_ALREADY_MEMBER": "Anda sudah menjadi anggota space ini"
   },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "subtitle": "Di {{name}}",
+    "expense": "Pengeluaran",
+    "income": "Pemasukan",
+    "thisMonth": "Bulan ini",
+    "allTime": "Semua waktu",
+    "you": "(Anda)",
+    "rowSub": "{{count}} transaksi · {{percent}}%",
+    "empty": "Belum ada data untuk periode ini.",
+    "note": "Transaksi privat dan transfer tidak dihitung."
+  },
   "notificationTypes": {
     "INVITATION_RECEIVED": {
       "title": "Undangan ke {{spaceName}}",
       "body": "{{inviterName}} (@{{inviterUsername}}) mengundang Anda bergabung."
+    },
+    "SETTLEMENT_REQUEST": {
+      "title": "Pelunasan menunggu konfirmasi",
+      "body": "Seseorang mengajukan pelunasan utang ke Anda."
+    },
+    "SETTLEMENT_CONFIRMED": {
+      "title": "Pelunasan dikonfirmasi",
+      "body": "Pelunasan Anda sudah dikonfirmasi."
     },
     "INVITATION_ACCEPTED": {
       "title": "{{name}} bergabung",
@@ -938,7 +976,12 @@
   },
   "onboardingAvatar": {
     "title": "Pilih avatar",
-    "subtitle": "Pilih avatar yang paling cocok untuk Anda."
+    "subtitle": "Pilih avatar yang paling cocok untuk Anda.",
+    "tabAvatar": "Avatar",
+    "tabSecret": "Rahasia {{unlocked}}/{{total}}",
+    "lockedToast": "Terbuka di level {{need}}. Kamu sekarang di level {{level}}.",
+    "avatarA11y": "Avatar",
+    "lockedA11y": "Avatar terkunci, terbuka di level {{level}}"
   },
   "welcome": {
     "skip": "Lewati",
@@ -1065,5 +1108,22 @@
     "bodyToday": "{{name}} · jatuh tempo hari ini",
     "bodyOverdue_other": "{{name}} · telat {{count}} hari"
   },
+  "settlements": {
+    "title": "Split bill",
+    "youOwe": "Utang saya",
+    "owedToYou": "Piutang saya",
+    "pending": "Menunggu konfirmasi",
+    "none": "Tidak ada",
+    "settle": "Lunasi",
+    "confirm": "Konfirmasi",
+    "reject": "Tolak",
+    "waitingYou": "Menunggu konfirmasi Anda",
+    "waitingThem": "Menunggu konfirmasi mereka",
+    "payTitle": "Lunasi utang?",
+    "payBody": "Ajukan pelunasan {{amount}} ke {{name}}. Mereka akan diminta mengonfirmasi.",
+    "payAction": "Ajukan",
+    "failTitle": "Gagal"
+  },
+
   "goal": { "title": "Target tercapai" }
 }

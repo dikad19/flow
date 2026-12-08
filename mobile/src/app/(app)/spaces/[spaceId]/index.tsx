@@ -53,6 +53,13 @@ const SMALL_H = 32;
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
+type FinancePath =
+  | "/goals"
+  | "/budgets"
+  | "/debts"
+  | "/settlements"
+  | "/leaderboard";
+
 const TYPE_ICON: Record<string, IconName> = {
   PERSONAL: "person-outline",
   COUPLE: "heart-outline",
@@ -188,10 +195,12 @@ export default function SpaceDetailScreen() {
   );
   const [busy, setBusy] = useState<"leave" | "archive" | null>(null);
   const { setActiveId } = useSpaces();
-  function openFinance(path: "/goals" | "/budgets" | "/debts") {
-    setActiveId(s.id); // layar tujuan memakai space aktif
+
+  function openFinance(path: FinancePath) {
+    setActiveId(spaceId); // layar tujuan memakai space aktif
     router.push(path);
   }
+
   if (loading) {
     return (
       <Screen padH={15}>
@@ -343,6 +352,22 @@ export default function SpaceDetailScreen() {
           subtitle={t("spaceDetail.finance.debts.subtitle")}
           onPress={() => openFinance("/debts")}
         />
+        {!isPersonal ? (
+          <SettingsRow
+            icon="receipt-outline"
+            title={t("spaceDetail.finance.settlements.title")}
+            subtitle={t("spaceDetail.finance.settlements.subtitle")}
+            onPress={() => openFinance("/settlements")}
+          />
+        ) : null}
+        {!isPersonal ? (
+          <SettingsRow
+            icon="trophy-outline"
+            title={t("spaceDetail.finance.leaderboard.title")}
+            subtitle={t("spaceDetail.finance.leaderboard.subtitle")}
+            onPress={() => openFinance("/leaderboard")}
+          />
+        ) : null}
       </SettingsSection>
 
       <View style={styles.section}>

@@ -217,6 +217,12 @@ export type Series = { bucket: "day" | "month"; points: SeriesPoint[] };
 
 export type TxPage = { items: Tx[]; nextCursor: string | null };
 
+/** Pembagian tagihan: hanya untuk EXPENSE di space bersama. */
+export type SplitInput = {
+  mode: "EQUAL" | "CUSTOM";
+  participants: { userId: string; amount?: number }[];
+};
+
 export type CreateTxInput = {
   type: TxType;
   amount: number;
@@ -227,6 +233,7 @@ export type CreateTxInput = {
   title?: string;
   date?: string;
   visibility?: "SHARED" | "PRIVATE";
+  split?: SplitInput;
 };
 
 export type CreateWalletInput = {
@@ -234,6 +241,26 @@ export type CreateWalletInput = {
   type: WalletType;
   initialBalance: number;
   institution?: string;
+};
+
+/* ---------- Split bill & pelunasan ---------- */
+
+export type Person = {
+  id: string;
+  username: string;
+  name: string;
+  avatarKey: string | null;
+};
+
+export type SettlementOverview = {
+  youOwe: { user: Person; amount: number }[];
+  owedToYou: { user: Person; amount: number }[];
+  pending: {
+    id: string;
+    amount: number;
+    direction: "IN" | "OUT";
+    user: Person;
+  }[];
 };
 
 function qs(params: Record<string, string | number | undefined | null>) {
@@ -333,4 +360,18 @@ export const financeApi = {
       method: "POST",
       body,
     }),
+};
+
+export const settlementsApi = {
+  overview: (spaceId: string) =>
+    api<SettlementOverview>(`/spaces/${spaceId}/settlements`),
+  request: (spaceId: string, toUserId: string) =>
+    api(`/spaces/${spaceId}/settlements`, {
+      method: "POST",
+      body: { toUserId },
+    }),
+  confirm: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/settlements/${id}/confirm`, { method: "POST" }),
+  reject: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/settlements/${id}/reject`, { method: "POST" }),
 };

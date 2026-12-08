@@ -1,14 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import {
   AVATAR_KEYS,
   AVATARS_BY_GENDER,
   SECRET_AVATARS,
   type Gender,
 } from "../lib/avatars";
+import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { Avatar } from "./Avatar";
-import { authColors } from "./authTheme";
+import { useToast } from "./Toast";
 
 type Props = {
   value: string;
@@ -18,6 +20,11 @@ type Props = {
   level?: number;
 };
 
+type Tab = "regular" | "secret";
+
+const COLUMNS = 4;
+const OPTION_SIZE = 60;
+
 export function AvatarChooser({
   value,
   onChange,
@@ -25,7 +32,22 @@ export function AvatarChooser({
   gender,
   level = 1,
 }: Props) {
+  const { t } = useTranslation();
+  const s = useThemedStyles(makeStyles);
+  const { show, hide } = useToast();
   const keys = gender ? AVATARS_BY_GENDER[gender] : AVATAR_KEYS;
+
+  const secret = useMemo(
+    () => SECRET_AVATARS.map(({ key, level: need }) => ({ key, need })),
+    [],
+  );
+  const unlocked = secret.filter((i) => level >= i.need).length;
+  const hasSecret = secret.length > 0;
+
+  // Buka tab yang berisi avatar terpilih saat ini
+  const [tab, setTab] = useState<Tab>(() =>
+    SECRET_AVATARS.some((a) => a.key === value) ? "secret" : "regular",
+  );
 
   const pop = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
@@ -44,6 +66,24 @@ export function AvatarChooser({
     }).start();
   }, [value, pop]);
 
+  const showToast = useCallback(
+    (need: number) =>
+      show(t("onboardingAvatar.lockedToast", { need, level }), {
+        icon: "lock-closed",
+      }),
+    [show, level, t],
+  );
+
+  const changeTab = (next: Tab) => {
+    hide();
+    setTab(next);
+  };
+
+  const items =
+    tab === "secret"
+      ? secret
+      : keys.map((key) => ({ key, need: undefined as number | undefined }));
+
   return (
     <View>
       <View style={s.preview}>
@@ -52,27 +92,72 @@ export function AvatarChooser({
         </Animated.View>
       </View>
 
-      <View style={s.grid} accessibilityRole="radiogroup">
-        {keys.map((key) => (
-          <Option
-            key={key}
-            avatarKey={key}
-            selected={key === value}
-            onPress={() => onChange(key)}
+      {hasSecret ? (
+        <View style={s.tabs} accessibilityRole="tablist">
+          <TabButton
+            label={t("onboardingAvatar.tabAvatar")}
+            active={tab === "regular"}
+            onPress={() => changeTab("regular")}
           />
-        ))}
+          <TabButton
+            label={t("onboardingAvatar.tabSecret", {
+              unlocked,
+              total: secret.length,
+            })}
+            icon="lock-closed"
+            active={tab === "secret"}
+            onPress={() => changeTab("secret")}
+          />
+        </View>
+      ) : null}
 
-        {SECRET_AVATARS.map(({ key, level: need }) => (
-          <Option
-            key={key}
-            avatarKey={key}
-            selected={key === value}
-            lockedLevel={level < need ? need : undefined}
-            onPress={() => onChange(key)}
-          />
+      <View style={s.grid} accessibilityRole="radiogroup">
+        {items.map(({ key, need }) => (
+          <View key={key} style={s.cell}>
+            <Option
+              avatarKey={key}
+              selected={key === value}
+              lockedLevel={
+                need !== undefined && level < need ? need : undefined
+              }
+              onPress={() => {
+                hide();
+                onChange(key);
+              }}
+              onLockedPress={() => need !== undefined && showToast(need)}
+            />
+          </View>
         ))}
       </View>
     </View>
+  );
+}
+
+function TabButton({
+  label,
+  icon,
+  active,
+  onPress,
+}: {
+  label: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  const s = useThemedStyles(makeStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      style={[s.tab, active && s.tabOn]}
+    >
+      {icon ? (
+        <Ionicons name={icon} size={13} color={active ? c.primary : c.muted} />
+      ) : null}
+      <Text style={[s.tabText, active && s.tabTextOn]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -81,84 +166,129 @@ function Option({
   selected,
   lockedLevel,
   onPress,
+  onLockedPress,
 }: {
   avatarKey: string;
   selected: boolean;
   lockedLevel?: number;
   onPress: () => void;
+  onLockedPress: () => void;
 }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const s = useThemedStyles(makeStyles);
   const locked = lockedLevel !== undefined;
   return (
     <Pressable
-      onPress={locked ? undefined : onPress}
+      onPress={locked ? onLockedPress : onPress}
       hitSlop={4}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: locked }}
       accessibilityLabel={
-        locked ? `Terbuka di level ${lockedLevel}` : undefined
+        locked
+          ? t("onboardingAvatar.lockedA11y", { level: lockedLevel })
+          : t("onboardingAvatar.avatarA11y")
       }
+      style={({ pressed }) => [
+        s.option,
+        selected && s.optionOn,
+        pressed && s.optionPressed,
+      ]}
     >
-      <View style={[s.option, selected && s.optionOn]}>
-        <View style={locked && s.lockedImg}>
-          <Avatar avatarKey={avatarKey} size={56} />
-        </View>
-
-        {locked && (
-          <View style={s.lockOverlay} pointerEvents="none">
-            <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
-            <Text style={s.lockText}>Lv {lockedLevel}</Text>
-          </View>
-        )}
-
-        {selected && !locked && (
-          <View style={s.check}>
-            <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-          </View>
-        )}
+      <View style={locked && s.lockedImg}>
+        <Avatar avatarKey={avatarKey} size={OPTION_SIZE - 10} />
       </View>
+
+      {locked && (
+        <View style={s.lockOverlay} pointerEvents="none">
+          <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
+          <Text style={s.lockText}>
+            {t("ui.level.short", { level: lockedLevel })}
+          </Text>
+        </View>
+      )}
+
+      {selected && !locked && (
+        <View style={s.check}>
+          <Ionicons name="checkmark" size={12} color={c.onPrimary} />
+        </View>
+      )}
     </Pressable>
   );
 }
 
-const s = StyleSheet.create({
-  preview: { alignItems: "center", marginBottom: 25 },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 12,
-  },
-  option: {
-    padding: 3,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: "transparent",
-  },
-  optionOn: { borderColor: authColors.primary },
-  lockedImg: { opacity: 0.35 },
-  lockOverlay: {
-    position: "absolute",
-    top: 3,
-    left: 3,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(26,8,14,0.55)",
-  },
-  lockText: { color: "#FFFFFF", fontSize: 10, fontWeight: "700", marginTop: 1 },
-  check: {
-    position: "absolute",
-    right: -2,
-    bottom: -2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: authColors.primary,
-    borderWidth: 2,
-    borderColor: authColors.surface,
-  },
-});
+// Di level module supaya useThemedStyles stabil
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    preview: { alignItems: "center", marginBottom: 24 },
+
+    tabs: {
+      flexDirection: "row",
+      alignSelf: "center",
+      padding: 4,
+      marginBottom: 16,
+      borderRadius: 999,
+      backgroundColor: c.track,
+    },
+    tab: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 5,
+      minHeight: 36,
+      paddingHorizontal: 18,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    tabOn: { backgroundColor: c.surface, borderColor: c.line },
+    tabText: { fontSize: 13, fontWeight: "600", color: c.muted },
+    tabTextOn: { color: c.primary },
+
+    grid: { flexDirection: "row", flexWrap: "wrap" },
+    cell: {
+      width: `${100 / COLUMNS}%`,
+      alignItems: "center",
+      marginBottom: 12,
+    },
+
+    option: {
+      width: OPTION_SIZE,
+      height: OPTION_SIZE,
+      borderRadius: OPTION_SIZE / 2,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 2,
+      borderColor: "transparent",
+      backgroundColor: c.track,
+    },
+    optionOn: { borderColor: c.primary, backgroundColor: c.surface },
+    optionPressed: { transform: [{ scale: 0.92 }] },
+    lockedImg: { opacity: 0.35 },
+    lockOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: OPTION_SIZE / 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.backdrop,
+    },
+    lockText: {
+      color: "#FFFFFF",
+      fontSize: 10,
+      fontWeight: "700",
+      marginTop: 1,
+    },
+    check: {
+      position: "absolute",
+      right: -2,
+      bottom: -2,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
+      borderWidth: 2,
+      borderColor: c.surface,
+    },
+  });

@@ -97,6 +97,17 @@ export function serializeTx(t: TxRow) {
   };
 }
 
+/* ---------- Schema ---------- */
+
+// Harus didefinisikan SEBELUM createSchema yang memakainya
+const splitSchema = z.object({
+  mode: z.enum(["EQUAL", "CUSTOM"]),
+  participants: z
+    .array(z.object({ userId: z.string().min(1), amount: money.optional() }))
+    .min(1)
+    .max(20),
+});
+
 const createSchema = z
   .object({
     type: z.enum(TYPES),
@@ -112,6 +123,7 @@ const createSchema = z
     visibility: z.enum(["SHARED", "PRIVATE"]).optional(),
     isImpulse: z.boolean().optional(),
     mood: z.enum(MOODS).optional(),
+    split: splitSchema.optional(),
   })
   .superRefine((v, ctx) => {
     if (v.type === "TRANSFER") {
@@ -134,6 +146,23 @@ const createSchema = z
         path: ["toWalletId"],
         message: "Dompet tujuan hanya untuk transfer",
       });
+    }
+
+    if (v.split) {
+      if (v.type !== "EXPENSE") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["split"],
+          message: "Split hanya untuk pengeluaran",
+        });
+      }
+      if (v.visibility === "PRIVATE") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["split"],
+          message: "Transaksi privat tidak bisa dibagi",
+        });
+      }
     }
   });
 
@@ -165,6 +194,8 @@ const listSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.string().min(1).optional(),
 });
+
+/* ---------- Helper ---------- */
 
 /** Pastikan dompet dan kategori milik space ini dan cocok dengan jenis transaksi. */
 async function checkRefs(
@@ -198,6 +229,40 @@ async function checkRefs(
     return { categoryName: category.name };
   }
   return {};
+}
+
+/** Hitung bagian tiap peserta dalam sen, supaya total selalu pas. */
+function computeShares(
+  total: number,
+  split: z.infer<typeof splitSchema>,
+): { userId: string; amount: number }[] | { error: string } {
+  const ids = split.participants.map((p) => p.userId);
+  if (new Set(ids).size !== ids.length) return { error: "Peserta duplikat" };
+
+  const cents = Math.round(total * 100);
+
+  if (split.mode === "EQUAL") {
+    const n = ids.length;
+    const base = Math.floor(cents / n);
+    const extra = cents - base * n; // sisa sen dibagi ke peserta pertama
+    return ids.map((userId, i) => ({
+      userId,
+      amount: (base + (i < extra ? 1 : 0)) / 100,
+    }));
+  }
+
+  const parts = split.participants.map((p) => ({
+    userId: p.userId,
+    amount: p.amount ?? 0,
+  }));
+  if (parts.some((p) => p.amount <= 0)) {
+    return { error: "Nominal tiap peserta wajib diisi" };
+  }
+  const sum = Math.round(parts.reduce((s, p) => s + p.amount, 0) * 100);
+  if (sum !== cents) {
+    return { error: "Total pembagian harus sama dengan nominal transaksi" };
+  }
+  return parts;
 }
 
 /* ---------- Routes ---------- */
@@ -255,6 +320,35 @@ transactionsRouter.post("/", requireMember("MEMBER"), async (req, res) => {
   const refs = await checkRefs(me.spaceId, v.type, v);
   if (refs.error) return res.status(400).json({ error: refs.error });
 
+  // Split bill: hanya di space bersama, peserta harus anggota aktif
+  let shares: { userId: string; amount: number }[] | undefined;
+  if (v.split) {
+    if (me.space.type === "PERSONAL") {
+      return res
+        .status(400)
+        .json({ error: "Space pribadi tidak bisa membagi tagihan" });
+    }
+    const r = computeShares(v.amount, v.split);
+    if ("error" in r) return res.status(400).json({ error: r.error });
+
+    if (!r.some((s) => s.userId !== me.userId)) {
+      return res
+        .status(400)
+        .json({ error: "Pilih minimal satu orang selain Anda" });
+    }
+
+    const ids = r.map((s) => s.userId);
+    const activeMembers = await prisma.spaceMember.count({
+      where: { spaceId: me.spaceId, leftAt: null, userId: { in: ids } },
+    });
+    if (activeMembers !== ids.length) {
+      return res
+        .status(400)
+        .json({ error: "Peserta harus anggota aktif space ini" });
+    }
+    shares = r;
+  }
+
   const created = await prisma.transaction.create({
     data: {
       spaceId: me.spaceId,
@@ -273,6 +367,19 @@ transactionsRouter.post("/", requireMember("MEMBER"), async (req, res) => {
       visibility: v.visibility ?? "SHARED",
       isImpulse: v.isImpulse ?? false,
       mood: v.mood ?? null,
+      // nested create: transaksi dan split tersimpan atomik
+      ...(shares
+        ? {
+            splits: {
+              create: shares.map((s) => ({
+                userId: s.userId,
+                amount: s.amount,
+                // bagian pembayar tidak perlu dilunasi
+                isSettled: s.userId === me.userId,
+              })),
+            },
+          }
+        : {}),
     },
     include: txInclude,
   });
@@ -336,6 +443,20 @@ transactionsRouter.patch(
     const v = parsed.data;
     const type = existing.type as TxType;
 
+    // Transaksi yang sudah dibagi: nominal dan visibilitas dikunci
+    // supaya split tidak jadi tidak sinkron.
+    if (v.amount !== undefined || v.visibility === "PRIVATE") {
+      const splitCount = await prisma.transactionSplit.count({
+        where: { transactionId: existing.id },
+      });
+      if (splitCount > 0) {
+        return res.status(409).json({
+          error:
+            "Transaksi ini sudah dibagi. Hapus dan buat ulang untuk mengubah nominal atau menjadikannya privat",
+        });
+      }
+    }
+
     if (type !== "TRANSFER" && v.toWalletId) {
       return res
         .status(400)
@@ -395,6 +516,21 @@ transactionsRouter.delete(
       return res
         .status(403)
         .json({ error: "Anda hanya bisa menghapus transaksi buatan sendiri" });
+    }
+
+    // Tolak kalau ada split yang sedang diajukan pelunasan (PENDING)
+    const inSettlement = await prisma.transactionSplit.count({
+      where: {
+        transactionId: existing.id,
+        isSettled: false,
+        settlementId: { not: null },
+      },
+    });
+    if (inSettlement > 0) {
+      return res.status(409).json({
+        error:
+          "Transaksi ini sedang dalam proses pelunasan. Selesaikan atau tolak pelunasannya dulu",
+      });
     }
 
     await prisma.transaction.update({

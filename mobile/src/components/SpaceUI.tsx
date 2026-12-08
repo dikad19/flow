@@ -1,5 +1,12 @@
 import { router } from "expo-router";
-import { ReactNode } from "react";
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -68,6 +75,15 @@ export function goBack() {
   else router.replace("/");
 }
 
+type HeaderProps = { title: string; subtitle?: string; back?: boolean };
+
+// Slot header: ScreenHeader mendaftar ke Screen terdekat, lalu Screen
+// merendernya di luar ScrollView (sticky). Jadi semua layar yang memakai
+// <ScreenHeader /> di dalam children otomatis sticky.
+const HeaderSlotContext = createContext<{
+  set: (h: HeaderProps | null) => void;
+} | null>(null);
+
 export function Screen({
   children,
   refreshing,
@@ -99,68 +115,72 @@ export function Screen({
     { maxWidth: contentMax, paddingHorizontal: padH ?? defaultPadH },
   ];
 
-  return (
-    <SafeAreaView style={styles.safe} edges={edges}>
-      {stickyHeader ? (
-        <View style={styles.sticky}>
-          <View style={[styles.column, styles.stickyColumn, columnStyle]}>
-            {stickyHeader}
-          </View>
-        </View>
-      ) : null}
+  const [slot, setSlot] = useState<HeaderProps | null>(null);
+  const slotValue = useMemo(() => ({ set: setSlot }), []);
+  // Layar yang memakai `header` (hero) atau `stickyHeader` manual tetap
+  // berperilaku seperti sebelumnya
+  const hoist = !header && !stickyHeader;
+  const stickyNode = stickyHeader ?? (slot ? <HeaderView {...slot} /> : null);
 
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        bottomOffset={24}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        refreshControl={
-          onRefresh ? (
-            <RefreshControl
-              refreshing={!!refreshing}
-              onRefresh={onRefresh}
-              tintColor={c.primary}
-              colors={[c.primary]}
-              progressBackgroundColor={c.surface}
-            />
-          ) : undefined
-        }
-      >
-        {header}
-        {header ? (
-          <View style={styles.sheet}>
+  return (
+    <HeaderSlotContext.Provider value={hoist ? slotValue : null}>
+      <SafeAreaView style={styles.safe} edges={edges}>
+        {stickyNode ? (
+          <View style={styles.sticky}>
+            <View style={[styles.column, styles.stickyColumn, columnStyle]}>
+              {stickyNode}
+            </View>
+          </View>
+        ) : null}
+
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={24}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={!!refreshing}
+                onRefresh={onRefresh}
+                tintColor={c.primary}
+                colors={[c.primary]}
+                progressBackgroundColor={c.surface}
+              />
+            ) : undefined
+          }
+        >
+          {header}
+          {header ? (
+            <View style={styles.sheet}>
+              <View style={columnStyle}>{children}</View>
+            </View>
+          ) : (
             <View style={columnStyle}>{children}</View>
+          )}
+        </KeyboardAwareScrollView>
+        {footer ? (
+          <View style={styles.footer}>
+            <View
+              style={[
+                styles.footerInner,
+                {
+                  maxWidth: contentMax,
+                  paddingHorizontal: padH ?? defaultPadH,
+                },
+              ]}
+            >
+              {footer}
+            </View>
           </View>
-        ) : (
-          <View style={columnStyle}>{children}</View>
-        )}
-      </KeyboardAwareScrollView>
-      {footer ? (
-        <View style={styles.footer}>
-          <View
-            style={[
-              styles.footerInner,
-              { maxWidth: contentMax, paddingHorizontal: padH ?? defaultPadH },
-            ]}
-          >
-            {footer}
-          </View>
-        </View>
-      ) : null}
-    </SafeAreaView>
+        ) : null}
+      </SafeAreaView>
+    </HeaderSlotContext.Provider>
   );
 }
 
-export function ScreenHeader({
-  title,
-  subtitle,
-  back = true,
-}: {
-  title: string;
-  subtitle?: string;
-  back?: boolean;
-}) {
+function HeaderView({ title, subtitle, back = true }: HeaderProps) {
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
@@ -188,6 +208,24 @@ export function ScreenHeader({
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
+}
+
+export function ScreenHeader(props: HeaderProps) {
+  const slot = useContext(HeaderSlotContext);
+  const { title, subtitle, back = true } = props;
+
+  // useLayoutEffect supaya header sudah terpasang sebelum frame pertama
+  // tergambar, jadi tidak ada kedipan
+  useLayoutEffect(() => {
+    if (!slot) return;
+    slot.set({ title, subtitle, back });
+    return () => slot.set(null);
+  }, [slot, title, subtitle, back]);
+
+  // Di dalam Screen: dirender oleh Screen (sticky). Di luar Screen atau di
+  // layar hero: dirender seperti biasa.
+  if (slot) return null;
+  return <HeaderView {...props} />;
 }
 
 export function Loading() {
@@ -429,7 +467,7 @@ export function ChoiceRow<T extends string>({
 
 const createStyles = (c: Colors) =>
   StyleSheet.create({
-      safe: { flex: 1, backgroundColor: c.surface },
+    safe: { flex: 1, backgroundColor: c.surface },
 
     // 1) isi ScrollView minimal setinggi layar
     scroll: { flexGrow: 1, paddingBottom: space.xl },
@@ -459,13 +497,13 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.paper,
     },
 
-    header: { gap: 2, marginBottom: space.sm },
+    header: { gap: 2 },
     headerRow: { flexDirection: "row", alignItems: "center" },
     headerSide: { width: 36 },
     back: {
       width: 25,
       height: 25,
-      marginLeft: -4, // ikon sejajar dengan tepi konten
+      marginLeft: -4,
       alignItems: "center",
       justifyContent: "center",
     },

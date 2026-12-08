@@ -175,6 +175,10 @@
       "members": "Members",
       "invitations": "Invitations"
     },
+    "changePin": "Change PIN",
+    "changePinConfirmTitle": "Change PIN?",
+    "changePinConfirmBody": "We'll send a 6-digit code to your email to verify it's you. Continue?",
+    "changePinConfirmCta": "Send code",
     "activeSpaceRole": "Active space - {{role}}",
     "openSpaceDetail": "Open space details",
     "pendingInvites_one": "{{count}} pending invitation",
@@ -193,7 +197,6 @@
     "myInvites": "My invitations",
     "security": "Security",
     "changePassword": "Change password",
-    "changePin": "Change PIN",
     "biometricUnlock": "Unlock with {{label}}",
     "preferences": "Preferences",
     "language": "Language",
@@ -428,6 +431,14 @@
     "invite": "Invite members",
     "editInfo": "Edit info",
     "finance": {
+      "settlements": {
+        "title": "Split bill",
+        "subtitle": "Debts and receivables between members"
+      },
+      "leaderboard": {
+        "title": "Leaderboard",
+        "subtitle": "Who logs the most"
+      },
       "title": "Finance",
       "goals": {
         "title": "Savings goals",
@@ -483,6 +494,13 @@
   },
   "addTx": {
     "title": "Record transaction",
+    "split": {
+      "title": "Split bill",
+      "description": "Split evenly among the selected members",
+      "errMin": "Pick at least 2 people to split with",
+      "you": "(You)",
+      "perPerson": "About {{amount}} per person"
+    },
     "subtitle": "To {{name}}",
     "viewerOnly": "Your role in this space is view-only. Ask the owner to change your role so you can record transactions.",
     "noWallet": {
@@ -857,6 +875,7 @@
     "MALE": "Male",
     "FEMALE": "Female"
   },
+
   "apiErrors": {
     "INVITE_INVALID_DATA": "Invalid data",
     "INVITE_PERSONAL_SPACE": "Personal spaces can't have other members",
@@ -870,10 +889,30 @@
     "INVITATION_EXPIRED": "This invitation has expired",
     "INVITATION_ALREADY_MEMBER": "You're already a member of this space"
   },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "subtitle": "In {{name}}",
+    "expense": "Expense",
+    "income": "Income",
+    "thisMonth": "This month",
+    "allTime": "All time",
+    "you": "(You)",
+    "rowSub": "{{count}} transactions · {{percent}}%",
+    "empty": "No data for this period yet.",
+    "note": "Private transactions and transfers aren't counted."
+  },
   "notificationTypes": {
     "INVITATION_RECEIVED": {
       "title": "Invitation to {{spaceName}}",
       "body": "{{inviterName}} (@{{inviterUsername}}) invited you to join."
+    },
+    "SETTLEMENT_REQUEST": {
+      "title": "Settlement awaiting confirmation",
+      "body": "Someone has requested to settle a debt with you."
+    },
+    "SETTLEMENT_CONFIRMED": {
+      "title": "Settlement confirmed",
+      "body": "Your settlement has been confirmed."
     },
     "INVITATION_ACCEPTED": {
       "title": "{{name}} joined",
@@ -884,6 +923,7 @@
       "body": "@{{username}} declined the invitation to {{spaceName}}."
     }
   },
+
   "resetPin": {
     "title": "Reset PIN",
     "subtitle": "We sent a 6-digit code to {{email}}. Enter it to create a new PIN.",
@@ -899,6 +939,7 @@
     "title": "Enter your PIN",
     "subtitle": "This account already has a PIN. Enter it to turn on the app lock on this phone."
   },
+
   "appLock": {
     "verifyTitle": "Verify PIN",
     "help": "Help",
@@ -922,6 +963,7 @@
     "bioEnable": "Enable {{label}}",
     "later": "Maybe later"
   },
+
   "editSpace": {
     "title": "Edit space info",
     "subtitle": "In {{name}}",
@@ -940,7 +982,12 @@
   },
   "onboardingAvatar": {
     "title": "Choose an avatar",
-    "subtitle": "Pick the avatar that suits you best."
+    "subtitle": "Pick the avatar that suits you best.",
+    "tabAvatar": "Avatar",
+    "tabSecret": "Secret {{unlocked}}/{{total}}",
+    "lockedToast": "Unlocks at level {{need}}. You're on level {{level}}.",
+    "avatarA11y": "Avatar",
+    "lockedA11y": "Avatar locked, unlocks at level {{level}}"
   },
   "welcome": {
     "skip": "Skip",
@@ -969,6 +1016,28 @@
       "body": "Create a shared space with your partner or family, invite them by username, and handle money as a team."
     }
   },
+  "gettingStarted": {
+    "title": "First steps",
+    "progress": "{{done}} of {{total}} done",
+    "dismiss": "Dismiss guide",
+    "wallet": {
+      "title": "Create your first wallet",
+      "body": "Where your money lives: cash, bank, or e-wallet."
+    },
+    "tx": {
+      "title": "Log your first transaction",
+      "body": "Start with today's spending."
+    },
+    "budget": {
+      "title": "Create a budget",
+      "body": "Set a limit for your monthly spending."
+    },
+    "allDone": {
+      "title": "All steps done",
+      "body": "Your finances are ready to track.",
+      "close": "Close"
+    }
+  },
   "forgot": {
     "back": "Back",
     "email": {
@@ -994,28 +1063,6 @@
     "errors": {
       "code": "Enter the 6-digit code from the email",
       "mismatch": "Passwords don't match"
-    }
-  },
-  "gettingStarted": {
-    "title": "First steps",
-    "progress": "{{done}} of {{total}} done",
-    "dismiss": "Dismiss guide",
-    "wallet": {
-      "title": "Create your first wallet",
-      "body": "Where your money lives: cash, bank, or e-wallet."
-    },
-    "tx": {
-      "title": "Log your first transaction",
-      "body": "Start with today's spending."
-    },
-    "budget": {
-      "title": "Create a budget",
-      "body": "Set a limit for your monthly spending."
-    },
-    "allDone": {
-      "title": "All steps done",
-      "body": "Your finances are ready to track.",
-      "close": "Close"
     }
   },
   "txDetail": {
@@ -1047,7 +1094,6 @@
       "code": "Enter the 6-digit code from the email"
     }
   },
-
   "budget": {
     "warn": "Budget almost used up",
     "over": "Budget exceeded",
@@ -1060,15 +1106,31 @@
       "overdue": "Debt overdue"
     },
     "receivable": {
-      "soon": "Payment due soon",
-      "today": "Payment due today",
-      "overdue": "Payment overdue"
+      "soon": "Receivable due soon",
+      "today": "Receivable due today",
+      "overdue": "Receivable overdue"
     },
     "bodySoon_one": "{{name}} · due in {{count}} day",
     "bodySoon_other": "{{name}} · due in {{count}} days",
     "bodyToday": "{{name}} · due today",
     "bodyOverdue_one": "{{name}} · {{count}} day overdue",
     "bodyOverdue_other": "{{name}} · {{count}} days overdue"
+  },
+  "settlements": {
+    "title": "Split bill",
+    "youOwe": "I owe",
+    "owedToYou": "Owed to me",
+    "pending": "Awaiting confirmation",
+    "none": "None",
+    "settle": "Settle",
+    "confirm": "Confirm",
+    "reject": "Reject",
+    "waitingYou": "Waiting for your confirmation",
+    "waitingThem": "Waiting for their confirmation",
+    "payTitle": "Settle debt?",
+    "payBody": "Request to settle {{amount}} with {{name}}. They'll be asked to confirm.",
+    "payAction": "Request",
+    "failTitle": "Failed"
   },
   "goal": { "title": "Goal reached" }
 }

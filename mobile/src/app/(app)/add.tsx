@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -31,6 +31,7 @@ import {
   SectionTitle,
 } from "../../components/SpaceUI";
 import { FormError } from "../../components/TextField";
+import { useAuth } from "../../lib/auth";
 import {
   Category,
   CreateTxInput,
@@ -46,7 +47,7 @@ import {
   parseIsoDay,
 } from "../../lib/format";
 import { useSpaces } from "../../lib/SpaceContext";
-import { hasRole, SpaceSummary } from "../../lib/spaces";
+import { hasRole, spacesApi, SpaceSummary } from "../../lib/spaces";
 import {
   space,
   useColors,
@@ -72,6 +73,7 @@ type Errors = {
   toWallet?: string;
   category?: string;
   date?: string;
+  split?: string;
   form?: string;
 };
 
@@ -451,17 +453,19 @@ function ToggleRow({
   description,
   value,
   onValueChange,
+  icon = "lock-closed-outline",
 }: {
   title: string;
   description: string;
   value: boolean;
   onValueChange: (v: boolean) => void;
+  icon?: IconName;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.toggleRow}>
-      <Ionicons name="lock-closed-outline" size={18} color={colors.ink} />
+      <Ionicons name={icon} size={18} color={colors.ink} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.toggleTitle}>{title}</Text>
         <Text style={styles.hint}>{description}</Text>
@@ -542,16 +546,20 @@ export default function AddScreen() {
 
 function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   const { t } = useTranslation();
+  const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { user } = useAuth();
   const spaceId = spaceInfo.id;
   const isShared = spaceInfo.type !== "PERSONAL";
 
   const refs = useLoad(async () => {
-    const [wallets, categories] = await Promise.all([
+    const [wallets, categories, detail] = await Promise.all([
       financeApi.wallets(spaceId),
       financeApi.categories(spaceId),
+      // anggota hanya dibutuhkan untuk membagi tagihan di space bersama
+      isShared ? spacesApi.get(spaceId) : Promise.resolve(null),
     ]);
-    return { wallets, categories };
+    return { wallets, categories, members: detail?.members ?? [] };
   });
 
   const [type, setType] = useState<TxType>("EXPENSE");
@@ -564,8 +572,29 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   const [title, setTitle] = useState("");
   const [feeText, setFeeText] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("SHARED");
+  const [splitOn, setSplitOn] = useState(false);
+  const [splitIds, setSplitIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  // Setelah kembali dari /wallets/new, data dompet di layar ini masih versi
+  // lama (kosong). Tanpa ini, layar "Buat dompet dulu" sempat muncul beberapa
+  // detik sebelum data baru masuk. Jadi: tandai saat pergi membuat dompet,
+  // lalu saat layar fokus lagi muat ulang dan tampilkan Loading, bukan kondisi
+  // kosong yang basi.
+  const leftForWallet = useRef(false);
+  const refreshRef = useRef(refs.refresh);
+  refreshRef.current = refs.refresh;
+  const [syncing, setSyncing] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!leftForWallet.current) return;
+      leftForWallet.current = false;
+      setSyncing(true);
+      Promise.resolve(refreshRef.current()).finally(() => setSyncing(false));
+    }, []),
+  );
 
   if (refs.loading) {
     return (
@@ -586,6 +615,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   }
 
   const wallets: Wallet[] = refs.data.wallets;
+  const members = refs.data.members;
   const categories: Category[] = refs.data.categories.filter(
     (c) => c.type === type,
   );
@@ -593,6 +623,13 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   // Dompet kosong: pakai InlineState (sama seperti layar lain) dengan satu
   // tombol aksi utama, bukan tombol simpan selebar layar.
   if (wallets.length === 0) {
+    if (syncing) {
+      return (
+        <Shell>
+          <Loading />
+        </Shell>
+      );
+    }
     return (
       <Shell>
         <InlineState
@@ -601,7 +638,10 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           body={t("addTx.noWallet.body")}
           action={{
             label: t("addTx.noWallet.action"),
-            onPress: () => router.push("/wallets/new"),
+            onPress: () => {
+              leftForWallet.current = true;
+              router.push("/wallets/new");
+            },
           }}
         />
       </Shell>
@@ -617,6 +657,30 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   const clear = (k: keyof Errors) =>
     setErrors((e) => ({ ...e, [k]: undefined, form: undefined }));
 
+  const isTransfer = type === "TRANSFER";
+  // Bagi tagihan: hanya pengeluaran di space bersama, dan bukan transaksi privat
+  const canSplit = isShared && type === "EXPENSE" && visibility !== "PRIVATE";
+  const splitting = canSplit && splitOn;
+  const amountNum = Number(digitsOnly(amountText));
+  const perPerson =
+    splitIds.length > 0 && amountNum > 0
+      ? Math.round(amountNum / splitIds.length)
+      : 0;
+
+  function toggleSplit(on: boolean) {
+    setSplitOn(on);
+    clear("split");
+    // default: semua anggota ikut
+    if (on && splitIds.length === 0) setSplitIds(members.map((m) => m.userId));
+  }
+
+  function toggleMember(userId: string) {
+    clear("split");
+    setSplitIds((ids) =>
+      ids.includes(userId) ? ids.filter((x) => x !== userId) : [...ids, userId],
+    );
+  }
+
   async function onSubmit() {
     if (submitting) return;
     const next: Errors = {};
@@ -628,6 +692,10 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       if (!toWalletId) next.toWallet = t("addTx.errors.needTwoWallets");
     } else if (!categoryId) {
       next.category = t("addTx.errors.category");
+    }
+
+    if (splitting && splitIds.length < 2) {
+      next.split = t("addTx.split.errMin");
     }
 
     let date: Date | null = null;
@@ -658,6 +726,12 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     }
     if (title.trim()) body.title = title.trim();
     if (isShared && visibility === "PRIVATE") body.visibility = "PRIVATE";
+    if (splitting) {
+      body.split = {
+        mode: "EQUAL",
+        participants: splitIds.map((userId) => ({ userId })),
+      };
+    }
 
     setSubmitting(true);
     try {
@@ -676,7 +750,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     value: k,
     label: t(`addTx.days.${k}`),
   }));
-  const isTransfer = type === "TRANSFER";
 
   const dateSelect = (
     <SelectField<DayChoice>
@@ -845,6 +918,66 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           value={visibility === "PRIVATE"}
           onValueChange={(on) => setVisibility(on ? "PRIVATE" : "SHARED")}
         />
+      ) : null}
+
+      {canSplit ? (
+        <View style={styles.section}>
+          <ToggleRow
+            icon="people-outline"
+            title={t("addTx.split.title")}
+            description={t("addTx.split.description")}
+            value={splitOn}
+            onValueChange={toggleSplit}
+          />
+          {splitOn ? (
+            <Card style={{ gap: space.sm, borderRadius: R }}>
+              {members.map((m) => {
+                const on = splitIds.includes(m.userId);
+                const label = m.nickname || m.name || m.username;
+                return (
+                  <Pressable
+                    key={m.userId}
+                    onPress={() => toggleMember(m.userId)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    style={({ pressed }) => [
+                      styles.optionRow,
+                      on && styles.optionRowActive,
+                      pressed && { opacity: 0.8 },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionLabel,
+                        on && { color: colors.primary },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {label}
+                      {m.userId === user?.id ? ` ${t("addTx.split.you")}` : ""}
+                    </Text>
+                    <Ionicons
+                      name={on ? "checkbox" : "square-outline"}
+                      size={22}
+                      color={on ? colors.primary : colors.line}
+                    />
+                  </Pressable>
+                );
+              })}
+              {perPerson > 0 ? (
+                <Text style={styles.hint}>
+                  {t("addTx.split.perPerson", {
+                    amount: "Rp" + groupThousands(String(perPerson)),
+                    interpolation: { escapeValue: false },
+                  })}
+                </Text>
+              ) : null}
+              {errors.split ? (
+                <Text style={styles.fieldError}>{errors.split}</Text>
+              ) : null}
+            </Card>
+          ) : null}
+        </View>
       ) : null}
     </Screen>
   );

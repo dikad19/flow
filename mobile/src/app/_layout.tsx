@@ -30,6 +30,7 @@ import {
 import { LogBox } from "react-native";
 import { askNotificationPermission } from "../lib/push";
 import { usePushNotifications } from "../hooks/usePushNotifications";
+import { ToastProvider } from "../components/Toast";
 
 LogBox.ignoreLogs(["ROUTE_NAMES_CHANGED"]);
 SplashScreen.preventAutoHideAsync();
@@ -214,7 +215,9 @@ export default function RootLayout() {
       <AuthProvider>
         <SpaceProvider>
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-          <RootNavigator />
+          <ToastProvider>
+            <RootNavigator />
+          </ToastProvider>
         </SpaceProvider>
       </AuthProvider>
     </KeyboardProvider>
