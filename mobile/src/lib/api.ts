@@ -7,9 +7,7 @@ const BASE_URL = (
 const ACCESS_KEY = "flow.accessToken";
 const REFRESH_KEY = "flow.refreshToken";
 
-// Request yang tidak dijawab dalam waktu ini dibatalkan dan menjadi error.
-// Naikkan ke 40000 kalau backend di hosting gratis yang suka "tidur".
-const TIMEOUT_MS = 20000;
+const TIMEOUT_MS = 60000;
 
 export class ApiError extends Error {
   status: number;
