@@ -17,26 +17,9 @@ import {
 import { useThemedStyles, type Colors } from "../lib/theme";
 
 const MAX_DOTS = 6;
-// Di web tidak ada event "momentum end" yang andal: anggap geseran selesai
-// kalau tidak ada scroll baru selama jeda ini.
 const WEB_SETTLE_MS = 150;
-// Jarak antar kartu saat digeser. Strip ini ada di dalam halaman (di sisi
-// kanan kartu) dan terpotong oleh overflow root saat kartu diam.
 const GAP = 12;
 
-/**
- * Carousel satu kartu per halaman (paging), tanpa intipan dan tanpa bleed,
- * dengan jarak antar kartu saat digeser.
- *
- * Kenapa begini: tiap halaman selebar PERSIS area konten induk, lalu memakai
- * `pagingEnabled`. Dengan begitu tidak perlu menghitung titik snap sendiri
- * (sumber kartu berhenti di tengah), dan tidak ada yang keluar dari kolom.
- *
- * Mode terkontrol: kirim `activeIndex` dan `onActiveChange`.
- * - `onActiveChange` dipanggil setelah geseran berhenti.
- * - `activeIndex` berubah dari luar -> carousel scroll ke kartu itu.
- * - Titik indikator hanya penanda posisi (tidak bisa diketuk).
- */
 export function SpaceCarousel<T>({
   data,
   keyExtractor,
@@ -47,7 +30,7 @@ export function SpaceCarousel<T>({
 }: {
   data: T[];
   keyExtractor: (item: T) => string;
-  /** Kembalikan <SpaceWidget style={{ flex: 1 }} ... /> agar tinggi kartu sama */
+
   renderItem: (item: T, index: number) => ReactElement;
   activeIndex?: number;
   initialIndex?: number;
@@ -56,21 +39,16 @@ export function SpaceCarousel<T>({
   const styles = useThemedStyles(makeStyles);
   const listRef = useRef<FlatList<T>>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Lebar area konten induk, diukur lewat onLayout (bukan lebar window)
   const [w, setW] = useState(0);
 
   const startIndex = Math.min(
     Math.max(0, activeIndex ?? initialIndex),
     Math.max(0, data.length - 1),
   );
-  // index untuk titik indikator (ikut bergerak saat scroll)
-  const [index, setIndex] = useState(startIndex);
-  // index terakhir yang sudah dikomit ke induk
-  const settled = useRef(startIndex);
 
+  const [index, setIndex] = useState(startIndex);
+  const settled = useRef(startIndex);
   const multiple = data.length > 1;
-  // Satu halaman = lebar kolom + GAP; viewport list dibuat selebar itu supaya
-  // pagingEnabled tepat satu halaman, sedangkan root memotong sisa GAP.
   const page = w + GAP;
 
   const indexAt = useCallback(
@@ -102,7 +80,6 @@ export function SpaceCarousel<T>({
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
     commit(indexAt(e.nativeEvent.contentOffset.x));
 
-  // Sinkron dari luar: activeIndex berubah bukan karena swipe
   useEffect(() => {
     if (activeIndex === undefined || data.length === 0 || !w) return;
     const target = Math.min(Math.max(0, activeIndex), data.length - 1);
