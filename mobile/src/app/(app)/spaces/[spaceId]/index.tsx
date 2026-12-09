@@ -47,7 +47,7 @@ import {
   SettingsSection,
 } from "../../../../components/SettingsList";
 import { useSpaces } from "../../../../lib/SpaceContext";
-// Sama dengan layar lain
+
 const R = 6;
 const SMALL_H = 32;
 
@@ -67,7 +67,6 @@ const TYPE_ICON: Record<string, IconName> = {
   CUSTOM: "people-outline",
 };
 
-/** Label peran/tipe/petunjuk yang ikut bahasa; fallback ke label bawaan lib/spaces. */
 function useSpaceLabels() {
   const { t } = useTranslation();
   return {

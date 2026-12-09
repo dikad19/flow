@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { router } from "expo-router";
+import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -67,6 +67,7 @@ const webNoOutline = Platform.select({
 type IconName = keyof typeof Ionicons.glyphMap;
 type DayChoice = "0" | "1" | "2" | "custom";
 type Visibility = "SHARED" | "PRIVATE";
+type SplitMode = "EQUAL" | "AMOUNT" | "PERCENT";
 type Errors = {
   amount?: string;
   wallet?: string;
@@ -481,6 +482,58 @@ function ToggleRow({
   );
 }
 
+/* ---------- Pemilih mode pembagian ---------- */
+function SplitModeTabs({
+  value,
+  onChange,
+}: {
+  value: SplitMode;
+  onChange: (m: SplitMode) => void;
+}) {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(makeStyles);
+  const modes: { key: SplitMode; label: string }[] = [
+    { key: "EQUAL", label: t("addTx.split.modeEqual") },
+    { key: "AMOUNT", label: t("addTx.split.modeAmount") },
+    { key: "PERCENT", label: t("addTx.split.modePercent") },
+  ];
+  return (
+    <View style={styles.segment} accessibilityRole="radiogroup">
+      {modes.map((m) => {
+        const selected = m.key === value;
+        return (
+          <Pressable
+            key={m.key}
+            onPress={() => onChange(m.key)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            style={({ pressed }) => [
+              styles.segItem,
+              selected && styles.segItemActive,
+              pressed && !selected && { opacity: 0.7 },
+            ]}
+          >
+            <Text
+              style={[styles.segText, selected && styles.segTextActive]}
+              numberOfLines={1}
+            >
+              {m.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Bagi total ke n bagian bilangan bulat; sisa pembulatan ke bagian pertama. */
+function evenParts(total: number, n: number): number[] {
+  if (n <= 0) return [];
+  const base = Math.floor(total / n);
+  const extra = total - base * n;
+  return Array.from({ length: n }, (_, i) => (i === 0 ? base + extra : base));
+}
+
 /* ---------- Tombol simpan (footer) ---------- */
 function SaveButton({
   title,
@@ -574,27 +627,11 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   const [visibility, setVisibility] = useState<Visibility>("SHARED");
   const [splitOn, setSplitOn] = useState(false);
   const [splitIds, setSplitIds] = useState<string[]>([]);
+  const [splitMode, setSplitMode] = useState<SplitMode>("EQUAL");
+  // nominal (mode AMOUNT) atau persen (mode PERCENT), hanya digit
+  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
-
-  // Setelah kembali dari /wallets/new, data dompet di layar ini masih versi
-  // lama (kosong). Tanpa ini, layar "Buat dompet dulu" sempat muncul beberapa
-  // detik sebelum data baru masuk. Jadi: tandai saat pergi membuat dompet,
-  // lalu saat layar fokus lagi muat ulang dan tampilkan Loading, bukan kondisi
-  // kosong yang basi.
-  const leftForWallet = useRef(false);
-  const refreshRef = useRef(refs.refresh);
-  refreshRef.current = refs.refresh;
-  const [syncing, setSyncing] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!leftForWallet.current) return;
-      leftForWallet.current = false;
-      setSyncing(true);
-      Promise.resolve(refreshRef.current()).finally(() => setSyncing(false));
-    }, []),
-  );
 
   if (refs.loading) {
     return (
@@ -623,13 +660,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   // Dompet kosong: pakai InlineState (sama seperti layar lain) dengan satu
   // tombol aksi utama, bukan tombol simpan selebar layar.
   if (wallets.length === 0) {
-    if (syncing) {
-      return (
-        <Shell>
-          <Loading />
-        </Shell>
-      );
-    }
     return (
       <Shell>
         <InlineState
@@ -638,10 +668,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           body={t("addTx.noWallet.body")}
           action={{
             label: t("addTx.noWallet.action"),
-            onPress: () => {
-              leftForWallet.current = true;
-              router.push("/wallets/new");
-            },
+            onPress: () => router.push("/wallets/new"),
           }}
         />
       </Shell>
@@ -666,6 +693,46 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     splitIds.length > 0 && amountNum > 0
       ? Math.round(amountNum / splitIds.length)
       : 0;
+  const splitTarget = splitMode === "PERCENT" ? 100 : amountNum;
+  const splitSum = splitIds.reduce(
+    (sum, id) => sum + Number(splitValues[id] || 0),
+    0,
+  );
+  const splitRemaining = splitTarget - splitSum;
+
+  /** Isi awal: bagi rata, supaya user tinggal menyesuaikan. */
+  function prefill(mode: SplitMode, ids: string[]) {
+    if (mode === "EQUAL") return;
+    const total = mode === "PERCENT" ? 100 : amountNum;
+    const parts = evenParts(total, ids.length);
+    const next: Record<string, string> = {};
+    ids.forEach((id, i) => (next[id] = String(parts[i] ?? 0)));
+    setSplitValues(next);
+  }
+
+  function changeSplitMode(mode: SplitMode) {
+    setSplitMode(mode);
+    clear("split");
+    prefill(mode, splitIds);
+  }
+
+  function buildShares() {
+    if (splitMode === "AMOUNT") {
+      return splitIds.map((userId) => ({
+        userId,
+        amount: Number(splitValues[userId] || 0),
+      }));
+    }
+    // persen -> nominal; sisa pembulatan ke peserta pertama
+    const raw = splitIds.map((userId) =>
+      Math.floor((amountNum * Number(splitValues[userId] || 0)) / 100),
+    );
+    const diff = amountNum - raw.reduce((a, b) => a + b, 0);
+    return splitIds.map((userId, i) => ({
+      userId,
+      amount: raw[i] + (i === 0 ? diff : 0),
+    }));
+  }
 
   function toggleSplit(on: boolean) {
     setSplitOn(on);
@@ -694,8 +761,19 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       next.category = t("addTx.errors.category");
     }
 
-    if (splitting && splitIds.length < 2) {
-      next.split = t("addTx.split.errMin");
+    if (splitting) {
+      if (splitIds.length < 2) {
+        next.split = t("addTx.split.errMin");
+      } else if (splitMode !== "EQUAL") {
+        if (splitIds.some((id) => !Number(splitValues[id] || 0))) {
+          next.split = t("addTx.split.errValues");
+        } else if (splitRemaining !== 0) {
+          next.split =
+            splitMode === "PERCENT"
+              ? t("addTx.split.errPercentSum")
+              : t("addTx.split.errAmountSum");
+        }
+      }
     }
 
     let date: Date | null = null;
@@ -727,10 +805,15 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     if (title.trim()) body.title = title.trim();
     if (isShared && visibility === "PRIVATE") body.visibility = "PRIVATE";
     if (splitting) {
-      body.split = {
-        mode: "EQUAL",
-        participants: splitIds.map((userId) => ({ userId })),
-      };
+      // persen dikonversi ke nominal di sini, jadi backend cukup mengenal
+      // EQUAL dan CUSTOM
+      body.split =
+        splitMode === "EQUAL"
+          ? {
+              mode: "EQUAL",
+              participants: splitIds.map((userId) => ({ userId })),
+            }
+          : { mode: "CUSTOM", participants: buildShares() };
     }
 
     setSubmitting(true);
@@ -931,45 +1014,103 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           />
           {splitOn ? (
             <Card style={{ gap: space.sm, borderRadius: R }}>
+              <SplitModeTabs value={splitMode} onChange={changeSplitMode} />
               {members.map((m) => {
                 const on = splitIds.includes(m.userId);
                 const label = m.nickname || m.name || m.username;
                 return (
-                  <Pressable
+                  <View
                     key={m.userId}
-                    onPress={() => toggleMember(m.userId)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    style={({ pressed }) => [
-                      styles.optionRow,
-                      on && styles.optionRowActive,
-                      pressed && { opacity: 0.8 },
-                    ]}
+                    style={[styles.optionRow, on && styles.optionRowActive]}
                   >
-                    <Text
-                      style={[
-                        styles.optionLabel,
-                        on && { color: colors.primary },
-                      ]}
-                      numberOfLines={1}
+                    <Pressable
+                      onPress={() => toggleMember(m.userId)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      style={styles.memberPick}
                     >
-                      {label}
-                      {m.userId === user?.id ? ` ${t("addTx.split.you")}` : ""}
-                    </Text>
-                    <Ionicons
-                      name={on ? "checkbox" : "square-outline"}
-                      size={22}
-                      color={on ? colors.primary : colors.line}
-                    />
-                  </Pressable>
+                      <Ionicons
+                        name={on ? "checkbox" : "square-outline"}
+                        size={22}
+                        color={on ? colors.primary : colors.line}
+                      />
+                      <Text
+                        style={[
+                          styles.optionLabel,
+                          on && { color: colors.primary },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {label}
+                        {m.userId === user?.id
+                          ? ` ${t("addTx.split.you")}`
+                          : ""}
+                      </Text>
+                    </Pressable>
+                    {on && splitMode !== "EQUAL" ? (
+                      <View style={styles.splitInput}>
+                        {splitMode === "AMOUNT" ? (
+                          <Text style={styles.hint}>Rp</Text>
+                        ) : null}
+                        <TextInput
+                          style={styles.splitInputText}
+                          value={
+                            splitMode === "AMOUNT"
+                              ? groupThousands(splitValues[m.userId] ?? "")
+                              : (splitValues[m.userId] ?? "")
+                          }
+                          onChangeText={(v) => {
+                            clear("split");
+                            setSplitValues((cur) => ({
+                              ...cur,
+                              [m.userId]: digitsOnly(v),
+                            }));
+                          }}
+                          placeholder="0"
+                          placeholderTextColor={colors.muted}
+                          keyboardType="number-pad"
+                          inputMode="numeric"
+                          maxLength={splitMode === "PERCENT" ? 3 : 15}
+                          accessibilityLabel={label}
+                        />
+                        {splitMode === "PERCENT" ? (
+                          <Text style={styles.hint}>%</Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
                 );
               })}
-              {perPerson > 0 ? (
+              {splitMode === "EQUAL" && perPerson > 0 ? (
                 <Text style={styles.hint}>
                   {t("addTx.split.perPerson", {
                     amount: "Rp" + groupThousands(String(perPerson)),
                     interpolation: { escapeValue: false },
                   })}
+                </Text>
+              ) : null}
+              {splitMode !== "EQUAL" && splitTarget > 0 ? (
+                <Text
+                  style={[
+                    styles.hint,
+                    splitRemaining !== 0 && { color: colors.error },
+                  ]}
+                >
+                  {splitRemaining >= 0
+                    ? t("addTx.split.remaining", {
+                        value:
+                          splitMode === "PERCENT"
+                            ? `${splitRemaining}%`
+                            : "Rp" + groupThousands(String(splitRemaining)),
+                        interpolation: { escapeValue: false },
+                      })
+                    : t("addTx.split.over", {
+                        value:
+                          splitMode === "PERCENT"
+                            ? `${-splitRemaining}%`
+                            : "Rp" + groupThousands(String(-splitRemaining)),
+                        interpolation: { escapeValue: false },
+                      })}
                 </Text>
               ) : null}
               {errors.split ? (
@@ -1064,6 +1205,36 @@ const makeStyles = (colors: Colors) =>
       fontSize: 13,
       fontWeight: "500",
       color: colors.ink,
+    },
+
+    /* bagi tagihan */
+    memberPick: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+    },
+    splitInput: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      width: 120,
+      minHeight: FIELD_H,
+      paddingHorizontal: space.sm,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    splitInputText: {
+      flex: 1,
+      minWidth: 0,
+      fontSize: 13,
+      color: colors.ink,
+      textAlign: "right",
+      paddingVertical: 0,
+      ...webNoOutline,
     },
 
     /* kategori */

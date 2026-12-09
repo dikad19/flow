@@ -71,6 +71,13 @@ function RootNavigator() {
   }, []);
 
   useEffect(() => {
+    if (!ready || !finished) return;
+    askNotificationPermission().catch((e) =>
+      console.warn("[push] izin gagal", e),
+    );
+  }, [ready, finished]);
+
+  useEffect(() => {
     if (!ready) setFinished(false);
   }, [ready]);
 
@@ -202,10 +209,6 @@ export default function RootLayout() {
 
   useEffect(() => {
     Promise.all([initI18n(), loadThemeMode()]).finally(() => setReady(true));
-  }, []);
-
-  useEffect(() => {
-    askNotificationPermission().catch(() => {});
   }, []);
 
   if (!ready) return null;

@@ -3,7 +3,7 @@ import { AVATAR_SOURCES, AVATARS_BY_GENDER } from "../lib/avatars";
 
 type Props = {
   avatarKey?: string | null;
-  avatarUrl?: string | null; // foto upload (kalau nanti ada), diprioritaskan
+  avatarUrl?: string | null;
   name?: string | null;
   size?: number;
 };
@@ -21,7 +21,6 @@ export function Avatar({ avatarKey, avatarUrl, name, size = 48 }: Props) {
       <Image source={source} style={[base, { backgroundColor: "#e5e7eb" }]} />
     );
 
-  // fallback: inisial nama
   return (
     <View
       style={[

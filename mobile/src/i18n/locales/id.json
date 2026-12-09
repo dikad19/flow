@@ -81,7 +81,7 @@
     "dragHint": "Geser grafik untuk detail"
   },
   "insight": {
-    "title": "Insight · {{month}}",
+    "title": "Insight - {{month}}",
     "tabs": {
       "cashflow": {
         "label": "Arus kas",
@@ -240,11 +240,11 @@
     "historyTitle": "Riwayat EXP",
     "emptyHistory": "Belum ada EXP. Catat transaksi dan berhematlah dibanding kemarin; EXP muncul setelah tengah malam.",
     "history": {
-      "MONTHLY_QUEST": "Misi bulanan · {{date}}",
-      "WEEKLY_LOG": "Konsisten sepekan penuh · mulai {{date}}",
-      "DAILY_LOG_1": "Catat satu transaksi · {{date}}",
-      "DAILY_LOG_3": "Rajin mencatat · {{date}}",
-      "DAILY_QUEST": "Misi harian · {{date}}"
+      "MONTHLY_QUEST": "Misi bulanan - {{date}}",
+      "WEEKLY_LOG": "Konsisten sepekan penuh - mulai {{date}}",
+      "DAILY_LOG_1": "Catat satu transaksi - {{date}}",
+      "DAILY_LOG_3": "Rajin mencatat - {{date}}",
+      "DAILY_QUEST": "Misi harian - {{date}}"
     },
     "detail": {
       "days": "{{count}} hari tercatat",
@@ -263,7 +263,7 @@
       "tx": "transaksi"
     },
     "limit": "batas {{amount}}",
-    "loggedDays": "Hari tercatat: {{logged}}/{{required}} · sisa {{left}} hari",
+    "loggedDays": "Hari tercatat: {{logged}}/{{required}} - sisa {{left}} hari",
     "base": {
       "yesterday": "kemarin",
       "lastMonth": "bulan lalu"
@@ -397,7 +397,7 @@
     },
     "pay": {
       "title": "Bayar tagihan",
-      "subtitle": "{{title}} · jatuh tempo {{date}}",
+      "subtitle": "{{title}} - jatuh tempo {{date}}",
       "amount": "Jumlah dibayar",
       "hint": "Tagihan sebesar {{amount}}. Ubah jika jumlah bulan ini berbeda.",
       "early": "Dibayar lebih awal. Dicatat sebagai pengeluaran {{today}}, bukan {{due}}.",
@@ -489,6 +489,20 @@
     "cancelConfirmAction": "Batalkan",
     "cancelFailTitle": "Gagal membatalkan"
   },
+  "spaceWidget": {
+    "open": "Buka detail space",
+    "meta": "{{type}} - {{count}} anggota - {{role}}",
+    "owe": "Utang saya",
+    "owed": "Piutang saya",
+    "awaiting": "{{count}} pelunasan menunggu konfirmasi Anda",
+    "invites": "{{count}} undangan space menunggu",
+    "invite": "Undang",
+    "settlements": "Split bill",
+    "leaderboard": "Peringkat",
+    "goals": "Target",
+    "budgets": "Anggaran",
+    "debts": "Utang"
+  },
   "addTx": {
     "title": "Catat transaksi",
     "split": {
@@ -496,7 +510,15 @@
       "description": "Bagi rata ke anggota yang dipilih",
       "errMin": "Pilih minimal 2 orang untuk dibagi",
       "you": "(Anda)",
-      "perPerson": "Sekitar {{amount}} per orang"
+      "perPerson": "Sekitar {{amount}} per orang",
+      "modeEqual": "Rata",
+      "modeAmount": "Nominal",
+      "modePercent": "Persen",
+      "errValues": "Isi bagian untuk setiap peserta",
+      "errAmountSum": "Total bagian harus sama dengan nominal transaksi",
+      "errPercentSum": "Total persen harus 100%",
+      "remaining": "Sisa {{value}}",
+      "over": "Lebih {{value}}"
     },
     "subtitle": "Ke {{name}}",
     "viewerOnly": "Peran Anda di space ini hanya bisa melihat. Minta pemilik mengubah peran Anda untuk mencatat transaksi.",
@@ -787,7 +809,7 @@
     "receiveButton": "Catat pembayaran",
     "payTitle": "Bayar utang",
     "receiveTitle": "Terima pembayaran",
-    "sheetSubtitle": "{{name}} · sisa {{amount}}",
+    "sheetSubtitle": "{{name}} - sisa {{amount}}",
     "fromWallet": "Dari dompet",
     "toWallet": "Ke dompet",
     "amount": "Nominal",
@@ -891,7 +913,7 @@
     "thisMonth": "Bulan ini",
     "allTime": "Semua waktu",
     "you": "(Anda)",
-    "rowSub": "{{count}} transaksi · {{percent}}%",
+    "rowSub": "{{count}} transaksi - {{percent}}%",
     "empty": "Belum ada data untuk periode ini.",
     "note": "Transaksi privat dan transfer tidak dihitung."
   },
@@ -1104,9 +1126,9 @@
       "today": "Piutang jatuh tempo hari ini",
       "overdue": "Piutang sudah lewat jatuh tempo"
     },
-    "bodySoon_other": "{{name}} · {{count}} hari lagi",
-    "bodyToday": "{{name}} · jatuh tempo hari ini",
-    "bodyOverdue_other": "{{name}} · telat {{count}} hari"
+    "bodySoon_other": "{{name}} - {{count}} hari lagi",
+    "bodyToday": "{{name}} - jatuh tempo hari ini",
+    "bodyOverdue_other": "{{name}} - telat {{count}} hari"
   },
   "settlements": {
     "title": "Split bill",

@@ -5,7 +5,6 @@ import { startPushDispatcher } from "./services/push";
 import { startReminders } from "./services/reminders";
 
 async function main() {
-  // Di production: gagal start kalau email belum dikonfigurasi
   await checkMailerConfig();
 
   app.listen(process.env.PORT ?? 3000, () => {

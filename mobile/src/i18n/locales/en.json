@@ -81,7 +81,7 @@
     "dragHint": "Drag the chart for details"
   },
   "insight": {
-    "title": "Insight · {{month}}",
+    "title": "Insight - {{month}}",
     "tabs": {
       "cashflow": {
         "label": "Cash flow",
@@ -242,11 +242,11 @@
     "historyTitle": "EXP history",
     "emptyHistory": "No EXP yet. Log transactions and spend less than yesterday; EXP shows up after midnight.",
     "history": {
-      "MONTHLY_QUEST": "Monthly quest · {{date}}",
-      "WEEKLY_LOG": "Consistent all week · starting {{date}}",
-      "DAILY_LOG_1": "Log a transaction · {{date}}",
-      "DAILY_LOG_3": "Diligent logger · {{date}}",
-      "DAILY_QUEST": "Daily quest · {{date}}"
+      "MONTHLY_QUEST": "Monthly quest - {{date}}",
+      "WEEKLY_LOG": "Consistent all week - starting {{date}}",
+      "DAILY_LOG_1": "Log a transaction - {{date}}",
+      "DAILY_LOG_3": "Diligent logger - {{date}}",
+      "DAILY_QUEST": "Daily quest - {{date}}"
     },
     "detail": {
       "days": "{{count}} days logged",
@@ -265,7 +265,7 @@
       "tx": "transactions"
     },
     "limit": "limit {{amount}}",
-    "loggedDays": "Days logged: {{logged}}/{{required}} · {{left}} days left",
+    "loggedDays": "Days logged: {{logged}}/{{required}} - {{left}} days left",
     "base": {
       "yesterday": "yesterday",
       "lastMonth": "last month"
@@ -399,7 +399,7 @@
     },
     "pay": {
       "title": "Pay bill",
-      "subtitle": "{{title}} · due {{date}}",
+      "subtitle": "{{title}} - due {{date}}",
       "amount": "Amount paid",
       "hint": "Bill is {{amount}}. Change it if this month's amount is different.",
       "early": "Paid early. Recorded as a {{today}} expense, not {{due}}.",
@@ -492,6 +492,20 @@
     "cancelConfirmAction": "Cancel invitation",
     "cancelFailTitle": "Couldn't cancel"
   },
+  "spaceWidget": {
+    "open": "Open space details",
+    "meta": "{{type}} - {{count}} members - {{role}}",
+    "owe": "I Owe",
+    "owed": "Owed to Me",
+    "awaiting": "{{count}} settlements awaiting your confirmation",
+    "invites": "{{count}} pending space invitations",
+    "invite": "Invite",
+    "settlements": "Bill Splitting",
+    "leaderboard": "Leaderboard",
+    "goals": "Goals",
+    "budgets": "Budgets",
+    "debts": "Debts"
+  },
   "addTx": {
     "title": "Record transaction",
     "split": {
@@ -499,7 +513,15 @@
       "description": "Split evenly among the selected members",
       "errMin": "Pick at least 2 people to split with",
       "you": "(You)",
-      "perPerson": "About {{amount}} per person"
+      "perPerson": "About {{amount}} per person",
+      "modeEqual": "Equal",
+      "modeAmount": "Amount",
+      "modePercent": "Percentage",
+      "errValues": "Fill in the amount for each participant",
+      "errAmountSum": "The total amount must equal the transaction amount",
+      "errPercentSum": "The total percentage must equal 100%",
+      "remaining": "Remaining {{value}}",
+      "over": "Over {{value}}"
     },
     "subtitle": "To {{name}}",
     "viewerOnly": "Your role in this space is view-only. Ask the owner to change your role so you can record transactions.",
@@ -793,7 +815,7 @@
     "receiveButton": "Record payment",
     "payTitle": "Pay debt",
     "receiveTitle": "Receive payment",
-    "sheetSubtitle": "{{name}} · {{amount}} left",
+    "sheetSubtitle": "{{name}} - {{amount}} left",
     "fromWallet": "From wallet",
     "toWallet": "To wallet",
     "amount": "Amount",
@@ -897,7 +919,7 @@
     "thisMonth": "This month",
     "allTime": "All time",
     "you": "(You)",
-    "rowSub": "{{count}} transactions · {{percent}}%",
+    "rowSub": "{{count}} transactions - {{percent}}%",
     "empty": "No data for this period yet.",
     "note": "Private transactions and transfers aren't counted."
   },
@@ -1110,11 +1132,11 @@
       "today": "Receivable due today",
       "overdue": "Receivable overdue"
     },
-    "bodySoon_one": "{{name}} · due in {{count}} day",
-    "bodySoon_other": "{{name}} · due in {{count}} days",
-    "bodyToday": "{{name}} · due today",
-    "bodyOverdue_one": "{{name}} · {{count}} day overdue",
-    "bodyOverdue_other": "{{name}} · {{count}} days overdue"
+    "bodySoon_one": "{{name}} - due in {{count}} day",
+    "bodySoon_other": "{{name}} - due in {{count}} days",
+    "bodyToday": "{{name}} - due today",
+    "bodyOverdue_one": "{{name}} - {{count}} day overdue",
+    "bodyOverdue_other": "{{name}} - {{count}} days overdue"
   },
   "settlements": {
     "title": "Split bill",

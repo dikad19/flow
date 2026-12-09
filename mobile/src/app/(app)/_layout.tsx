@@ -1,11 +1,10 @@
 import { Stack } from "expo-router";
-import { usePushNotifications } from "../../hooks/usePushNotifications";
 import { useColors } from "../../lib/theme";
 
 export default function AppLayout() {
   const colors = useColors();
-  // Area ini hanya tampil untuk user yang sudah login dan selesai onboarding
-  usePushNotifications(true);
+  // Push notification didaftarkan di src/app/_layout.tsx (usePushNotifications),
+  // jadi tidak dipanggil lagi di sini.
 
   return (
     <Stack

@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Pressable,
@@ -33,7 +33,12 @@ import { TxRow, HeroTopBar } from "../../../components/FinanceUI";
 import { Screen } from "../../../components/SpaceUI";
 import { SectionHeader } from "../../../components/SectionHeader";
 import { InlineState } from "../../../components/InlineState";
-import { financeApi, Wallet, WALLET_TYPE_LABEL } from "../../../lib/finance";
+import {
+  financeApi,
+  settlementsApi,
+  Wallet,
+  WALLET_TYPE_LABEL,
+} from "../../../lib/finance";
 import { formatMoney, keyToDate, monthRange } from "../../../lib/format";
 import { QuestWidget } from "../../../components/QuestWidget";
 import { useProgress, useQuests } from "../../../lib/progress";
@@ -41,7 +46,12 @@ import { useSmoothLoading } from "../../../lib/useSmoothLoading";
 import { FadeIn } from "../../../components/FadeIn";
 import { DashboardSkeleton } from "../../../components/Skeleton";
 import { useSpaces } from "../../../lib/SpaceContext";
-import { hasRole, invitationsApi } from "../../../lib/spaces";
+import {
+  hasRole,
+  invitationsApi,
+  spacesApi,
+  type SpaceSummary,
+} from "../../../lib/spaces";
 import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
 import { useLayout } from "../../../lib/layout";
 import { useLoad } from "../../../lib/useLoad";
@@ -50,6 +60,8 @@ import { BillCalendar, type DayTotals } from "../../../components/BillCalendar";
 import { billsApi } from "../../../lib/bills";
 import { useAutoRefresh } from "../../../lib/useAutoRefresh";
 import { BudgetGlance } from "../../../components/BudgetGlance";
+import { SpaceCarousel } from "../../../components/SpaceCarousel";
+import { SpaceWidget } from "../../../components/SpaceWidget";
 import { notificationsApi } from "../../../lib/notifications";
 
 const RECENT_LIMIT = 5;
@@ -79,6 +91,7 @@ export default function DashboardScreen() {
   );
   const {
     active,
+    spaces, // TODO: sesuaikan dengan nama di lib/SpaceContext (daftar semua space)
     loading: spacesLoading,
     error: spacesError,
     reload: reloadSpaces,
@@ -129,6 +142,10 @@ export default function DashboardScreen() {
         : Promise.resolve([]),
     [spaceId],
   );
+
+  // Dinaikkan tiap refresh supaya kartu space aktif ikut memuat ulang
+  // (detail anggota dan utang di-fetch di dalam SpaceCard, bukan di sini).
+  const [cardTick, setCardTick] = useState(0);
 
   // Total per tanggal untuk titik di kalender (pakai data harian yang sudah ada)
   const dayTotals: DayTotals = {};
@@ -212,6 +229,7 @@ export default function DashboardScreen() {
     progress.reload();
     quests.reload();
     budgets.reload();
+    setCardTick((n) => n + 1);
   };
   useAutoRefresh(() => {
     if (offset === 0) {
@@ -230,6 +248,19 @@ export default function DashboardScreen() {
     }, [reloadSpaces]),
   );
 
+  // Widget space hanya menampilkan informasi, TIDAK mengganti space aktif
+  // (pergantian space ditangani switcher terpisah). Space pribadi tidak ikut.
+  const sharedSpaces: SpaceSummary[] = (spaces ?? []).filter(
+    (s: SpaceSummary) => s.type !== "PERSONAL",
+  );
+  // Mulai dari space aktif kalau dia termasuk daftar; hanya dipakai saat mount
+  const startIndex = Math.max(
+    0,
+    sharedSpaces.findIndex((s) => s.id === active?.id),
+  );
+  // Kartu yang sedang terlihat: hanya kartu ini yang di-refresh berkala
+  const [visibleIndex, setVisibleIndex] = useState(startIndex);
+
   return (
     <View style={{ flex: 1 }}>
       <Screen
@@ -240,6 +271,8 @@ export default function DashboardScreen() {
           daily.reload();
           progress.reload();
           quests.reload();
+          setCardTick((n) => n + 1);
+          invites.reload();
           return refresh();
         }}
         onScroll={Animated.event(
@@ -272,6 +305,26 @@ export default function DashboardScreen() {
           </HeroHeader>
         }
       >
+        {/* Di luar FadeIn/skeleton supaya tidak ikut remount saat space aktif berganti */}
+        {sharedSpaces.length > 0 ? (
+          <SpaceCarousel
+            data={sharedSpaces}
+            keyExtractor={(s: SpaceSummary) => s.id}
+            initialIndex={startIndex}
+            onActiveChange={(i) => setVisibleIndex(i)}
+            renderItem={(s: SpaceSummary, i: number) => (
+              <SpaceCard
+                space={s}
+                visible={i === visibleIndex}
+                // Undangan milik user, bukan satu space: tampil di kartu pertama saja
+                pendingInvites={i === 0 ? pending : 0}
+                fallbackCurrency={currency}
+                reloadTick={cardTick}
+              />
+            )}
+          />
+        ) : null}
+
         {showSkeleton ? (
           <DashboardSkeleton />
         ) : spacesError && !active ? (
@@ -309,12 +362,13 @@ export default function DashboardScreen() {
         ) : data ? (
           <FadeIn key={`${spaceId}-${offset}`} style={{ gap: 16 }}>
             <>
-            <GettingStarted
-              walletCount={data.wallets.length}
-              hasTx={data.count > 0 || data.recent.length > 0}
-              hasBudget={(budgets.data?.length ?? 0) > 0}
-              canAdd={canAdd}
-            />
+              <GettingStarted
+                walletCount={data.wallets.length}
+                hasTx={data.count > 0 || data.recent.length > 0}
+                hasBudget={(budgets.data?.length ?? 0) > 0}
+                canAdd={canAdd}
+              />
+
               {active ? (
                 <BillCalendar
                   spaceId={active.id}
@@ -453,6 +507,67 @@ export default function DashboardScreen() {
         />
       </StickyTopBar>
     </View>
+  );
+}
+
+/**
+ * Satu kartu di carousel. Mengambil detail anggota dan utang untuk space-nya
+ * sendiri. Hanya informasi: tidak mengganti space aktif.
+ */
+function SpaceCard({
+  space,
+  visible,
+  pendingInvites,
+  fallbackCurrency,
+  reloadTick,
+}: {
+  space: SpaceSummary;
+  visible: boolean;
+  pendingInvites: number;
+  fallbackCurrency: string;
+  reloadTick: number;
+}) {
+  const shared = space.type !== "PERSONAL";
+  const detail = useLoad(
+    () =>
+      shared
+        ? spacesApi.get(space.id).catch(() => null)
+        : Promise.resolve(null),
+    [space.id, shared],
+  );
+  const overview = useLoad(
+    () =>
+      shared
+        ? settlementsApi.overview(space.id).catch(() => null)
+        : Promise.resolve(null),
+    [space.id, shared],
+  );
+
+  // Muat ulang hanya kalau kartu terlihat: saat refresh/auto-refresh, dan
+  // saat kartu ini baru digeser ke layar. Kartu lain di-fetch sekali saja.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (visible) {
+      detail.reload();
+      overview.reload();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadTick, visible]);
+
+  return (
+    <SpaceWidget
+      space={space}
+      detail={detail.data}
+      overview={overview.data}
+      pendingInvites={pendingInvites}
+      // mata uang milik space ini, bukan milik space aktif di dashboard
+      currency={detail.data?.currency ?? fallbackCurrency}
+      style={{ flex: 1 }}
+    />
   );
 }
 
