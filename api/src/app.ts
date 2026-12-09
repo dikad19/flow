@@ -23,6 +23,7 @@ import { notificationsRouter } from "./routes/notifications";
 import { internalRouter } from "./routes/internal";
 import { settlementsRouter } from "./routes/settlements";
 import { leaderboardRouter } from "./routes/leaderboard";
+import { usersRouter } from "./routes/users";
 
 export const app = express();
 app.set("trust proxy", 1);
@@ -64,6 +65,7 @@ app.use("/spaces/:spaceId/bills", requireAuth, billsRouter);
 app.use("/spaces/:spaceId/settlements", requireAuth, settlementsRouter);
 app.use("/spaces/:spaceId/leaderboard", requireAuth, leaderboardRouter);
 app.use("/spaces", requireAuth, spacesRouter);
+app.use("/users", requireAuth, usersRouter);
 app.use("/invitations", requireAuth, myInvitationsRouter);
 app.use("/me", requireAuth, meRouter);
 app.use("/internal", internalRouter);

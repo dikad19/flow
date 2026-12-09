@@ -36,11 +36,7 @@ LogBox.ignoreLogs(["ROUTE_NAMES_CHANGED"]);
 SplashScreen.preventAutoHideAsync();
 
 const AUTH_ROUTES = ["login", "register", "forgot-password", "verify-email"];
-const ONBOARDING_FLOW = [
-  "/onboarding/profile",
-  "/onboarding/avatar",
-  "/onboarding/pin",
-];
+const ONBOARDING_FLOW = ["/onboarding/profile", "/onboarding/avatar"];
 
 function RootNavigator() {
   const { t } = useTranslation();
@@ -98,17 +94,13 @@ function RootNavigator() {
       let required: string | null = null;
       if (!user.gender) required = "/onboarding/profile";
       else if (!user.avatarKey) required = "/onboarding/avatar";
-      else if (LOCK_SUPPORTED && !user.hasPin) required = "/onboarding/pin";
-      else if (LOCK_SUPPORTED && !(await hasLocalPin()))
+      else if (LOCK_SUPPORTED && user.hasPin && !(await hasLocalPin()))
         required = "/onboarding/verify-pin";
       if (off) return;
 
       const onReset = path === "/onboarding/reset-pin";
 
       if (required) {
-        // Hanya akun yang baru register: mereka selalu mulai dari langkah profile
-        // (gender masih kosong). Akun lama, atau login di HP baru (verify-pin),
-        // tidak pernah ditandai, jadi tidak melihat welcome.
         if (
           required === "/onboarding/profile" &&
           markedFor.current !== user.id

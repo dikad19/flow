@@ -4,9 +4,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { PinKeypad, savePinLocally } from "../../components/AppLock";
-import { OnboardingLayout } from "../../components/OnboardingLayout";
-import { authColors } from "../../components/authTheme";
+import { Screen, ScreenHeader } from "../../components/SpaceUI";
 import { api } from "../../lib/api";
+import { useThemedStyles, type Colors } from "../../lib/theme";
 import { formErrorMessage } from "../../lib/validation";
 
 // Login di HP baru / setelah logout: akun sudah punya PIN, tapi HP ini belum.
@@ -14,6 +14,7 @@ import { formErrorMessage } from "../../lib/validation";
 export default function VerifyPinScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [error, setError] = useState<string>();
   const busy = useRef(false);
@@ -34,12 +35,14 @@ export default function VerifyPinScreen() {
   }
 
   return (
-    <OnboardingLayout
-      title={t("verifyPin.title")}
-      subtitle={t("verifyPin.subtitle")}
-      edgeToEdge
-      showLogo
-    >
+    // edges hanya "top": inset bawah sudah ditangani PinKeypad lewat bottomInset
+    <Screen edges={["top"]}>
+      <ScreenHeader
+        title={t("verifyPin.title")}
+        subtitle={t("verifyPin.subtitle")}
+        back={false}
+      />
+
       <View style={styles.center}>
         {/* "Lupa PIN?" lewat prop extra supaya muncul tepat di atas numpad */}
         <PinKeypad
@@ -58,12 +61,13 @@ export default function VerifyPinScreen() {
           }
         />
       </View>
-    </OnboardingLayout>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, alignSelf: "stretch", width: "100%" },
-  forgot: { alignSelf: "center", paddingVertical: 8 },
-  forgotText: { fontSize: 13, fontWeight: "700", color: authColors.primary },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    center: { flex: 1, alignSelf: "stretch", width: "100%" },
+    forgot: { alignSelf: "center", paddingVertical: 8 },
+    forgotText: { fontSize: 13, fontWeight: "700", color: c.primary },
+  });

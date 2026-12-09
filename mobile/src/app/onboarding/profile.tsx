@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { AuthField } from "../../components/AuthField";
+import { Button } from "../../components/Button";
 import { GenderPicker } from "../../components/GenderPicker";
-import { OnboardingLayout } from "../../components/OnboardingLayout";
+import { ErrorState, Screen, ScreenHeader } from "../../components/SpaceUI";
 import { type Gender } from "../../lib/avatars";
 import { useAuth } from "../../lib/auth";
 import { api, ApiError } from "../../lib/api";
@@ -77,18 +78,23 @@ export default function ProfileScreen() {
   }
 
   return (
-    <OnboardingLayout
-      current="profile"
-      onBack={onBack}
-      title={t("onboardingProfile.title")}
-      subtitle={t("onboardingProfile.subtitle")}
-      error={error}
-      footer={{
-        label: t("onboardingProfile.next"),
-        onPress: onNext,
-        loading: saving,
-      }}
+    <Screen
+      footer={
+        <Button
+          title={t("onboardingProfile.next")}
+          onPress={onNext}
+          loading={saving}
+        />
+      }
     >
+      <ScreenHeader
+        title={t("onboardingProfile.title")}
+        subtitle={t("onboardingProfile.subtitle")}
+        onBack={onBack}
+      />
+
+      {error ? <ErrorState message={error} /> : null}
+
       <GenderPicker
         value={gender}
         onChange={(g) => {
@@ -113,6 +119,6 @@ export default function ProfileScreen() {
         returnKeyType="done"
         onSubmitEditing={onNext}
       />
-    </OnboardingLayout>
+    </Screen>
   );
 }

@@ -4,9 +4,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AuthField } from "../components/AuthField";
-import { OnboardingLayout } from "../components/OnboardingLayout";
+import { Button } from "../components/Button";
+import { ErrorState, Screen, ScreenHeader } from "../components/SpaceUI";
 import { api } from "../lib/api";
-import { useColors, useThemedStyles, type Colors } from "../lib/theme";
+import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { formErrorMessage, isEmail } from "../lib/validation";
 
 type Step = "email" | "reset" | "done";
@@ -52,7 +53,7 @@ export default function ForgotPasswordScreen() {
     }
   }
 
-  function goBack() {
+  function handleBack() {
     if (step === "reset") {
       setStep("email");
       setErrors({});
@@ -115,17 +116,23 @@ export default function ForgotPasswordScreen() {
 
   if (step === "email") {
     return (
-      <OnboardingLayout
-        onBack={goBack}
-        title={t("forgot.email.title")}
-        subtitle={t("forgot.email.subtitle")}
-        error={errors.form}
-        footer={{
-          label: t("forgot.email.submit"),
-          onPress: () => sendCode(true),
-          loading: submitting,
-        }}
+      <Screen
+        footer={
+          <Button
+            title={t("forgot.email.submit")}
+            onPress={() => sendCode(true)}
+            loading={submitting}
+          />
+        }
       >
+        <ScreenHeader
+          title={t("forgot.email.title")}
+          subtitle={t("forgot.email.subtitle")}
+          onBack={handleBack}
+        />
+
+        {errors.form ? <ErrorState message={errors.form} /> : null}
+
         <AuthField
           label={t("auth.email.label")}
           placeholder={t("auth.email.placeholder")}
@@ -143,32 +150,42 @@ export default function ForgotPasswordScreen() {
           returnKeyType="go"
           onSubmitEditing={() => sendCode(true)}
         />
-      </OnboardingLayout>
+      </Screen>
     );
   }
 
   if (step === "reset") {
     return (
-      <OnboardingLayout
-        onBack={goBack}
-        title={t("forgot.reset.title")}
-        subtitle={t("forgot.reset.subtitle", { email: email.trim() })}
-        error={errors.form}
-        footer={{
-          label: t("forgot.reset.submit"),
-          onPress: onReset,
-          loading: submitting,
-        }}
-        secondary={{
-          label:
-            cooldown > 0
-              ? t("forgot.reset.resendIn", { seconds: cooldown })
-              : t("forgot.reset.resend"),
-          onPress: () => sendCode(false),
-          loading: resending,
-          disabled: cooldown > 0 || submitting,
-        }}
+      <Screen
+        footer={
+          <View style={styles.footer}>
+            <Button
+              title={t("forgot.reset.submit")}
+              onPress={onReset}
+              loading={submitting}
+            />
+            <Button
+              title={
+                cooldown > 0
+                  ? t("forgot.reset.resendIn", { seconds: cooldown })
+                  : t("forgot.reset.resend")
+              }
+              variant="secondary"
+              onPress={() => sendCode(false)}
+              loading={resending}
+              disabled={cooldown > 0 || submitting}
+            />
+          </View>
+        }
       >
+        <ScreenHeader
+          title={t("forgot.reset.title")}
+          subtitle={t("forgot.reset.subtitle", { email: email.trim() })}
+          onBack={handleBack}
+        />
+
+        {errors.form ? <ErrorState message={errors.form} /> : null}
+
         <AuthField
           label={t("forgot.reset.code")}
           placeholder="123456"
@@ -221,20 +238,26 @@ export default function ForgotPasswordScreen() {
           returnKeyType="go"
           onSubmitEditing={onReset}
         />
-      </OnboardingLayout>
+      </Screen>
     );
   }
 
   // step === "done": tanpa tombol kembali
   return (
-    <OnboardingLayout
-      title={t("forgot.done.title")}
-      subtitle={t("forgot.done.body")}
-      footer={{
-        label: t("forgot.done.action"),
-        onPress: () => router.replace("/login"),
-      }}
+    <Screen
+      footer={
+        <Button
+          title={t("forgot.done.action")}
+          onPress={() => router.replace("/login")}
+        />
+      }
     >
+      <ScreenHeader
+        title={t("forgot.done.title")}
+        subtitle={t("forgot.done.body")}
+        back={false}
+      />
+
       <View style={styles.done}>
         <Ionicons
           name="checkmark-circle-outline"
@@ -242,11 +265,12 @@ export default function ForgotPasswordScreen() {
           color={colors.positive}
         />
       </View>
-    </OnboardingLayout>
+    </Screen>
   );
 }
 
 const createStyles = (_c: Colors) =>
   StyleSheet.create({
-    done: { alignItems: "center", paddingTop: 24 },
+    footer: { gap: space.sm },
+    done: { alignItems: "center", paddingTop: space.lg },
   });

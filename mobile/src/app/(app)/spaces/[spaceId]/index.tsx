@@ -47,6 +47,8 @@ import {
   SettingsSection,
 } from "../../../../components/SettingsList";
 import { useSpaces } from "../../../../lib/SpaceContext";
+import { Avatar } from "../../../../components/Avatar";
+import { AVATAR_KEYS } from "../../../../lib/avatars";
 
 const R = 6;
 const SMALL_H = 32;
@@ -172,18 +174,6 @@ function SpaceGlyph({ type, size }: { type: string; size: number }) {
   );
 }
 
-function Initial({ name }: { name: string }) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.initial}>
-      <Text style={styles.initialText}>
-        {(name.trim()[0] ?? "?").toUpperCase()}
-      </Text>
-    </View>
-  );
-}
-
-/* ---------- Layar ---------- */
 export default function SpaceDetailScreen() {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
@@ -196,7 +186,7 @@ export default function SpaceDetailScreen() {
   const { setActiveId } = useSpaces();
 
   function openFinance(path: FinancePath) {
-    setActiveId(spaceId); // layar tujuan memakai space aktif
+    setActiveId(spaceId);
     router.push(path);
   }
 
@@ -413,7 +403,11 @@ function MemberCard({
   const me = s.myRole;
   const isSelf = m.userId === user?.id;
   const displayName = m.nickname || m.name || m.username;
-
+  const openProfile = () =>
+    router.push({
+      pathname: "/users/[userId]",
+      params: { userId: m.userId },
+    });
   const canNickname = isSelf || hasRole(me, "ADMIN");
   const canChangeRole = me === "OWNER" && m.role !== "OWNER" && !isSelf;
   const canRemove =
@@ -465,8 +459,22 @@ function MemberCard({
 
   return (
     <View style={styles.member}>
-      <View style={styles.memberTop}>
-        <Initial name={displayName} />
+      <Pressable
+        onPress={openProfile}
+        disabled={isSelf}
+        accessibilityRole={isSelf ? undefined : "button"}
+        accessibilityLabel={isSelf ? undefined : displayName}
+        style={({ pressed }) => [
+          styles.memberTop,
+          pressed && !isSelf && { opacity: 0.8 },
+        ]}
+      >
+        <Avatar
+          circle
+          avatarKey={m.avatarKey ?? AVATAR_KEYS[0]}
+          name={displayName}
+          size={36}
+        />
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={styles.memberName} numberOfLines={1}>
             {displayName}
@@ -475,7 +483,14 @@ function MemberCard({
           <Text style={styles.metaText}>@{m.username}</Text>
         </View>
         <RoleChip role={m.role} />
-      </View>
+        {!isSelf ? (
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={colors.placeholder}
+          />
+        ) : null}
+      </Pressable>
 
       {mode === null && (canNickname || canChangeRole || canRemove) ? (
         <View style={styles.memberActions}>
@@ -607,8 +622,6 @@ const createStyles = (c: Colors) =>
   StyleSheet.create({
     section: { gap: 8 },
     list: { gap: 6 },
-
-    /* info */
     meta: {
       flexDirection: "row",
       alignItems: "center",
@@ -628,10 +641,7 @@ const createStyles = (c: Colors) =>
     },
     roleChipOwner: { backgroundColor: c.primary },
     roleChipText: { fontSize: 11, fontWeight: "600", color: c.primary },
-
     actions: { flexDirection: "row", gap: space.sm },
-
-    /* anggota */
     member: {
       gap: 10,
       padding: 12,
@@ -640,15 +650,6 @@ const createStyles = (c: Colors) =>
     },
     memberTop: { flexDirection: "row", alignItems: "center", gap: 10 },
     memberName: { fontSize: 14, fontWeight: "600", color: c.ink },
-    initial: {
-      width: 32,
-      height: 32,
-      borderRadius: R - 2,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: c.primarySoft,
-    },
-    initialText: { fontSize: 14, fontWeight: "600", color: c.primary },
     memberActions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     smallBtn: {
       minHeight: SMALL_H,

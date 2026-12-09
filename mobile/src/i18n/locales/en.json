@@ -164,10 +164,45 @@
       "create": "Create new space"
     }
   },
+
+  "deleteAccount": {
+    "title": "Delete account",
+    "subtitle": "This is permanent and cannot be undone.",
+    "warnProfile": "Your profile, avatar, and login data are removed.",
+    "warnSpaces": "You leave all spaces. Spaces you own are handed to another member, or archived if you are the only member.",
+    "warnData": "Transactions you logged in shared spaces stay, without your name.",
+    "confirmLabel": "Type \"{{username}}\" to confirm",
+    "password": "Password",
+    "googleHint": "You will be asked to sign in with Google to confirm it's you.",
+    "errConfirm": "Username does not match",
+    "errPassword": "Enter your password",
+    "cta": "Delete my account"
+  },
+  "publicProfile": {
+    "title": "Profile",
+    "level": "Level {{level}}",
+    "joined": "Joined {{date}}",
+    "badges": "Badges",
+    "sharedSpaces": "Shared spaces",
+    "editProfile": "Edit profile",
+    "notFound": "Profile not found",
+    "loadFailed": "Couldn't load profile",
+    "retry": "Try again"
+  },
+  "searchUsers": {
+    "title": "Find people",
+    "placeholder": "Search username",
+    "hint": "Type at least the first 3 letters of a username.",
+    "empty": "No matching users."
+  },
   "account": {
     "title": "Account",
     "editProfile": "Edit profile",
     "logout": "Log out",
+    "deleteAccount": "Delete account",
+    "enablePin": "Enable PIN",
+    "enablePinHint": "Lock the app with a 6-digit PIN",
+    "disablePin": "Disable PIN",
     "logoutConfirmTitle": "Log out of your account?",
     "logoutConfirmBody": "You'll need to sign in again to access your data.",
     "stats": {
@@ -505,6 +540,10 @@
     "goals": "Goals",
     "budgets": "Budgets",
     "debts": "Debts"
+  },
+  "disablePin": {
+    "title": "Enter your current PIN",
+    "subtitle": "Your PIN is required to disable the app lock."
   },
   "addTx": {
     "title": "Record transaction",

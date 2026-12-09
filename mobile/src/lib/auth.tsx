@@ -18,7 +18,11 @@ import {
   setSessionExpiredHandler,
   Tokens,
 } from "./api";
-import { claimDeviceFor, hasLocalPin } from "../components/AppLock";
+import {
+  claimDeviceFor,
+  clearLocalPin,
+  hasLocalPin,
+} from "../components/AppLock";
 import { GoogleSignin, configureGoogleSignin } from "./google-signin";
 import { unregisterPushToken } from "./push";
 
@@ -32,6 +36,7 @@ export type User = {
   avatarUrl?: string | null;
   avatarKey?: string | null;
   hasPin: boolean;
+  hasPassword: boolean;
   onboardingDone: boolean;
 };
 
@@ -49,25 +54,17 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   loginWithGoogle: (idToken: string) => Promise<void>;
-  /** true = layar kunci (PIN/biometrik) sedang tampil menutupi app */
   locked: boolean;
   unlock: () => void;
-  /** ambil ulang /auth/me (dipanggil setelah avatar/PIN berubah) */
   refreshUser: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  /**
-   * Membuat akun lalu mengirim kode verifikasi ke email.
-   * TIDAK login: lanjutkan dengan verifyEmail().
-   */
   register: (input: RegisterInput) => Promise<void>;
-  /** Cocokkan kode 6 digit dari email; kalau benar, langsung login */
   verifyEmail: (email: string, code: string) => Promise<void>;
-  /** Kirim ulang kode verifikasi */
   resendVerification: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
-const LOCK_AFTER_MS = 30_000; // terkunci jika di background > 30 detik
+const LOCK_AFTER_MS = 30_000;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -76,24 +73,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
 
-  // Setup Google Sign-In sekali saja. Aman di Expo Go: kalau modul native
-  // tidak ada, fungsi ini tidak melakukan apa-apa.
   useEffect(() => {
     configureGoogleSignin();
   }, []);
 
   const refreshUser = useCallback(async () => {
     const me = await api<User>("/auth/me");
+    if (!me.hasPin && (await hasLocalPin())) await clearLocalPin();
     setUser(me);
   }, []);
 
-  // Cold start: pulihkan sesi, lalu kunci kalau PIN lokal ada
   useEffect(() => {
     let cancelled = false;
 
     setSessionExpiredHandler(() => {
-      // sesi habis -> kembali ke login. PIN lokal dipertahankan supaya login ulang
-      // dengan akun yang sama tidak diminta verifikasi PIN lagi.
       setLocked(false);
       setUser(null);
     });
@@ -102,7 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         await loadTokens();
         const me = await api<User>("/auth/me");
-        const needLock = await hasLocalPin();
+        const localPin = await hasLocalPin();
+        if (localPin && !me.hasPin) await clearLocalPin();
+        const needLock = me.hasPin && localPin;
         if (!cancelled) {
           setUser(me);
           setLocked(needLock);
@@ -148,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         avatarKey: null,
         gender: null,
         hasPin: false,
+        hasPassword: false,
         onboardingDone: false,
       });
     }

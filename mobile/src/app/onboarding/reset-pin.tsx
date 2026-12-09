@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { PinSetupScreen } from "../../components/AppLock";
 import { AuthField } from "../../components/AuthField";
-import { OnboardingLayout } from "../../components/OnboardingLayout";
+import { Button } from "../../components/Button";
+import { ErrorState, Screen, ScreenHeader } from "../../components/SpaceUI";
 import { useAuth } from "../../lib/auth";
 import { api } from "../../lib/api";
+import { space, useThemedStyles, type Colors } from "../../lib/theme";
 import { formErrorMessage } from "../../lib/validation";
 
 const RESEND_SECONDS = 60;
@@ -13,6 +16,7 @@ const RESEND_SECONDS = 60;
 export default function ResetPinScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const styles = useThemedStyles(makeStyles);
   const { user, refreshUser } = useAuth();
   const email = user?.email ?? "";
 
@@ -89,26 +93,35 @@ export default function ResetPinScreen() {
   }
 
   return (
-    <OnboardingLayout
-      title={t("resetPin.title")}
-      subtitle={t("resetPin.subtitle", { email })}
-      onBack={() => router.back()}
-      error={error}
-      footer={{
-        label: t("resetPin.next"),
-        onPress: onVerify,
-        loading: verifying,
-      }}
-      secondary={{
-        label:
-          cooldown > 0
-            ? t("resetPin.resendIn", { seconds: cooldown })
-            : t("resetPin.resend"),
-        onPress: sendCode,
-        loading: sending,
-        disabled: cooldown > 0 || verifying,
-      }}
+    <Screen
+      footer={
+        <View style={styles.footer}>
+          <Button
+            title={t("resetPin.next")}
+            onPress={onVerify}
+            loading={verifying}
+          />
+          <Button
+            title={
+              cooldown > 0
+                ? t("resetPin.resendIn", { seconds: cooldown })
+                : t("resetPin.resend")
+            }
+            variant="secondary"
+            onPress={sendCode}
+            loading={sending}
+            disabled={cooldown > 0 || verifying}
+          />
+        </View>
+      }
     >
+      <ScreenHeader
+        title={t("resetPin.title")}
+        subtitle={t("resetPin.subtitle", { email })}
+      />
+
+      {error ? <ErrorState message={error} /> : null}
+
       <AuthField
         label={t("resetPin.code")}
         placeholder="123456"
@@ -124,6 +137,11 @@ export default function ResetPinScreen() {
         returnKeyType="go"
         onSubmitEditing={onVerify}
       />
-    </OnboardingLayout>
+    </Screen>
   );
 }
+
+const makeStyles = (_c: Colors) =>
+  StyleSheet.create({
+    footer: { gap: space.sm },
+  });

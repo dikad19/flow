@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { LOCK_SUPPORTED } from "../../components/AppLock";
 import { AvatarChooser } from "../../components/AvatarChooser";
-import { OnboardingLayout } from "../../components/OnboardingLayout";
+import { Button } from "../../components/Button";
+import { ErrorState, Screen, ScreenHeader } from "../../components/SpaceUI";
 import { defaultAvatarFor } from "../../lib/avatars";
 import { useAuth } from "../../lib/auth";
 import { api } from "../../lib/api";
@@ -28,7 +28,7 @@ export default function AvatarScreen() {
     try {
       await api("/me/profile", { method: "PATCH", body: { avatarKey } });
       await refreshUser();
-      router.replace(LOCK_SUPPORTED ? "/onboarding/pin" : "/");
+      router.replace("/");
     } catch (e) {
       setError(formErrorMessage(e));
     } finally {
@@ -37,24 +37,29 @@ export default function AvatarScreen() {
   }
 
   return (
-    <OnboardingLayout
-      current="avatar"
-      onBack={() => router.replace("/onboarding/profile")}
-      title={t("onboardingAvatar.title")}
-      subtitle={t("onboardingAvatar.subtitle")}
-      error={error}
-      footer={{
-        label: t("onboardingProfile.next"),
-        onPress: onNext,
-        loading: saving,
-      }}
+    <Screen
+      footer={
+        <Button
+          title={t("onboardingProfile.next")}
+          onPress={onNext}
+          loading={saving}
+        />
+      }
     >
+      <ScreenHeader
+        title={t("onboardingAvatar.title")}
+        subtitle={t("onboardingAvatar.subtitle")}
+        onBack={() => router.replace("/onboarding/profile")}
+      />
+
+      {error ? <ErrorState message={error} /> : null}
+
       <AvatarChooser
         gender={user?.gender ?? null}
         value={avatarKey}
         onChange={setAvatarKey}
         name={user?.name ?? user?.username}
       />
-    </OnboardingLayout>
+    </Screen>
   );
 }

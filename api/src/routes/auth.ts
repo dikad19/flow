@@ -16,6 +16,7 @@ import {
   verifyCleared,
   verifyFailed,
 } from "../lib/emailVerification";
+import { generateUsername } from "../lib/username";
 
 export const authRouter = Router();
 authRouter.use(passwordResetRouter);
@@ -50,8 +51,6 @@ const resendSchema = z.object({
   email: z.email().transform((s) => s.trim().toLowerCase()),
 });
 
-const generateUsername = () => "user_" + crypto.randomBytes(5).toString("hex");
-
 const sha256 = (value: string) =>
   crypto.createHash("sha256").update(value).digest("hex");
 
@@ -65,7 +64,7 @@ function signAccessToken(userId: string) {
   });
 }
 
-function createUserWithDefaults(data: {
+async function createUserWithDefaults(data: {
   email: string;
   name: string;
   gender?: "MALE" | "FEMALE";
@@ -73,46 +72,59 @@ function createUserWithDefaults(data: {
   googleId?: string;
   emailVerified?: Date;
 }) {
-  return prisma.$transaction(async (tx) => {
-    const u = await tx.user.create({
-      data: {
-        email: data.email,
-        passwordHash: data.passwordHash,
-        googleId: data.googleId,
-        emailVerified: data.emailVerified,
-        username: generateUsername(),
-        profile: {
-          create: {
-            fullName: data.name,
-            displayName: data.name,
-            ...(data.gender && { gender: data.gender }),
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const username = await generateUsername(tx, data.email);
+
+        const u = await tx.user.create({
+          data: {
+            email: data.email,
+            passwordHash: data.passwordHash,
+            googleId: data.googleId,
+            emailVerified: data.emailVerified,
+            username,
+            profile: {
+              create: {
+                fullName: data.name,
+                displayName: data.name,
+                ...(data.gender && { gender: data.gender }),
+              },
+            },
           },
-        },
-      },
-    });
+        });
 
-    const space = await tx.space.create({
-      data: {
-        name: "Pribadi",
-        type: "PERSONAL",
-        createdById: u.id,
-        members: { create: { userId: u.id, role: "OWNER" } },
-      },
-    });
+        const space = await tx.space.create({
+          data: {
+            name: "Pribadi",
+            type: "PERSONAL",
+            createdById: u.id,
+            members: { create: { userId: u.id, role: "OWNER" } },
+          },
+        });
 
-    await tx.category.createMany({
-      data: DEFAULT_CATEGORIES.map((c, i) => ({
-        spaceId: space.id,
-        name: c.name,
-        type: c.type,
-        icon: c.icon,
-        isEssential: c.isEssential,
-        sortOrder: i,
-      })),
-    });
+        await tx.category.createMany({
+          data: DEFAULT_CATEGORIES.map((c, i) => ({
+            spaceId: space.id,
+            name: c.name,
+            type: c.type,
+            icon: c.icon,
+            isEssential: c.isEssential,
+            sortOrder: i,
+          })),
+        });
 
-    return u;
-  });
+        return u;
+      });
+    } catch (e) {
+      const emailTaken = await prisma.user.findUnique({
+        where: { email: data.email },
+        select: { id: true },
+      });
+      if (isUniqueViolation(e) && !emailTaken && attempt < 4) continue;
+      throw e;
+    }
+  }
 }
 
 async function issueTokens(userId: string, req: Request) {
@@ -420,6 +432,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
       id: true,
       email: true,
       username: true,
+      passwordHash: true,
       profile: {
         select: {
           displayName: true,
@@ -440,6 +453,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     gender: user.profile?.gender ?? null,
     name: user.profile?.displayName ?? null,
     avatarUrl: user.profile?.avatarUrl ?? null,
+    hasPassword: !!user.passwordHash,
     avatarKey: user.profile?.avatarKey ?? null,
     onboardingDone: user.profile?.onboardingDone ?? false,
     hasPin: !!user.security,

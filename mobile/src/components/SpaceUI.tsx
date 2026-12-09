@@ -5,6 +5,7 @@ import {
   useContext,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -75,7 +76,12 @@ export function goBack() {
   else router.replace("/");
 }
 
-type HeaderProps = { title: string; subtitle?: string; back?: boolean };
+type HeaderProps = {
+  title: string;
+  subtitle?: string;
+  back?: boolean;
+  onBack?: () => void;
+};
 
 // Slot header: ScreenHeader mendaftar ke Screen terdekat, lalu Screen
 // merendernya di luar ScrollView (sticky). Jadi semua layar yang memakai
@@ -180,7 +186,7 @@ export function Screen({
   );
 }
 
-function HeaderView({ title, subtitle, back = true }: HeaderProps) {
+function HeaderView({ title, subtitle, back = true, onBack }: HeaderProps) {
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
@@ -189,7 +195,7 @@ function HeaderView({ title, subtitle, back = true }: HeaderProps) {
         <View style={styles.headerSide}>
           {back ? (
             <Pressable
-              onPress={goBack}
+              onPress={onBack ?? goBack}
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Kembali"
@@ -213,17 +219,21 @@ function HeaderView({ title, subtitle, back = true }: HeaderProps) {
 export function ScreenHeader(props: HeaderProps) {
   const slot = useContext(HeaderSlotContext);
   const { title, subtitle, back = true } = props;
+  const onBackRef = useRef(props.onBack);
+  onBackRef.current = props.onBack;
+  const hasOnBack = !!props.onBack;
 
-  // useLayoutEffect supaya header sudah terpasang sebelum frame pertama
-  // tergambar, jadi tidak ada kedipan
   useLayoutEffect(() => {
     if (!slot) return;
-    slot.set({ title, subtitle, back });
+    slot.set({
+      title,
+      subtitle,
+      back,
+      onBack: hasOnBack ? () => onBackRef.current?.() : undefined,
+    });
     return () => slot.set(null);
-  }, [slot, title, subtitle, back]);
+  }, [slot, title, subtitle, back, hasOnBack]);
 
-  // Di dalam Screen: dirender oleh Screen (sticky). Di luar Screen atau di
-  // layar hero: dirender seperti biasa.
   if (slot) return null;
   return <HeaderView {...props} />;
 }

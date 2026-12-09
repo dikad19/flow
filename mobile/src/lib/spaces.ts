@@ -49,6 +49,7 @@ export type Member = {
   role: Role;
   nickname: string | null;
   joinedAt: string;
+  avatarKey?: string | null;
 };
 
 export type SpaceDetail = {
@@ -95,15 +96,20 @@ export const spacesApi = {
     api<SpaceSummary>("/spaces", { method: "POST", body: input }),
   update: (
     id: string,
-    input: { name?: string; description?: string | null; emoji?: string | null }
+    input: {
+      name?: string;
+      description?: string | null;
+      emoji?: string | null;
+    },
   ) => api(`/spaces/${id}`, { method: "PATCH", body: input }),
   archive: (id: string) => api(`/spaces/${id}`, { method: "DELETE" }),
   leave: (id: string) => api(`/spaces/${id}/leave`, { method: "POST" }),
   updateMember: (
     id: string,
     memberId: string,
-    input: { role?: AssignableRole; nickname?: string | null }
-  ) => api(`/spaces/${id}/members/${memberId}`, { method: "PATCH", body: input }),
+    input: { role?: AssignableRole; nickname?: string | null },
+  ) =>
+    api(`/spaces/${id}/members/${memberId}`, { method: "PATCH", body: input }),
   removeMember: (id: string, memberId: string) =>
     api(`/spaces/${id}/members/${memberId}`, { method: "DELETE" }),
 };
@@ -112,19 +118,24 @@ export const invitationsApi = {
   // sisi admin space
   send: (
     spaceId: string,
-    input: { username: string; role: AssignableRole; message?: string }
+    input: { username: string; role: AssignableRole; message?: string },
   ) => api(`/spaces/${spaceId}/invitations`, { method: "POST", body: input }),
-  listForSpace: (spaceId: string) => api<SentInvitation[]>(`/spaces/${spaceId}/invitations`),
+  listForSpace: (spaceId: string) =>
+    api<SentInvitation[]>(`/spaces/${spaceId}/invitations`),
   cancel: (spaceId: string, invitationId: string) =>
     api(`/spaces/${spaceId}/invitations/${invitationId}`, { method: "DELETE" }),
 
   // sisi penerima
   inbox: () => api<MyInvitation[]>("/invitations"),
   accept: (id: string) =>
-    api<{ space: { id: string; name: string; type: SpaceType } }>(`/invitations/${id}/accept`, {
-      method: "POST",
-    }),
-  decline: (id: string) => api(`/invitations/${id}/decline`, { method: "POST" }),
+    api<{ space: { id: string; name: string; type: SpaceType } }>(
+      `/invitations/${id}/accept`,
+      {
+        method: "POST",
+      },
+    ),
+  decline: (id: string) =>
+    api(`/invitations/${id}/decline`, { method: "POST" }),
 };
 
 export function formatDate(iso: string) {

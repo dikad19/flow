@@ -15,6 +15,7 @@ import { leaderboardApi, type LeaderboardRow } from "../../lib/leaderboard";
 import { useSpaces } from "../../lib/SpaceContext";
 import { useColors, useThemedStyles, type Colors } from "../../lib/theme";
 import { useLoad } from "../../lib/useLoad";
+import { router } from "expo-router";
 
 const R = 6;
 const GOLD = "#F5B301";
@@ -147,12 +148,25 @@ function Row({ row, kind }: { row: LeaderboardRow; kind: Kind }) {
     <View style={styles.row}>
       <Rank rank={row.rank} />
       <View>
-        <Avatar
-          circle
-          avatarKey={row.avatarKey ?? AVATAR_KEYS[0]}
-          name={row.name}
-          size={36}
-        />
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/users/[userId]",
+              params: { userId: row.userId },
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel={row.name}
+          style={({ pressed }) => pressed && { opacity: 0.85 }}
+        >
+          <Avatar
+            circle
+            avatarKey={row.avatarKey ?? AVATAR_KEYS[0]}
+            name={row.name}
+            size={36}
+          />
+        </Pressable>
+
         {medal ? (
           <View style={[styles.medal, { backgroundColor: medal }]}>
             <Ionicons name="trophy" size={10} color="#FFFFFF" />

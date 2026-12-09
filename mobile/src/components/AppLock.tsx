@@ -31,9 +31,10 @@ import { Ionicons } from "@expo/vector-icons";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
-import { OnboardingLayout } from "./OnboardingLayout";
+import { useColors, useThemedStyles, space, type Colors } from "../lib/theme";
 import { AnimatedLogo } from "./AnimatedLogo";
-import { authColors } from "./authTheme";
+import { Button } from "./Button";
+import { Screen, ScreenHeader } from "./SpaceUI";
 
 export function AuthLogo({ size = 48 }: { size?: number }) {
   return (
@@ -100,6 +101,16 @@ export async function clearLocalSecurity() {
   } catch {}
 }
 
+export async function clearLocalPin() {
+  if (!LOCK_SUPPORTED) return;
+  try {
+    await Promise.all(
+      [K.hash, K.salt, K.fails, K.lock, K.bio].map((k) =>
+        SecureStore.deleteItemAsync(k),
+      ),
+    );
+  } catch {}
+}
 /**
  * Panggil setelah login/daftar berhasil. PIN lokal dipertahankan kalau akun yang sama
  * login lagi di HP ini, dan dihapus kalau yang login akun lain.
@@ -141,8 +152,7 @@ export async function verifyPin(
 }
 
 /* ===================================================================
-   2) BIOMETRIK: cek kondisi dulu (hardware + sudah terdaftar)
-   Android -> sidik jari (jika ada), iPhone -> Face ID (jika ada)
+   2) BIOMETRIK
    =================================================================== */
 const { AuthenticationType: AT } = LocalAuthentication;
 
@@ -165,13 +175,12 @@ export async function getBiometricInfo(): Promise<BiometricInfo> {
       LocalAuthentication.isEnrolledAsync(),
       LocalAuthentication.supportedAuthenticationTypesAsync(),
     ]);
-    if (!hasHw || !enrolled) return none; // tidak ada sensor / belum daftar sidik jari/wajah
+    if (!hasHw || !enrolled) return none;
 
     const face = types.includes(AT.FACIAL_RECOGNITION);
     const finger = types.includes(AT.FINGERPRINT);
     const ios = Platform.OS === "ios";
 
-    // iOS: utamakan wajah. Android: utamakan sidik jari.
     if (ios && face) return { available: true, label: "Face ID", icon: "scan" };
     if (finger)
       return {
@@ -218,10 +227,7 @@ export const setBiometricEnabled = async (on: boolean) => {
 };
 
 /* ===================================================================
-   3) KEYPAD PIN (6 digit): titik + pesan error + numpad penuh di bawah
-   Susunan (atas ke bawah): titik, pesan error, [extra], numpad.
-   Numpad menempel di dasar layar dan selebar layar, bergaris seperti
-   keypad bawaan aplikasi bank.
+   3) KEYPAD PIN (6 digit)
    =================================================================== */
 const ROWS = [
   ["1", "2", "3"],
@@ -238,14 +244,11 @@ type KeypadProps = {
   extra?: React.ReactNode;
   /** jarak aman bawah (home indicator) supaya numpad tetap di dasar layar */
   bottomInset?: number;
-  /**
-   * tinggi minimum blok keypad. Dipakai kalau induknya tidak flex penuh
-   * (mis. di dalam OnboardingLayout) supaya numpad tetap terdorong ke bawah.
-   */
+  /** tinggi minimum blok keypad */
   minHeight?: number;
   /** tampilkan logo di tengah, tepat di atas titik PIN */
   showLogo?: boolean;
-  /** elemen di antara logo dan titik PIN (mis. teks "Masukkan PIN Kamu") */
+  /** elemen di antara logo dan titik PIN */
   header?: React.ReactNode;
 };
 
@@ -260,6 +263,7 @@ function Key({
   label?: string;
   col: 0 | 1 | 2;
 }) {
+  const s = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -289,14 +293,16 @@ export function PinKeypad({
   header,
 }: KeypadProps) {
   const { t } = useTranslation();
+  const c = useColors();
+  const s = useThemedStyles(makeStyles);
   const [pin, setPin] = useState("");
   const shake = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (pin.length === PIN_LENGTH) {
       onComplete(pin);
-      const t = setTimeout(() => setPin(""), 150);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setPin(""), 150);
+      return () => clearTimeout(timer);
     }
   }, [pin]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -334,8 +340,6 @@ export function PinKeypad({
 
   return (
     <View style={[s.keypad, minHeight ? { minHeight } : null]}>
-      {/* Logo + titik + error + extra: satu grup di tengah ruang kosong,
-          jadi jarak ke numpad tidak kejauhan */}
       <View style={s.mid}>
         {showLogo ? (
           <View style={s.logo}>
@@ -356,7 +360,6 @@ export function PinKeypad({
         {extra}
       </View>
 
-      {/* Numpad selebar layar, menempel di dasar */}
       <View style={[s.numpad, { paddingBottom: bottomInset }]}>
         {ROWS.map((row) => (
           <View key={row[0]} style={s.numRow}>
@@ -375,22 +378,14 @@ export function PinKeypad({
         <View style={s.numRow}>
           <Key col={0} onPress={onBiometric} label={t("appLock.a11yBiometric")}>
             {onBiometric ? (
-              <Ionicons
-                name={biometricIcon}
-                size={26}
-                color={authColors.text}
-              />
+              <Ionicons name={biometricIcon} size={26} color={c.ink} />
             ) : null}
           </Key>
           <Key col={1} onPress={() => press("0")} label="0">
             <Text style={s.keyTxt}>0</Text>
           </Key>
           <Key col={2} onPress={del} label={t("appLock.a11yDelete")}>
-            <Ionicons
-              name="backspace-outline"
-              size={26}
-              color={authColors.text}
-            />
+            <Ionicons name="backspace-outline" size={26} color={c.ink} />
           </Key>
         </View>
       </View>
@@ -404,6 +399,7 @@ export function PinPad({
   subtitle,
   ...rest
 }: KeypadProps & { title: string; subtitle?: string }) {
+  const s = useThemedStyles(makeStyles);
   return (
     <View style={s.wrap}>
       <Text style={s.title}>{title}</Text>
@@ -415,23 +411,22 @@ export function PinPad({
 
 /* ===================================================================
    4) SETUP PIN (isi 2x -> konfirmasi -> tawarkan biometrik)
-   Dipakai di onboarding (langkah 3) dan reset PIN.
-   onSave: kirim PIN ke server
    =================================================================== */
 export function PinSetupScreen({
   onSave,
   onDone,
   onBack,
-  inOnboarding = true,
 }: {
   onSave: (pin: string) => Promise<void>;
   onDone: () => void;
   /** tombol kembali di langkah pertama (mis. dari reset PIN) */
   onBack?: () => void;
-  /** true = tampilkan indikator "Langkah 3 dari 3" */
+  /** dipertahankan agar pemanggil lama tidak error; indikator langkah sudah tidak ditampilkan */
   inOnboarding?: boolean;
 }) {
   const { t } = useTranslation();
+  const c = useColors();
+  const s = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<"enter" | "confirm" | "bio">("enter");
   const [first, setFirst] = useState("");
@@ -439,7 +434,6 @@ export function PinSetupScreen({
   const [bio, setBio] =
     useState<Awaited<ReturnType<typeof getBiometricInfo>>>();
   const busy = useRef(false);
-  const current = inOnboarding ? ("pin" as const) : undefined;
 
   const handle = async (pin: string) => {
     if (busy.current) return;
@@ -451,7 +445,6 @@ export function PinSetupScreen({
       return setStep("confirm");
     }
 
-    // confirm
     if (pin !== first) {
       setFirst("");
       setStep("enter");
@@ -489,59 +482,71 @@ export function PinSetupScreen({
 
   if (step === "bio" && bio) {
     return (
-      <OnboardingLayout
-        current={current}
-        title={t("appLock.bioTitle", {
-          label: bio.label,
-          interpolation: { escapeValue: false },
-        })}
-        subtitle={t("appLock.bioSubtitle")}
-        footer={{
-          label: t("appLock.bioEnable", {
+      <Screen
+        footer={
+          <View style={s.footer}>
+            <Button
+              title={t("appLock.bioEnable", {
+                label: bio.label,
+                interpolation: { escapeValue: false },
+              })}
+              onPress={enableBio}
+            />
+            <Button
+              title={t("appLock.later")}
+              variant="secondary"
+              onPress={onDone}
+            />
+          </View>
+        }
+      >
+        <ScreenHeader
+          title={t("appLock.bioTitle", {
             label: bio.label,
             interpolation: { escapeValue: false },
-          }),
-          onPress: enableBio,
-        }}
-        secondary={{ label: t("appLock.later"), onPress: onDone }}
-      >
+          })}
+          subtitle={t("appLock.bioSubtitle")}
+          back={false}
+        />
         <View style={s.bioIcon}>
-          <Ionicons name={bio.icon} size={48} color={authColors.primary} />
+          <Ionicons name={bio.icon} size={48} color={c.primary} />
         </View>
-      </OnboardingLayout>
+      </Screen>
     );
   }
 
+  const canBack = step === "confirm" || !!onBack;
+
   return (
-    <OnboardingLayout
-      current={current}
-      title={
-        step === "enter" ? t("appLock.createTitle") : t("appLock.confirmTitle")
-      }
-      subtitle={
-        step === "enter"
-          ? t("appLock.createSubtitle")
-          : t("appLock.confirmSubtitle")
-      }
-      onBack={step === "confirm" ? backToEnter : onBack}
-      edgeToEdge
-      showLogo
-    >
+    <Screen edges={["top"]} padH={0}>
+      <ScreenHeader
+        title={
+          step === "enter"
+            ? t("appLock.createTitle")
+            : t("appLock.confirmTitle")
+        }
+        subtitle={
+          step === "enter"
+            ? t("appLock.createSubtitle")
+            : t("appLock.confirmSubtitle")
+        }
+        back={canBack}
+        onBack={step === "confirm" ? backToEnter : onBack}
+      />
       <View style={s.center}>
         <PinKeypad
           error={error}
           onComplete={handle}
           bottomInset={insets.bottom}
+          showLogo
         />
       </View>
-    </OnboardingLayout>
+    </Screen>
   );
 }
 
 /* ===================================================================
-   5) LOCK SCREEN + GATE (kunci otomatis saat app ke background)
-   Tampilan: bar atas (judul + Bantuan), ikon gembok, "Masukkan PIN Kamu",
-   titik, "Lupa PIN?", lalu numpad di dasar layar.
+   5) LOCK SCREEN + GATE
    =================================================================== */
 export function LockScreen({
   onUnlock,
@@ -550,10 +555,11 @@ export function LockScreen({
 }: {
   onUnlock: () => void;
   onForgot?: () => void;
-  /** tombol "Bantuan" di kanan atas; disembunyikan kalau tidak diisi */
   onHelp?: () => void;
 }) {
   const { t } = useTranslation();
+  const c = useColors();
+  const s = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [error, setError] = useState<string>();
   const [bio, setBio] = useState<BiometricInfo>();
@@ -567,12 +573,11 @@ export function LockScreen({
 
   useEffect(() => {
     (async () => {
-      // tampilkan tombol biometrik hanya jika: user mengaktifkan DAN perangkat masih mendukung
       if (!(await isBiometricEnabled())) return;
       const info = await getBiometricInfo();
       if (!info.available) return;
       setBio(info);
-      tryBio(info); // langsung munculkan prompt
+      tryBio(info);
     })();
   }, [tryBio]);
 
@@ -582,10 +587,7 @@ export function LockScreen({
     if (r.lockedUntil) {
       const time = new Date(r.lockedUntil).toLocaleTimeString(
         i18n.language?.startsWith("id") ? "id-ID" : "en-US",
-        {
-          hour: "2-digit",
-          minute: "2-digit",
-        },
+        { hour: "2-digit", minute: "2-digit" },
       );
       return setError(t("appLock.tooMany", { time }));
     }
@@ -594,7 +596,6 @@ export function LockScreen({
 
   return (
     <View style={s.lock}>
-      {/* Bar atas */}
       <View style={[s.topBar, { paddingTop: insets.top + 8 }]}>
         <View style={s.topSide} />
         <Text style={s.topTitle} numberOfLines={1} accessibilityRole="header">
@@ -609,18 +610,13 @@ export function LockScreen({
               accessibilityLabel={t("appLock.help")}
               style={({ pressed }) => [s.helpBtn, pressed && { opacity: 0.7 }]}
             >
-              <Ionicons
-                name="chatbox-outline"
-                size={13}
-                color={authColors.primary}
-              />
+              <Ionicons name="chatbox-outline" size={13} color={c.primary} />
               <Text style={s.helpTxt}>{t("appLock.help")}</Text>
             </Pressable>
           ) : null}
         </View>
       </View>
 
-      {/* Titik di atas, numpad menempel di dasar */}
       <PinKeypad
         error={error}
         onComplete={handle}
@@ -682,7 +678,6 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
 
 /* ===================================================================
    6) AVATAR PICKER (versi lama; kemungkinan sudah tidak dipakai)
-   Avatar yang aktif sekarang: components/Avatar.tsx + lib/avatars.ts
    =================================================================== */
 export const AVATARS = [
   { key: "fox", emoji: "🦊", bg: "#fed7aa" },
@@ -730,6 +725,7 @@ export function AvatarPicker({
   value?: string;
   onChange: (key: string) => void;
 }) {
+  const s = useThemedStyles(makeStyles);
   return (
     <View style={s.avatarGrid}>
       {AVATARS.map((a) => (
@@ -746,160 +742,140 @@ export function AvatarPicker({
 }
 
 /* ===================================================================
-   STYLE
+   STYLE (mengikuti tema dark/light)
    =================================================================== */
 const KEY_H = 64;
 const TOP_SIDE_W = 84;
 
-const s = StyleSheet.create({
-  flex: { flex: 1 },
-  wrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: authColors.surface,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-    color: authColors.text,
-  },
-  sub: {
-    marginTop: 8,
-    fontSize: 14,
-    lineHeight: 20,
-    color: authColors.muted,
-    textAlign: "center",
-  },
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    wrap: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 24,
+      backgroundColor: c.surface,
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: "800",
+      letterSpacing: -0.3,
+      color: c.ink,
+    },
+    sub: {
+      marginTop: 8,
+      fontSize: 14,
+      lineHeight: 20,
+      color: c.muted,
+      textAlign: "center",
+    },
 
-  center: { flex: 1, alignSelf: "stretch", width: "100%" },
+    center: { flex: 1, alignSelf: "stretch", width: "100%" },
+    footer: { gap: space.sm },
 
-  // keypad: titik di atas, numpad di dasar
-  keypad: { flex: 1, alignSelf: "stretch" },
-  mid: {
-    flex: 1,
-    alignSelf: "stretch",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logo: { marginBottom: 16 },
-  dotsBlock: { alignItems: "center", paddingTop: 8 },
-  dots: { flexDirection: "row", gap: 14 },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: authColors.placeholder,
-  },
-  dotOn: {
-    backgroundColor: authColors.primary,
-    borderColor: authColors.primary,
-  },
-  error: {
-    marginTop: 14,
-    minHeight: 18,
-    paddingHorizontal: 24,
-    fontSize: 13,
-    color: authColors.error,
-    textAlign: "center",
-  },
+    keypad: { flex: 1, alignSelf: "stretch" },
+    mid: {
+      flex: 1,
+      alignSelf: "stretch",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    logo: { marginBottom: 16 },
+    dotsBlock: { alignItems: "center", paddingTop: 8 },
+    dots: { flexDirection: "row", gap: 14 },
+    dot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      borderWidth: 1.5,
+      borderColor: c.placeholder,
+    },
+    dotOn: { backgroundColor: c.primary, borderColor: c.primary },
+    error: {
+      marginTop: 14,
+      minHeight: 18,
+      paddingHorizontal: 24,
+      fontSize: 13,
+      color: c.error,
+      textAlign: "center",
+    },
 
-  numpad: {
-    alignSelf: "stretch",
-    backgroundColor: authColors.surface,
-  },
-  numRow: { flexDirection: "row" },
-  key: {
-    flex: 1,
-    height: KEY_H,
-    alignItems: "center",
-    justifyContent: "center",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: authColors.track,
-  },
-  keyDivider: {
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: authColors.track,
-  },
-  keyPressed: { backgroundColor: authColors.primarySoft },
-  keyTxt: { fontSize: 24, fontWeight: "400", color: authColors.text },
+    numpad: { alignSelf: "stretch", backgroundColor: c.surface },
+    numRow: { flexDirection: "row" },
+    key: {
+      flex: 1,
+      height: KEY_H,
+      alignItems: "center",
+      justifyContent: "center",
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+    },
+    keyDivider: {
+      borderRightWidth: StyleSheet.hairlineWidth,
+      borderRightColor: c.line,
+    },
+    keyPressed: { backgroundColor: c.primarySoft },
+    keyTxt: { fontSize: 24, fontWeight: "400", color: c.ink },
 
-  bioIcon: {
-    alignSelf: "center",
-    marginTop: 16,
-    width: 96,
-    height: 96,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: authColors.primarySoft,
-  },
+    bioIcon: {
+      alignSelf: "center",
+      marginTop: 16,
+      width: 96,
+      height: 96,
+      borderRadius: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
 
-  // lock screen
-  lock: { flex: 1, backgroundColor: authColors.surface },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  topSide: { width: TOP_SIDE_W },
-  topSideRight: { alignItems: "flex-end" },
-  topTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 14,
-    fontWeight: "600",
-    color: authColors.text,
-  },
-  helpBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: authColors.primary,
-    backgroundColor: authColors.primarySoft,
-  },
-  helpTxt: { fontSize: 11, fontWeight: "600", color: authColors.primary },
-  lockHero: { alignItems: "center", marginTop: 40, gap: 16 },
-  lockIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: authColors.primarySoft,
-  },
-  lockTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: authColors.text,
-    marginBottom: 20,
-  },
-  forgot: { alignSelf: "center", paddingVertical: 8 },
-  link: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: authColors.primary,
-  },
+    lock: { flex: 1, backgroundColor: c.surface },
+    topBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+    },
+    topSide: { width: TOP_SIDE_W },
+    topSideRight: { alignItems: "flex-end" },
+    topTitle: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: 14,
+      fontWeight: "600",
+      color: c.ink,
+    },
+    helpBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: c.primary,
+      backgroundColor: c.primarySoft,
+    },
+    helpTxt: { fontSize: 11, fontWeight: "600", color: c.primary },
+    lockTitle: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: c.ink,
+      marginBottom: 20,
+    },
+    forgot: { alignSelf: "center", paddingVertical: 8 },
+    link: { fontSize: 13, fontWeight: "700", color: c.primary },
 
-  avatarGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    justifyContent: "center",
-  },
-  avatarItem: {
-    padding: 4,
-    borderRadius: 40,
-    borderWidth: 3,
-    borderColor: "transparent",
-  },
-  avatarOn: { borderColor: authColors.primary },
-});
+    avatarGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 12,
+      justifyContent: "center",
+    },
+    avatarItem: {
+      padding: 4,
+      borderRadius: 40,
+      borderWidth: 3,
+      borderColor: "transparent",
+    },
+    avatarOn: { borderColor: c.primary },
+  });

@@ -99,6 +99,12 @@
     "dailyCaption": "Total pengeluaran bulan ini",
     "centerLabel": "Pengeluaran"
   },
+  "searchUsers": {
+    "title": "Cari pengguna",
+    "placeholder": "Cari username",
+    "hint": "Ketik minimal 3 huruf awal username.",
+    "empty": "Tidak ada pengguna yang cocok."
+  },
   "wallets": {
     "title": "Dompet",
     "addA11y": "Tambah dompet",
@@ -175,6 +181,10 @@
       "members": "Anggota",
       "invitations": "Undangan"
     },
+    "deleteAccount": "Hapus akun",
+    "enablePin": "Aktifkan PIN",
+    "enablePinHint": "Kunci aplikasi dengan PIN 6 digit",
+    "disablePin": "Matikan PIN",
     "changePin": "Ubah PIN",
     "changePinConfirmTitle": "Ubah PIN?",
     "changePinConfirmBody": "Kami akan mengirim kode 6 digit ke email Anda untuk verifikasi. Lanjutkan?",
@@ -204,6 +214,31 @@
       "dark": "Gelap"
     },
     "myInvitesCount": "Undangan saya ({{count}})"
+  },
+
+  "deleteAccount": {
+    "title": "Hapus akun",
+    "subtitle": "Tindakan ini permanen dan tidak bisa dibatalkan.",
+    "warnProfile": "Profil, avatar, dan data login kamu dihapus.",
+    "warnSpaces": "Kamu keluar dari semua space. Space milikmu dipindahkan ke anggota lain, atau diarsipkan jika kamu satu-satunya anggota.",
+    "warnData": "Transaksi yang kamu catat di space bersama tetap ada, tanpa nama kamu.",
+    "confirmLabel": "Ketik \"{{username}}\" untuk konfirmasi",
+    "password": "Password",
+    "googleHint": "Kamu akan diminta masuk dengan Google untuk memastikan ini memang kamu.",
+    "errConfirm": "Username tidak cocok",
+    "errPassword": "Masukkan password kamu",
+    "cta": "Hapus akun saya"
+  },
+  "publicProfile": {
+    "title": "Profil",
+    "level": "Level {{level}}",
+    "joined": "Bergabung {{date}}",
+    "badges": "Badge",
+    "sharedSpaces": "Space bersama",
+    "editProfile": "Edit profil",
+    "notFound": "Profil tidak ditemukan",
+    "loadFailed": "Gagal memuat profil",
+    "retry": "Coba lagi"
   },
   "spaces": {
     "types": {
@@ -502,6 +537,11 @@
     "goals": "Target",
     "budgets": "Anggaran",
     "debts": "Utang"
+  },
+
+  "disablePin": {
+    "title": "Masukkan PIN saat ini",
+    "subtitle": "PIN diperlukan untuk mematikan kunci aplikasi."
   },
   "addTx": {
     "title": "Catat transaksi",

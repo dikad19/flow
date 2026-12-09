@@ -54,25 +54,27 @@ const THEME_MODES: {
   { key: "light", icon: "sunny-outline" },
   { key: "dark", icon: "moon-outline" },
 ];
-/** Status biometrik: tersedia di perangkat atau tidak, dan sudah diaktifkan atau belum. */
+
 function useBiometricSetting() {
   const [info, setInfo] = useState<BiometricInfo>();
   const [enabled, setEnabled] = useState(false);
 
-  useEffect(() => {
-    let off = false;
-    (async () => {
-      const i = await getBiometricInfo();
-      const on = await isBiometricEnabled();
-      if (!off) {
-        setInfo(i);
-        setEnabled(on);
-      }
-    })();
-    return () => {
-      off = true;
-    };
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let off = false;
+      (async () => {
+        const i = await getBiometricInfo();
+        const on = await isBiometricEnabled();
+        if (!off) {
+          setInfo(i);
+          setEnabled(on);
+        }
+      })();
+      return () => {
+        off = true;
+      };
+    }, []),
+  );
 
   const toggle = async (on: boolean) => {
     if (!info?.available) return;
@@ -435,6 +437,11 @@ export default function AccountScreen() {
           })
         )}
         <SettingsRow
+          icon="search-outline"
+          title={t("searchUsers.title")}
+          onPress={() => router.push("/users/search")}
+        />
+        <SettingsRow
           icon="add-circle-outline"
           title={t("account.createSpace")}
           onPress={() => router.push("/spaces/new")}
@@ -454,29 +461,45 @@ export default function AccountScreen() {
           onPress={() => router.push("/profile/password")}
         />
         {LOCK_SUPPORTED ? (
-          <SettingsRow
-            icon="keypad-outline"
-            title={t("account.changePin")}
-            onPress={onChangePin}
-          />
-        ) : null}
-        {bio.info?.available ? (
-          <SettingsRow
-            icon={bio.info.icon}
-            title={t("account.biometricUnlock", {
-              label: bio.info.label,
-              interpolation: { escapeValue: false },
-            })}
-            right={
-              <Switch
-                value={bio.enabled}
-                onValueChange={bio.toggle}
-                trackColor={{ false: colors.line, true: colors.primary }}
-                thumbColor="#FFFFFF"
-                ios_backgroundColor={colors.line}
+          user?.hasPin ? (
+            <>
+              <SettingsRow
+                icon="keypad-outline"
+                title={t("account.changePin")}
+                onPress={onChangePin}
               />
-            }
-          />
+              <SettingsRow
+                icon="lock-open-outline"
+                title={t("account.disablePin")}
+                onPress={() => router.push("/pin/disable")}
+              />
+              {bio.info?.available ? (
+                <SettingsRow
+                  icon={bio.info.icon}
+                  title={t("account.biometricUnlock", {
+                    label: bio.info.label,
+                    interpolation: { escapeValue: false },
+                  })}
+                  right={
+                    <Switch
+                      value={bio.enabled}
+                      onValueChange={bio.toggle}
+                      trackColor={{ false: colors.line, true: colors.primary }}
+                      thumbColor="#FFFFFF"
+                      ios_backgroundColor={colors.line}
+                    />
+                  }
+                />
+              ) : null}
+            </>
+          ) : (
+            <SettingsRow
+              icon="lock-closed-outline"
+              title={t("account.enablePin")}
+              subtitle={t("account.enablePinHint")}
+              onPress={() => router.push("/pin/setup")}
+            />
+          )
         ) : null}
       </SettingsSection>
 
@@ -508,6 +531,12 @@ export default function AccountScreen() {
           title={t("account.logout")}
           danger
           onPress={onLogout}
+        />
+        <SettingsRow
+          icon="trash-outline"
+          title={t("account.deleteAccount")}
+          danger
+          onPress={() => router.push("/profile/delete")}
         />
       </SettingsSection>
     </Screen>

@@ -63,6 +63,7 @@ leaderboardRouter.get("/", requireMember(), async (req, res) => {
         return {
           userId: m.userId,
           username: m.user.username,
+          avatarUrl: m.user.profile?.avatarUrl ?? null,
           name: m.nickname ?? m.user.profile?.displayName ?? m.user.username,
           avatarKey: m.user.profile?.avatarKey ?? null,
           amount: Number(g?._sum.amount ?? 0),

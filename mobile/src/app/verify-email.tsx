@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AuthField } from "../components/AuthField";
-import { OnboardingLayout } from "../components/OnboardingLayout";
+import { Button } from "../components/Button";
+import { ErrorState, Screen, ScreenHeader } from "../components/SpaceUI";
 import { useAuth } from "../lib/auth";
-import { useThemedStyles, type Colors } from "../lib/theme";
+import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { formErrorMessage } from "../lib/validation";
 
 const RESEND_SECONDS = 60;
@@ -15,6 +17,7 @@ const RESEND_SECONDS = 60;
 // ulang langsung berjalan.
 export default function VerifyEmailScreen() {
   const { t } = useTranslation();
+  const c = useColors();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { verifyEmail, resendVerification } = useAuth();
@@ -39,7 +42,7 @@ export default function VerifyEmailScreen() {
     if (!email) router.replace("/login");
   }, [email, router]);
 
-  function goBack() {
+  function backToLogin() {
     router.replace("/login");
   }
 
@@ -76,26 +79,47 @@ export default function VerifyEmailScreen() {
   }
 
   return (
-    <OnboardingLayout
-      onBack={goBack}
-      title={t("verify.title")}
-      subtitle={t("verify.subtitle", { email })}
-      error={error}
-      footer={{
-        label: t("verify.submit"),
-        onPress: onVerify,
-        loading: submitting,
-      }}
-      secondary={{
-        label:
-          cooldown > 0
-            ? t("verify.resendIn", { seconds: cooldown })
-            : t("verify.resend"),
-        onPress: onResend,
-        loading: resending,
-        disabled: cooldown > 0 || submitting,
-      }}
+    <Screen
+      footer={
+        <View style={styles.footer}>
+          <Button
+            title={t("verify.submit")}
+            onPress={onVerify}
+            loading={submitting}
+          />
+          <Button
+            title={
+              cooldown > 0
+                ? t("verify.resendIn", { seconds: cooldown })
+                : t("verify.resend")
+            }
+            variant="secondary"
+            onPress={onResend}
+            loading={resending}
+            disabled={cooldown > 0 || submitting}
+          />
+        </View>
+      }
     >
+      <View style={styles.headerWrap}>
+        <Pressable
+          onPress={backToLogin}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Kembali"
+          style={styles.back}
+        >
+          <Ionicons name="chevron-back" size={22} color={c.ink} />
+        </Pressable>
+        <ScreenHeader
+          title={t("verify.title")}
+          subtitle={t("verify.subtitle", { email })}
+          back={false}
+        />
+      </View>
+
+      {error ? <ErrorState message={error} /> : null}
+
       <AuthField
         label={t("verify.code")}
         placeholder="123456"
@@ -115,15 +139,26 @@ export default function VerifyEmailScreen() {
       {resent && cooldown > 0 && (
         <Text style={styles.sent}>{t("verify.sent")}</Text>
       )}
-    </OnboardingLayout>
+    </Screen>
   );
 }
 
 const createStyles = (c: Colors) =>
   StyleSheet.create({
+    footer: { gap: space.sm },
+    headerWrap: { position: "relative" },
+    back: {
+      position: "absolute",
+      left: -4,
+      top: 0,
+      width: 25,
+      height: 25,
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 1,
+    },
     sent: {
       alignSelf: "center",
-      marginTop: 12,
       fontSize: 12,
       color: c.positive,
     },

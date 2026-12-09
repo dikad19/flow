@@ -22,11 +22,14 @@ import {
   sendPinResetCode,
 } from "../lib/mailer";
 import { bump, clear, count } from "../lib/rateLimit";
+import { OAuth2Client } from "google-auth-library";
+
 export const meRouter = Router();
 
+const googleClient = new OAuth2Client();
 const MAX_PIN_FAILS = 5;
 const PIN_LOCK_MS = 5 * 60 * 1000;
-const AUTO_USERNAME = /^user_[0-9a-f]{10}$/; // username bawaan dari /auth/register
+const AUTO_USERNAME = /^user_[0-9a-f]{10}$/;
 const USERNAME_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 const USERNAME_RESERVE_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -150,6 +153,7 @@ meRouter.patch("/profile", async (req, res) => {
           ...(gender && { gender }),
           ...(finalAvatar && { avatarKey: finalAvatar }),
           ...(name && { fullName: name, displayName: name }),
+          ...(!!finalGender && !!finalAvatar && { onboardingDone: true }),
         };
         await tx.userProfile.upsert({
           where: { userId },
@@ -165,8 +169,7 @@ meRouter.patch("/profile", async (req, res) => {
         });
         if (me.username === username) return;
 
-        // username bawaan boleh diganti bebas; setelah itu ada cooldown 30 hari
-        const isAuto = AUTO_USERNAME.test(me.username);
+        const isAuto = !me.usernameChangedAt || AUTO_USERNAME.test(me.username);
         if (
           !isAuto &&
           me.usernameChangedAt &&
@@ -298,14 +301,7 @@ meRouter.post("/pin", async (req, res) => {
 
   const pinHash = await bcrypt.hash(parsed.data.pin, 12);
   try {
-    await prisma.$transaction([
-      prisma.userSecurity.create({ data: { userId, pinHash } }),
-      prisma.userProfile.upsert({
-        where: { userId },
-        update: { onboardingDone: true },
-        create: { userId, onboardingDone: true },
-      }),
-    ]);
+    await prisma.userSecurity.create({ data: { userId, pinHash } });
   } catch (e) {
     return fail(res, e, "PIN sudah dibuat");
   }
@@ -373,35 +369,26 @@ meRouter.post("/pin/reset", async (req, res) => {
   res.json({ ok: true });
 });
 
-/* ------------------------------------------------------------------ */
-/* Verifikasi PIN lama (login di HP baru). Salah 5x -> kunci 5 menit     */
-/* ------------------------------------------------------------------ */
-meRouter.post("/pin/verify", async (req, res) => {
-  const parsed = z
-    .object({ pin: z.string().regex(/^\d{6}$/) })
-    .safeParse(req.body);
-  if (!parsed.success)
-    return res.status(400).json({ error: "PIN harus 6 digit angka" });
-
-  const userId = req.userId!;
+async function checkPin(userId: string, pin: string) {
   const sec = await prisma.userSecurity.findUnique({ where: { userId } });
-  if (!sec) return res.status(404).json({ error: "PIN belum dibuat" });
+  if (!sec) throw new HttpError(404, "PIN belum dibuat");
 
   if (sec.pinLockedUntil && sec.pinLockedUntil > new Date()) {
     const mins = Math.ceil(
       (sec.pinLockedUntil.getTime() - Date.now()) / 60_000,
     );
-    return res.status(429).json({
-      error: `Terlalu banyak percobaan. Coba lagi dalam ${mins} menit`,
-    });
+    throw new HttpError(
+      429,
+      `Terlalu banyak percobaan. Coba lagi dalam ${mins} menit`,
+    );
   }
 
-  if (await bcrypt.compare(parsed.data.pin, sec.pinHash)) {
+  if (await bcrypt.compare(pin, sec.pinHash)) {
     await prisma.userSecurity.update({
       where: { userId },
       data: { pinFailedCount: 0, pinLockedUntil: null },
     });
-    return res.json({ ok: true });
+    return;
   }
 
   const fails = sec.pinFailedCount + 1;
@@ -413,17 +400,57 @@ meRouter.post("/pin/verify", async (req, res) => {
         pinLockedUntil: new Date(Date.now() + PIN_LOCK_MS),
       },
     });
-    return res
-      .status(429)
-      .json({ error: "Terlalu banyak percobaan. Coba lagi dalam 5 menit" });
+    throw new HttpError(
+      429,
+      "Terlalu banyak percobaan. Coba lagi dalam 5 menit",
+    );
   }
   await prisma.userSecurity.update({
     where: { userId },
     data: { pinFailedCount: fails },
   });
-  res
-    .status(401)
-    .json({ error: `PIN salah. Sisa percobaan: ${MAX_PIN_FAILS - fails}` });
+  // 400, bukan 401: lihat catatan di bawah
+  throw new HttpError(
+    400,
+    `PIN salah. Sisa percobaan: ${MAX_PIN_FAILS - fails}`,
+  );
+}
+
+const pinBody = z.object({ pin: z.string().regex(/^\d{6}$/) });
+
+meRouter.post("/pin/verify", async (req, res) => {
+  const parsed = pinBody.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "PIN harus 6 digit angka" });
+  try {
+    await checkPin(req.userId!, parsed.data.pin);
+  } catch (e) {
+    return fail(res, e);
+  }
+  res.json({ ok: true });
+});
+
+// Matikan PIN: wajib PIN saat ini
+meRouter.post("/pin/disable", async (req, res) => {
+  const parsed = pinBody.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "PIN harus 6 digit angka" });
+
+  const userId = req.userId!;
+  try {
+    await checkPin(userId, parsed.data.pin);
+  } catch (e) {
+    return fail(res, e);
+  }
+
+  await prisma.$transaction([
+    prisma.userSecurity.delete({ where: { userId } }),
+    prisma.pinResetToken.updateMany({
+      where: { userId, usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+  ]);
+  res.json({ ok: true });
 });
 
 async function checkPassword(userId: string, password: string) {
@@ -504,6 +531,146 @@ meRouter.post("/password", async (req, res) => {
     data: { passwordHash: await bcrypt.hash(newPassword, 12) },
   });
   res.json({ ok: true });
+});
+
+const deleteAccountSchema = z
+  .object({
+    password: z.string().min(1).max(72).optional(),
+    idToken: z.string().min(1).optional(),
+  })
+  .refine((d) => d.password || d.idToken, "Data tidak valid");
+
+// Hapus akun: butuh password (atau token Google baru untuk akun tanpa password)
+meRouter.post("/delete", async (req, res) => {
+  const parsed = deleteAccountSchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "Data tidak valid" });
+
+  const userId = req.userId!;
+  const failKey = `del:fail:${userId}`;
+  if (count(failKey) >= 5)
+    return res
+      .status(429)
+      .json({ error: "Terlalu banyak percobaan. Coba lagi nanti." });
+
+  const u = await prisma.user.findFirst({
+    where: { id: userId, deletedAt: null },
+    select: { passwordHash: true, googleId: true },
+  });
+  if (!u) return res.status(404).json({ error: "Akun tidak ditemukan" });
+
+  let ok = false;
+  if (u.passwordHash) {
+    ok =
+      !!parsed.data.password &&
+      (await bcrypt.compare(parsed.data.password, u.passwordHash));
+  } else if (u.googleId && parsed.data.idToken) {
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: parsed.data.idToken,
+        audience: process.env.GOOGLE_WEB_CLIENT_ID!,
+      });
+      ok = ticket.getPayload()?.sub === u.googleId;
+    } catch {
+      ok = false;
+    }
+  }
+  if (!ok) {
+    bump(failKey, 15 * 60_000);
+    return res.status(400).json({
+      error: u.passwordHash ? "Password salah" : "Verifikasi Google gagal",
+    });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const now = new Date();
+
+    const owned = await tx.spaceMember.findMany({
+      where: { userId, role: "OWNER" },
+      select: { spaceId: true },
+    });
+    for (const { spaceId } of owned) {
+      const others = await tx.spaceMember.findMany({
+        where: { spaceId, userId: { not: userId }, leftAt: null },
+        orderBy: { joinedAt: "asc" },
+        select: { id: true, role: true },
+      });
+      if (others.length === 0) {
+        await tx.space.update({
+          where: { id: spaceId },
+          data: { archivedAt: now },
+        });
+      } else {
+        const heir =
+          others.find((m) => m.role === "ADMIN") ??
+          others.find((m) => m.role === "MEMBER") ??
+          others[0];
+        await tx.spaceMember.update({
+          where: { id: heir.id },
+          data: { role: "OWNER" },
+        });
+      }
+    }
+
+    await tx.spaceMember.deleteMany({ where: { userId } });
+    await tx.invitation.updateMany({
+      where: {
+        status: "PENDING",
+        OR: [{ inviterId: userId }, { inviteeId: userId }],
+      },
+      data: { status: "CANCELLED", respondedAt: now },
+    });
+    await tx.settlement.updateMany({
+      where: {
+        status: "PENDING",
+        OR: [{ fromUserId: userId }, { toUserId: userId }],
+      },
+      data: { status: "REJECTED" },
+    });
+
+    await tx.session.deleteMany({ where: { userId } });
+    await tx.pushToken.deleteMany({ where: { userId } });
+    await tx.passwordResetToken.deleteMany({ where: { userId } });
+    await tx.pinResetToken.deleteMany({ where: { userId } });
+    await tx.userSecurity.deleteMany({ where: { userId } });
+    await tx.notification.deleteMany({ where: { userId } });
+    await tx.usernameHistory.deleteMany({ where: { userId } });
+    await tx.userBlock.deleteMany({
+      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+    });
+
+    await tx.userProfile.updateMany({
+      where: { userId },
+      data: {
+        fullName: null,
+        displayName: null,
+        avatarUrl: null,
+        avatarKey: null,
+        gender: null,
+        bio: null,
+        phone: null,
+        birthDate: null,
+        occupation: null,
+        monthlyIncome: null,
+        searchableByUsername: false,
+      },
+    });
+
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        status: "DELETED",
+        deletedAt: now,
+        email: `deleted_${userId}@deleted.invalid`,
+        username: `deleted_${crypto.randomBytes(4).toString("hex")}`,
+        passwordHash: null,
+        googleId: null,
+        emailVerified: null,
+      },
+    });
+  });
+
+  res.status(204).end();
 });
 
 meRouter.get("/progress", async (req, res) => {

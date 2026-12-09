@@ -32,7 +32,13 @@
           "iosUrlScheme": "com.googleusercontent.apps.ISI_ID_ASLI_KAMU"
         }
       ],
-      ["expo-notifications", { "color": "#263B63" }],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#263B63"
+        }
+      ],
       [
         "expo-splash-screen",
         {
