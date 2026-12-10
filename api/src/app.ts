@@ -35,13 +35,16 @@ app.use(helmet());
 //     origin: process.env.CORS_ORIGINS?.split(",") ?? false,
 //   }),
 // );
-const allowed = process.env.CORS_ORIGINS?.split(",").map((s) => s.trim());
+const allowed = process.env.CORS_ORIGINS?.split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 
 app.use(
   cors({
     origin: allowed?.length ? allowed : true, // kosong = izinkan semua
   }),
 );
+
 const importLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
