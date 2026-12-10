@@ -43,7 +43,12 @@ import {
 } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
-
+import { BottomSheet } from "../../../components/BottomSheet";
+import { FormatTabs } from "../../../components/FormatTabs";
+import {
+  exportTransactions,
+  type ExportFormat,
+} from "../../../lib/walletStatement";
 // Sama dengan layar Dompet
 const R = 4;
 
@@ -124,7 +129,7 @@ function Stat({
 }
 
 export default function WalletDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { walletId } = useLocalSearchParams<{ walletId: string }>();
@@ -135,7 +140,9 @@ export default function WalletDetailScreen() {
   const [offset, setOffset] = useState(0);
   const { from, to } = monthRange(offset);
   const [archiving, setArchiving] = useState(false);
-
+  const [exporting, setExporting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [format, setFormat] = useState<ExportFormat>("pdf");
   // Label jenis dompet mengikuti bahasa aktif; fallback ke label bawaan
   const typeLabel = (type: WalletType) =>
     t(`wallet.type.${type}`, { defaultValue: WALLET_TYPE_LABEL[type] });
@@ -270,7 +277,61 @@ export default function WalletDetailScreen() {
     }
   }
 
-  /* ----- keadaan awal ----- */
+  async function onExport() {
+    if (!spaceId || !wallet || exporting) return;
+    setExporting(true);
+    try {
+      const monthsLong = t("month.long", { returnObjects: true }) as string[];
+      const periodLabel = `${monthsLong[from.getMonth()]} ${from.getFullYear()}`;
+      const slug =
+        wallet.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "dompet";
+      const r = await exportTransactions({
+        spaceId,
+        from,
+        to,
+        walletId: wallet.id,
+        format,
+        fileName: `mutasi-${slug}-${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}`,
+        walletName: wallet.name,
+        walletType: typeLabel(wallet.type),
+        periodLabel,
+        generatedAt: new Date().toLocaleDateString(
+          i18n.language?.startsWith("id") ? "id-ID" : "en-US",
+          { day: "numeric", month: "long", year: "numeric" },
+        ),
+        currency: "IDR",
+        accent: colors.primary,
+        dialogTitle: t("walletDetail.export.dialogTitle"),
+        labels: {
+          title: t("walletDetail.export.docTitle"),
+          period: t("walletDetail.export.period"),
+          generated: t("walletDetail.export.generated"),
+          income: t("walletDetail.export.in"),
+          expense: t("walletDetail.export.out"),
+          net: t("walletDetail.export.net"),
+          description: t("walletDetail.export.description"),
+          noCategory: t("ui.noCategory"),
+          empty: t("walletDetail.export.empty"),
+        },
+      });
+      if (r.count === 0) {
+        showMessage(
+          t("walletDetail.export.failTitle"),
+          t("walletDetail.export.empty"),
+        );
+      } else {
+        setExportOpen(false);
+      }
+    } catch (e) {
+      showMessage(t("walletDetail.export.failTitle"), formErrorMessage(e));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   if (wallets.loading) {
     return (
       <Screen>
@@ -495,7 +556,25 @@ export default function WalletDetailScreen() {
 
       {/* Transaksi */}
       <View style={styles.section}>
-        <SectionTitle>{t("transactions.title")}</SectionTitle>
+        <View style={styles.sectionHead}>
+          <SectionTitle>{t("transactions.title")}</SectionTitle>
+          <Pressable
+            onPress={() => setExportOpen(true)}
+            disabled={txs.loading}
+            accessibilityRole="button"
+            accessibilityLabel={t("walletDetail.export.a11y")}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.exportBtn,
+              (pressed || txs.loading) && { opacity: 0.6 },
+            ]}
+          >
+            <Ionicons name="download-outline" size={14} color={colors.ink} />
+            <Text style={styles.exportText}>
+              {t("walletDetail.export.button")}
+            </Text>
+          </Pressable>
+        </View>
         <MonthStepper from={from} offset={offset} onChange={setOffset} />
 
         <View style={styles.summary}>
@@ -624,6 +703,24 @@ export default function WalletDetailScreen() {
           )}
         </Pressable>
       ) : null}
+      <BottomSheet
+        visible={exportOpen}
+        onClose={() => !exporting && setExportOpen(false)}
+        title={t("walletDetail.export.dialogTitle")}
+      >
+        <View style={{ gap: space.md }}>
+          <FormatTabs
+            value={format}
+            onChange={setFormat}
+            disabled={exporting}
+          />
+          <SaveButton
+            title={t("walletDetail.export.button")}
+            onPress={onExport}
+            loading={exporting}
+          />
+        </View>
+      </BottomSheet>
     </Screen>
   );
 }
@@ -631,6 +728,25 @@ export default function WalletDetailScreen() {
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     section: { gap: space.sm },
+    sectionHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: space.sm,
+    },
+    exportBtn: {
+      minHeight: 28,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 5,
+      paddingHorizontal: 10,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    exportText: { fontSize: 12, fontWeight: "500", color: c.ink },
 
     /* kartu utama: warna tema */
     hero: {

@@ -1,12 +1,15 @@
 import { StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { Pulse } from "./Pulse";
-import { authColors } from "./authTheme";
+import { space, useThemedStyles, type Colors } from "../lib/theme";
 
 /** Placeholder saat daftar transaksi dimuat: lebih tenang daripada spinner dan menjaga tinggi layout. */
 export function TxSkeleton({ rows = 6 }: { rows?: number }) {
+  const { t } = useTranslation();
+  const s = useThemedStyles(makeStyles);
   return (
     <Pulse>
-      <View accessibilityLabel="Memuat transaksi">
+      <View accessibilityLabel={t("transactions.loading")}>
         <View style={s.dayBar} />
         <View style={s.card}>
           {Array.from({ length: rows }, (_, i) => (
@@ -28,40 +31,41 @@ export function TxSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
-const s = StyleSheet.create({
-  dayBar: {
-    width: 90,
-    height: 12,
-    borderRadius: 6,
-    marginTop: 4,
-    marginBottom: 10,
-    backgroundColor: authColors.track,
-  },
-  card: {
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: authColors.border,
-    backgroundColor: authColors.surface,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 14,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: authColors.track,
-  },
-  texts: { flex: 1, gap: 8 },
-  bar: { height: 12, borderRadius: 6, backgroundColor: authColors.track },
-  barSm: { height: 10 },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: authColors.border,
-  },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    dayBar: {
+      width: 90,
+      height: 12,
+      borderRadius: 6,
+      marginTop: 4,
+      marginBottom: space.sm + 2,
+      backgroundColor: c.track,
+    },
+    card: {
+      paddingHorizontal: space.md,
+      paddingVertical: 4,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 14,
+    },
+    avatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 6,
+      backgroundColor: c.track,
+    },
+    texts: { flex: 1, gap: 8 },
+    bar: { height: 12, borderRadius: 6, backgroundColor: c.track },
+    barSm: { height: 10 },
+    divider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: c.line,
+    },
+  });

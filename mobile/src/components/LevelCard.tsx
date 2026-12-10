@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
-import { AvatarWithBorder } from "./AvatarWithBorder";
+import { Avatar } from "./Avatar";
+import { AVATAR_KEYS } from "../lib/avatars";
 import { useAuth } from "../lib/auth";
 import { levelColor } from "../lib/levelAssets";
 import type { Progress } from "../lib/progress";
@@ -17,13 +18,11 @@ export function LevelCard({ progress }: { progress: Progress }) {
 
   return (
     <View style={styles.card}>
-      <AvatarWithBorder
-        avatarKey={user?.avatarKey}
-        avatarUrl={user?.avatarUrl}
+      <Avatar
+        circle
+        avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
         name={user?.name ?? user?.username}
-        level={progress.level}
         size={70}
-        showLevel
       />
 
       <Text style={styles.name} numberOfLines={1}>
@@ -57,13 +56,13 @@ const createStyles = (c: Colors) =>
     card: {
       alignItems: "center",
       paddingHorizontal: 20,
-      paddingTop: 8,
+      paddingTop: 20,
       paddingBottom: 20,
       borderRadius: R,
       backgroundColor: c.paper,
     },
     name: {
-      marginTop: 0,
+      marginTop: 10,
       fontSize: 18,
       fontWeight: "500",
       color: c.ink,

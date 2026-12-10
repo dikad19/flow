@@ -425,7 +425,12 @@ export default function DashboardScreen() {
                         key={w.id}
                         wallet={w}
                         currency={currency}
-                        onPress={() => router.navigate("/wallets")}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/wallets/[walletId]",
+                            params: { walletId: w.id },
+                          })
+                        }
                       />
                     ))}
                     {canAdd ? (
@@ -510,10 +515,6 @@ export default function DashboardScreen() {
   );
 }
 
-/**
- * Satu kartu di carousel. Mengambil detail anggota dan utang untuk space-nya
- * sendiri. Hanya informasi: tidak mengganti space aktif.
- */
 function SpaceCard({
   space,
   visible,

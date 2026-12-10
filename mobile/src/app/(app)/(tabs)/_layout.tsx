@@ -1,16 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, Tabs } from "expo-router";
-import { AvatarWithBorder } from "../../../components/AvatarWithBorder";
+import { Avatar } from "../../../components/Avatar";
+import { AVATAR_KEYS } from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
 import { useEffect, type ComponentProps } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { useProgress } from "../../../lib/progress";
+import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { hasRole } from "../../../lib/spaces";
 import { useSpaces } from "../../../lib/SpaceContext";
@@ -55,11 +50,6 @@ function TabItem({
     });
   }, [focused, progress]);
 
-  const filledStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-  const outlineStyle = useAnimatedStyle(() => ({
-    opacity: 1 - progress.value,
-  }));
-
   return (
     <Pressable
       onPress={onPress}
@@ -82,12 +72,10 @@ function TabItem({
 
 function AvatarTabItem({
   label,
-  level,
   focused,
   onPress,
 }: {
   label: string;
-  level?: number;
   focused: boolean;
   onPress: () => void;
 }) {
@@ -95,7 +83,6 @@ function AvatarTabItem({
   const { user } = useAuth();
   const u = user as {
     avatarKey?: string | null;
-    avatarUrl?: string | null;
     name?: string | null;
     username?: string;
   } | null;
@@ -109,11 +96,10 @@ function AvatarTabItem({
       accessibilityLabel={label}
     >
       <View style={{ opacity: focused ? 1 : 0.8 }}>
-        <AvatarWithBorder
-          avatarKey={u?.avatarKey}
-          avatarUrl={u?.avatarUrl}
+        <Avatar
+          circle
+          avatarKey={u?.avatarKey ?? AVATAR_KEYS[0]}
           name={u?.name ?? u?.username}
-          level={level ?? 1}
           size={28}
         />
       </View>
@@ -146,7 +132,6 @@ function CustomTabBar({ state, descriptors }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const styles = useThemedStyles(makeStyles);
   const { contentMax } = useLayout();
-  const progress = useProgress();
   // Tab dengan href: null (mis. tombol plus untuk VIEWER) tidak ditampilkan
   const routes = state.routes.filter(
     (r) => (descriptors[r.key].options as any).href !== null,
@@ -182,7 +167,6 @@ function CustomTabBar({ state, descriptors }: BottomTabBarProps) {
               <AvatarTabItem
                 key={route.key}
                 label={(options.title as string) ?? route.name}
-                level={progress.data?.level}
                 focused={route.key === activeKey}
                 onPress={() => press(route, route.key === activeKey)}
               />
@@ -262,11 +246,6 @@ const makeStyles = (c: Colors) =>
     iconBox: {
       width: 40,
       height: 32,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    iconLayer: {
-      ...StyleSheet.absoluteFillObject,
       alignItems: "center",
       justifyContent: "center",
     },

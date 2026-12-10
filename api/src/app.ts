@@ -24,6 +24,7 @@ import { internalRouter } from "./routes/internal";
 import { settlementsRouter } from "./routes/settlements";
 import { leaderboardRouter } from "./routes/leaderboard";
 import { usersRouter } from "./routes/users";
+import { transactionsIORouter } from "./routes/transactionsIO";
 
 export const app = express();
 app.set("trust proxy", 1);
@@ -41,8 +42,22 @@ app.use(
     origin: allowed?.length ? allowed : true, // kosong = izinkan semua
   }),
 );
-app.use(express.json({ limit: "100kb" }));
+const importLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Terlalu banyak impor. Coba lagi nanti." },
+});
+app.use(
+  "/spaces/:spaceId/transactions/import",
+  requireAuth,
+  importLimiter,
+  express.json({ limit: "4mb" }),
+);
 
+app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: "100kb" }));
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
 const authLimiter = rateLimit({
@@ -52,6 +67,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Terlalu banyak percobaan. Coba lagi nanti." },
 });
+
 app.use("/auth", authLimiter, authRouter);
 app.use("/spaces/:spaceId/budgets", requireAuth, budgetsRouter);
 app.use("/spaces/:spaceId/goals", requireAuth, goalsRouter);
@@ -59,6 +75,7 @@ app.use("/spaces/:spaceId/debts", requireAuth, debtsRouter);
 app.use("/spaces/:spaceId/invitations", requireAuth, spaceInvitationsRouter);
 app.use("/spaces/:spaceId/wallets", requireAuth, walletsRouter);
 app.use("/spaces/:spaceId/categories", requireAuth, categoriesRouter);
+app.use("/spaces/:spaceId/transactions", requireAuth, transactionsIORouter);
 app.use("/spaces/:spaceId/transactions", requireAuth, transactionsRouter);
 app.use("/spaces/:spaceId/dashboard", requireAuth, dashboardRouter);
 app.use("/spaces/:spaceId/bills", requireAuth, billsRouter);
@@ -70,6 +87,7 @@ app.use("/invitations", requireAuth, myInvitationsRouter);
 app.use("/me", requireAuth, meRouter);
 app.use("/internal", internalRouter);
 app.use("/notifications", requireAuth, notificationsRouter);
+
 app.use((_req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan" });
 });

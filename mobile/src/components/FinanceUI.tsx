@@ -328,7 +328,7 @@ function IconButton({
   );
 }
 
-function LevelPill({
+export function LevelPill({
   level,
   name,
   onPress,
@@ -343,8 +343,9 @@ function LevelPill({
   return (
     <Pressable
       onPress={onPress}
+      disabled={!onPress}
       hitSlop={6}
-      accessibilityRole="button"
+      accessibilityRole={onPress ? "button" : "text"}
       accessibilityLabel={
         name
           ? t("ui.level.a11yNamed", { level, name })

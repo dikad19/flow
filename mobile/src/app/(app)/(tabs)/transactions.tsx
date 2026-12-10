@@ -10,10 +10,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import {
-  Divider,
   MonthStepper,
   SpaceSwitcher,
   TxRow,
@@ -32,7 +32,9 @@ import {
   useThemedStyles,
   type Colors,
 } from "../../../lib/theme";
+import { useDebounced } from "../../../lib/useDebounced";
 import { useLoad } from "../../../lib/useLoad";
+import { BottomSheet } from "../../../components/BottomSheet";
 
 const R = 6;
 const BTN_H = 32;
@@ -99,6 +101,37 @@ function FilterBar({
   );
 }
 
+function Chip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.chipActive,
+        pressed && !selected && { opacity: 0.7 },
+      ]}
+    >
+      <Text
+        style={[styles.chipText, selected && styles.chipTextActive]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function AddButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -116,12 +149,31 @@ function AddButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+function MoreButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t("transactions.more", { defaultValue: "Lainnya" })}
+      hitSlop={6}
+      style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.7 }]}
+    >
+      <Ionicons name="ellipsis-horizontal" size={16} color={c.ink} />
+    </Pressable>
+  );
+}
+
 function RetryButton({
   title,
   onPress,
+  icon = "refresh-outline",
 }: {
   title: string;
   onPress: () => void;
+  icon?: IconName;
 }) {
   const c = useColors();
   const styles = useThemedStyles(createStyles);
@@ -131,7 +183,7 @@ function RetryButton({
       accessibilityRole="button"
       style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="refresh-outline" size={16} color={c.ink} />
+      <Ionicons name={icon} size={16} color={c.ink} />
       <Text style={styles.retryText}>{title}</Text>
     </Pressable>
   );
@@ -143,18 +195,38 @@ export default function TransactionsScreen() {
   const styles = useThemedStyles(createStyles);
 
   const { active } = useSpaces();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState<Filter>("ALL");
+  const [search, setSearch] = useState("");
+  const [walletId, setWalletId] = useState<string | undefined>();
+  const [categoryId, setCategoryId] = useState<string | undefined>();
+
   const { from, to } = monthRange(offset);
   const spaceId = active?.id ?? null;
   const type = filter === "ALL" ? undefined : filter;
+  const q = useDebounced(search.trim(), 400) || undefined;
+
+  // Ganti space → reset filter yang spesifik per-space
+  useEffect(() => {
+    setWalletId(undefined);
+    setCategoryId(undefined);
+  }, [spaceId]);
 
   const { data, error, loading, refreshing, refresh, retry } = useLoad(
     () =>
       spaceId
-        ? financeApi.transactions(spaceId, { from, to, type })
+        ? financeApi.transactions(spaceId, {
+            from,
+            to,
+            type,
+            q,
+            walletId,
+            categoryId,
+          })
         : Promise.resolve(null),
-    [spaceId, offset, filter],
+    [spaceId, offset, filter, q, walletId, categoryId],
   );
 
   const summary = useLoad(
@@ -163,13 +235,41 @@ export default function TransactionsScreen() {
     [spaceId, offset],
   );
 
+  const wallets = useLoad(
+    () => (spaceId ? financeApi.wallets(spaceId) : Promise.resolve(null)),
+    [spaceId],
+  );
+  const categories = useLoad(
+    () => (spaceId ? financeApi.categories(spaceId) : Promise.resolve(null)),
+    [spaceId],
+  );
+
+  const categoryOptions = useMemo(
+    () => (categories.data ?? []).filter((x) => !type || x.type === type),
+    [categories.data, type],
+  );
+
+  const activeFilterCount = (walletId ? 1 : 0) + (categoryId ? 1 : 0);
+  const filtered = filter !== "ALL" || !!q || activeFilterCount > 0;
+
+  function resetFilters() {
+    setFilter("ALL");
+    setSearch("");
+    setWalletId(undefined);
+    setCategoryId(undefined);
+  }
+
   const [more, setMore] = useState<Tx[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const busy = useRef(false);
+  const epoch = useRef(0); // naik setiap kali halaman pertama berganti
 
   useEffect(() => {
+    epoch.current += 1;
+    busy.current = false;
+    setLoadingMore(false);
     setMore([]);
     setCursor(data?.nextCursor ?? null);
     setMoreError(false);
@@ -177,6 +277,7 @@ export default function TransactionsScreen() {
 
   async function loadMore() {
     if (!spaceId || !cursor || busy.current) return;
+    const myEpoch = epoch.current;
     busy.current = true;
     setLoadingMore(true);
     setMoreError(false);
@@ -185,15 +286,21 @@ export default function TransactionsScreen() {
         from,
         to,
         type,
+        q,
+        walletId,
+        categoryId,
         cursor,
       });
+      if (myEpoch !== epoch.current) return; // filter/bulan sudah berganti, buang hasil
       setMore((prev) => [...prev, ...page.items]);
       setCursor(page.nextCursor);
     } catch {
-      setMoreError(true);
+      if (myEpoch === epoch.current) setMoreError(true);
     } finally {
-      busy.current = false;
-      setLoadingMore(false);
+      if (myEpoch === epoch.current) {
+        busy.current = false;
+        setLoadingMore(false);
+      }
     }
   }
 
@@ -209,7 +316,10 @@ export default function TransactionsScreen() {
   }
 
   const groups = useMemo(() => {
-    const items = [...(data?.items ?? []), ...more];
+    const seen = new Set<string>();
+    const items = [...(data?.items ?? []), ...more].filter((x) =>
+      seen.has(x.id) ? false : (seen.add(x.id), true),
+    );
     const map = new Map<string, Tx[]>();
     for (const tx of items) {
       const key = dayKey(new Date(tx.date));
@@ -235,7 +345,7 @@ export default function TransactionsScreen() {
   const currency = summary.data?.currency ?? "IDR";
   const showAuthor = !!active && active.type !== "PERSONAL";
   const canAdd = !!active && hasRole(active.role, "MEMBER");
-  const filtered = filter !== "ALL";
+
   const reachedEnd = groups.length > 0 && !cursor && !loadingMore && !moreError;
 
   return (
@@ -254,6 +364,7 @@ export default function TransactionsScreen() {
           </Text>
           <View style={styles.headerActions}>
             <SpaceSwitcher variant="pill" />
+            <MoreButton onPress={() => setMenuOpen(true)} />
             {canAdd ? <AddButton onPress={() => router.push("/add")} /> : null}
           </View>
         </View>
@@ -263,7 +374,66 @@ export default function TransactionsScreen() {
       <MonthSummary data={summary.data} loading={summary.loading} />
 
       <View style={styles.list}>
-        <FilterBar value={filter} onChange={setFilter} />
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Ionicons name="search-outline" size={16} color={c.muted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t("transactions.search.placeholder")}
+              placeholderTextColor={c.muted}
+              style={styles.searchInput}
+              returnKeyType="search"
+              autoCorrect={false}
+              accessibilityLabel={t("transactions.search.placeholder")}
+            />
+            {search ? (
+              <Pressable
+                onPress={() => setSearch("")}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.clear")}
+              >
+                <Ionicons name="close-circle" size={16} color={c.muted} />
+              </Pressable>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => setFilterOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t("transactions.filter.title")}
+            style={({ pressed }) => [
+              styles.filterBtn,
+              activeFilterCount > 0 && styles.filterBtnActive,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <Ionicons
+              name={activeFilterCount > 0 ? "funnel" : "funnel-outline"}
+              size={15}
+              color={activeFilterCount > 0 ? c.onPrimary : c.ink}
+            />
+            <Text
+              style={[
+                styles.filterBtnText,
+                activeFilterCount > 0 && { color: c.onPrimary },
+              ]}
+              numberOfLines={1}
+            >
+              {activeFilterCount > 0
+                ? `${t("transactions.filter.title")} · ${activeFilterCount}`
+                : t("transactions.filter.title")}
+            </Text>
+          </Pressable>
+        </View>
+
+        <FilterBar
+          value={filter}
+          onChange={(f) => {
+            setFilter(f);
+            setCategoryId(undefined);
+          }}
+        />
 
         {loading ? (
           <TxSkeleton />
@@ -295,7 +465,7 @@ export default function TransactionsScreen() {
               filtered
                 ? {
                     label: t("transactions.empty.showAll"),
-                    onPress: () => setFilter("ALL"),
+                    onPress: resetFilters,
                     variant: "ghost",
                   }
                 : canAdd
@@ -362,6 +532,12 @@ export default function TransactionsScreen() {
                 title={t("transactions.moreError")}
                 onPress={loadMore}
               />
+            ) : cursor ? (
+              <RetryButton
+                icon="chevron-down-outline"
+                title={t("transactions.loadMore")}
+                onPress={loadMore}
+              />
             ) : reachedEnd ? (
               <View style={styles.footer}>
                 <Text style={styles.endText}>{t("transactions.allShown")}</Text>
@@ -370,6 +546,130 @@ export default function TransactionsScreen() {
           </>
         )}
       </View>
+
+      <BottomSheet
+        visible={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title={t("transactions.filter.title")}
+      >
+        <View style={{ gap: space.md }}>
+          <Text style={styles.sheetLabel}>
+            {t("transactions.filter.wallet")}
+          </Text>
+          <View style={styles.chips}>
+            <Chip
+              label={t("transactions.filter.all")}
+              selected={!walletId}
+              onPress={() => setWalletId(undefined)}
+            />
+            {(wallets.data ?? []).map((w) => (
+              <Chip
+                key={w.id}
+                label={w.name}
+                selected={walletId === w.id}
+                onPress={() => setWalletId(w.id)}
+              />
+            ))}
+          </View>
+
+          {filter !== "TRANSFER" ? (
+            <>
+              <Text style={styles.sheetLabel}>
+                {t("transactions.filter.category")}
+              </Text>
+              <View style={styles.chips}>
+                <Chip
+                  label={t("transactions.filter.all")}
+                  selected={!categoryId}
+                  onPress={() => setCategoryId(undefined)}
+                />
+                {categoryOptions.map((k) => (
+                  <Chip
+                    key={k.id}
+                    label={k.name}
+                    selected={categoryId === k.id}
+                    onPress={() => setCategoryId(k.id)}
+                  />
+                ))}
+              </View>
+            </>
+          ) : null}
+
+          <View style={{ flexDirection: "row", gap: space.sm }}>
+            <Pressable
+              style={[styles.retryBtn, { flex: 1 }]}
+              accessibilityRole="button"
+              onPress={() => {
+                setWalletId(undefined);
+                setCategoryId(undefined);
+              }}
+            >
+              <Text style={styles.retryText}>
+                {t("transactions.filter.reset")}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.retryBtn,
+                { flex: 1, backgroundColor: c.primary, borderColor: c.primary },
+              ]}
+              accessibilityRole="button"
+              onPress={() => setFilterOpen(false)}
+            >
+              <Text style={[styles.retryText, { color: c.onPrimary }]}>
+                {t("transactions.filter.apply")}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={t("transactions.dataTitle", t("transactions.csv.title"))}
+      >
+        <View style={{ gap: space.sm }}>
+          {canAdd ? (
+            <Pressable
+              style={({ pressed }) => [
+                styles.menuRow,
+                pressed && { opacity: 0.8 },
+              ]}
+              accessibilityRole="button"
+              onPress={() => {
+                setMenuOpen(false);
+                router.push("/transactions/import");
+              }}
+            >
+              <Ionicons name="download-outline" size={20} color={c.primary} />
+              <Text style={styles.menuText}>
+                {t("transactions.import", {
+                  defaultValue: t("transactions.csv.import"),
+                })}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            style={({ pressed }) => [
+              styles.menuRow,
+              pressed && { opacity: 0.8 },
+            ]}
+            accessibilityRole="button"
+            onPress={() => {
+              setMenuOpen(false);
+              router.push("/transactions/export");
+            }}
+          >
+            <Ionicons name="share-outline" size={20} color={c.primary} />
+            <Text style={styles.menuText}>
+              {t("transactions.export", {
+                defaultValue: t("transactions.csv.export"),
+              })}
+            </Text>
+          </Pressable>
+        </View>
+      </BottomSheet>
     </Screen>
   );
 }
@@ -388,6 +688,27 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       gap: space.sm,
     },
+    moreBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    menuRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      padding: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    menuText: { fontSize: 14, fontWeight: "500", color: c.ink },
     title: {
       fontSize: 16,
       lineHeight: 28,
@@ -404,6 +725,47 @@ const createStyles = (c: Colors) =>
       justifyContent: "center",
     },
     list: { gap: space.md },
+    searchRow: { flexDirection: "row", gap: space.sm },
+    searchBox: {
+      flex: 1,
+      minHeight: 36,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    searchInput: { flex: 1, fontSize: 14, color: c.ink, paddingVertical: 0 },
+    filterBtn: {
+      minHeight: 36,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingHorizontal: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    filterBtnActive: { backgroundColor: c.primary, borderColor: c.primary },
+    filterBtnText: { fontSize: 13, fontWeight: "500", color: c.ink },
+    sheetLabel: { fontSize: 12, fontWeight: "600", color: c.muted },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+    chip: {
+      paddingHorizontal: space.md,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    chipActive: { backgroundColor: c.primary, borderColor: c.primary },
+    chipText: { fontSize: 13, fontWeight: "500", color: c.ink },
+    chipTextActive: { color: c.onPrimary },
     filterBar: {
       flexDirection: "row",
       gap: 2,

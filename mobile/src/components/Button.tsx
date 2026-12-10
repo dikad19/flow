@@ -72,7 +72,7 @@ const createStyles = (c: Colors) =>
   StyleSheet.create({
     base: {
       minHeight: BTN_H,
-      borderRadius: R,
+      borderRadius: 4,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 16,

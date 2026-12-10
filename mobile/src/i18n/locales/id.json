@@ -265,6 +265,61 @@
     "forgotMessage": "Anda akan dikeluarkan dari akun. Setelah masuk lagi, Anda dapat membuat PIN baru dengan mengonfirmasi password.",
     "logout": "Keluar"
   },
+  "exportTx": {
+    "title": "Ekspor transaksi",
+    "subtitle": "Dari {{name}}",
+    "action": "Ekspor CSV",
+    "range": "Rentang tanggal",
+    "ranges": {
+      "month": "Bulan ini",
+      "lastMonth": "Bulan lalu",
+      "year": "Tahun ini",
+      "all": "Semua"
+    },
+    "allTime": "Semua transaksi",
+    "hint": "Transaksi privat milik anggota lain tidak ikut. File bisa diimpor ulang atau dibuka di Excel dan Google Sheets.",
+    "empty": "Tidak ada transaksi pada rentang ini.",
+    "done": "{{count}} transaksi diekspor",
+    "truncated": "Dibatasi 20.000 transaksi. Pilih rentang yang lebih sempit untuk sisanya."
+  },
+  "importTx": {
+    "title": "Impor transaksi",
+    "subtitle": "Ke {{name}}",
+    "viewerOnly": "Peran Anda hanya bisa melihat transaksi.",
+    "errEmpty": "File kosong atau tidak ada baris data.",
+    "errTooMany": "Maksimal {{max}} baris per file.",
+    "line": "Baris {{n}}:",
+    "more": "dan {{n}} lainnya",
+    "finish": "Selesai",
+    "confirm": "Impor {{count}} transaksi",
+    "intro": "Impor riwayat pemasukan, pengeluaran, dan transfer dari file CSV supaya tidak mulai dari nol. Kolom wajib: tanggal, tipe, jumlah, dompet.",
+    "introFormat": "Tanggal YYYY-MM-DD atau DD/MM/YYYY. Tipe: INCOME, EXPENSE, atau TRANSFER. Nama kategori harus sama dengan yang ada di app. Maksimal {{max}} baris.",
+    "pick": "Pilih file CSV",
+    "template": "Unduh template",
+    "pickOther": "Ganti file",
+    "skipDup": "Lewati duplikat",
+    "skipDupHint": "Baris yang sudah ada di space ini tidak diimpor lagi",
+    "autoWallets": "Buat dompet otomatis",
+    "autoWalletsHint": "Nama dompet di file yang belum ada akan dibuat",
+    "defaultWallet": "Dompet default",
+    "defaultWalletSheet": "Dompet untuk baris tanpa dompet",
+    "noDefault": "Tidak ada",
+    "summary": "Ringkasan",
+    "sTotal": "Total baris",
+    "sImportable": "Akan diimpor",
+    "sDup": "Duplikat",
+    "sNewWallets": "Dompet baru",
+    "sError": "Error (dilewati)",
+    "sRange": "Rentang tanggal",
+    "sIncome": "Pemasukan",
+    "sExpense": "Pengeluaran",
+    "errors": "Baris dengan error",
+    "warnings": "Peringatan",
+    "doneTitle": "{{count}} transaksi berhasil diimpor",
+    "doneWallets": "{{count}} dompet baru dibuat dengan saldo awal 0. Ubah tipe dan saldo awalnya di layar dompet.",
+    "doneSkipped": "{{count}} baris dilewati (duplikat atau error).",
+    "doneBalance": "Saldo dompet dihitung dari saldo awal ditambah semua transaksi. Kalau saldo sekarang terlihat berbeda, sesuaikan saldo awal dompet."
+  },
   "progress": {
     "title": "Pencapaian",
     "errorRetry": "{{error}}. Tarik ke bawah untuk mencoba lagi.",
@@ -628,6 +683,20 @@
       "INCOME": "Pemasukan",
       "TRANSFER": "Transfer"
     },
+    "search": { "placeholder": "Cari judul, catatan, merchant…" },
+    "filter": {
+      "title": "Filter",
+      "wallet": "Dompet",
+      "category": "Kategori",
+      "all": "Semua",
+      "reset": "Reset",
+      "apply": "Terapkan"
+    },
+    "csv": {
+      "title": "Data transaksi",
+      "import": "Impor dari CSV",
+      "export": "Ekspor"
+    },
     "loadError": "Gagal memuat transaksi",
     "empty": {
       "title": "Belum ada transaksi",
@@ -681,7 +750,32 @@
     "remainingLimit": "Sisa limit",
     "limitUsage": "Pemakaian limit",
     "monthEmpty": "Belum ada transaksi di dompet ini pada bulan yang dipilih.",
-    "archiveButton": "Arsipkan dompet"
+    "archiveButton": "Arsipkan dompet",
+    "export": {
+      "button": "Export",
+      "a11y": "Ekspor mutasi dompet",
+      "dialogTitle": "Ekspor mutasi",
+      "docTitle": "Mutasi dompet",
+      "period": "Periode",
+      "generated": "Dibuat",
+      "in": "Masuk",
+      "out": "Keluar",
+      "net": "Selisih",
+      "description": "Keterangan",
+      "empty": "Tidak ada transaksi pada periode ini",
+      "failTitle": "Gagal mengekspor"
+    }
+  },
+  "statement": {
+    "title": "Mutasi",
+    "period": "Periode",
+    "generated": "Dibuat",
+    "income": "Masuk",
+    "expense": "Keluar",
+    "net": "Selisih",
+    "description": "Keterangan",
+    "noCategory": "Tanpa kategori",
+    "empty": "Tidak ada transaksi"
   },
   "auth": {
     "tabs": {

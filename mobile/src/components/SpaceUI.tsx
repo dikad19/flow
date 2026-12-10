@@ -564,7 +564,7 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.surface,
       borderColor: c.line,
       borderWidth: 1,
-      borderRadius: radius.field,
+      borderRadius: 8,
       padding: space.md,
       gap: space.sm,
     },

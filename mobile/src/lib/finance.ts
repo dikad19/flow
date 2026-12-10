@@ -294,6 +294,9 @@ export const financeApi = {
       type?: TxType;
       /** hanya transaksi yang menyentuh dompet ini (asal atau tujuan transfer) */
       walletId?: string;
+      categoryId?: string;
+      /** cari di judul, catatan, merchant, dan nama kategori */
+      q?: string;
       cursor?: string | null;
       limit?: number;
     },
@@ -304,6 +307,8 @@ export const financeApi = {
         to: p.to.toISOString(),
         type: p.type,
         walletId: p.walletId,
+        categoryId: p.categoryId,
+        q: p.q,
         cursor: p.cursor,
         limit: p.limit ?? 30,
       })}`,

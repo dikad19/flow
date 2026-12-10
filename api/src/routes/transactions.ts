@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { hasRole, requireMember, Role } from "../lib/access";
 import { notifyBudgetAlerts } from "../services/budgets";
+import type { Prisma } from "@prisma/client";
 
 export const transactionsRouter = Router({ mergeParams: true });
 
@@ -191,6 +192,7 @@ const listSchema = z.object({
   type: z.enum(TYPES).optional(),
   walletId: z.string().min(1).optional(),
   categoryId: z.string().min(1).optional(),
+  q: z.string().trim().min(1).max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
   cursor: z.string().min(1).optional(),
 });
@@ -277,6 +279,22 @@ transactionsRouter.get("/", requireMember(), async (req, res) => {
   const q = parsed.data;
   const me = req.membership!;
 
+  const and: Prisma.TransactionWhereInput[] = [];
+  if (q.walletId) {
+    and.push({ OR: [{ walletId: q.walletId }, { toWalletId: q.walletId }] });
+  }
+  if (q.q) {
+    const contains = { contains: q.q, mode: "insensitive" as const };
+    and.push({
+      OR: [
+        { title: contains },
+        { note: contains },
+        { merchant: contains },
+        { category: { name: contains } },
+      ],
+    });
+  }
+
   const rows = await prisma.transaction.findMany({
     where: {
       spaceId: me.spaceId,
@@ -285,13 +303,7 @@ transactionsRouter.get("/", requireMember(), async (req, res) => {
       ...(q.type ? { type: q.type } : {}),
       ...(q.categoryId ? { categoryId: q.categoryId } : {}),
       ...(q.from || q.to ? { date: { gte: q.from, lt: q.to } } : {}),
-      ...(q.walletId
-        ? {
-            AND: [
-              { OR: [{ walletId: q.walletId }, { toWalletId: q.walletId }] },
-            ],
-          }
-        : {}),
+      ...(and.length ? { AND: and } : {}),
     },
     include: txInclude,
     orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],

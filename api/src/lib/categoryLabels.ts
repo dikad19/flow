@@ -1,0 +1,28 @@
+const CATEGORY_LABEL: Record<string, string> = {
+  Salary: "Gaji",
+  "Bonus & Allowances": "Bonus & Tunjangan",
+  "Business Income": "Pendapatan Usaha",
+  "Investment Returns": "Hasil Investasi",
+  Freelance: "Pekerjaan Lepas",
+  "Rental Income": "Pendapatan Sewa",
+  "Other Income": "Pemasukan Lainnya",
+  Housing: "Tempat Tinggal",
+  Groceries: "Kebutuhan Pokok",
+  "Bills & Utilities": "Tagihan & Utilitas",
+  Transportation: "Transportasi",
+  Healthcare: "Kesehatan",
+  Education: "Pendidikan",
+  "Debt & Installments": "Utang & Cicilan",
+  Insurance: "Asuransi",
+  "Dining Out": "Makan di Luar",
+  Entertainment: "Hiburan",
+  Shopping: "Belanja",
+  Subscriptions: "Langganan",
+  "Gifts & Donations": "Hadiah & Donasi",
+  "Personal Care": "Perawatan Diri",
+  "Travel & Vacation": "Liburan & Perjalanan",
+  Hobbies: "Hobi",
+  "Other Expenses": "Pengeluaran Lainnya",
+};
+
+export const categoryLabel = (name: string) => CATEGORY_LABEL[name] ?? name;

@@ -195,6 +195,61 @@
     "hint": "Type at least the first 3 letters of a username.",
     "empty": "No matching users."
   },
+  "exportTx": {
+    "title": "Export transactions",
+    "subtitle": "From {{name}}",
+    "action": "Export CSV",
+    "range": "Date range",
+    "ranges": {
+      "month": "This month",
+      "lastMonth": "Last month",
+      "year": "This year",
+      "all": "All"
+    },
+    "allTime": "All transactions",
+    "hint": "Other members' private transactions are not included. The file can be re-imported or opened in Excel and Google Sheets.",
+    "empty": "No transactions in this range.",
+    "done": "{{count}} transactions exported",
+    "truncated": "Limited to 20,000 transactions. Pick a narrower range for the rest."
+  },
+  "importTx": {
+    "title": "Import transactions",
+    "subtitle": "Into {{name}}",
+    "viewerOnly": "Your role can only view transactions.",
+    "errEmpty": "The file is empty or has no data rows.",
+    "errTooMany": "Maximum {{max}} rows per file.",
+    "line": "Row {{n}}:",
+    "more": "and {{n}} more",
+    "finish": "Done",
+    "confirm": "Import {{count}} transactions",
+    "intro": "Import your income, expense, and transfer history from a CSV file so you don't start from zero. Required columns: date, type, amount, wallet.",
+    "introFormat": "Date as YYYY-MM-DD or DD/MM/YYYY. Type: INCOME, EXPENSE, or TRANSFER. Category names must match the ones in the app. Maximum {{max}} rows.",
+    "pick": "Choose CSV file",
+    "template": "Download template",
+    "pickOther": "Change file",
+    "skipDup": "Skip duplicates",
+    "skipDupHint": "Rows that already exist in this space won't be imported again",
+    "autoWallets": "Create wallets automatically",
+    "autoWalletsHint": "Wallet names in the file that don't exist yet will be created",
+    "defaultWallet": "Default wallet",
+    "defaultWalletSheet": "Wallet for rows without a wallet",
+    "noDefault": "None",
+    "summary": "Summary",
+    "sTotal": "Total rows",
+    "sImportable": "Will be imported",
+    "sDup": "Duplicates",
+    "sNewWallets": "New wallets",
+    "sError": "Errors (skipped)",
+    "sRange": "Date range",
+    "sIncome": "Income",
+    "sExpense": "Expenses",
+    "errors": "Rows with errors",
+    "warnings": "Warnings",
+    "doneTitle": "{{count}} transactions imported",
+    "doneWallets": "{{count}} new wallets were created with an opening balance of 0. Change their type and opening balance on the wallets screen.",
+    "doneSkipped": "{{count}} rows were skipped (duplicates or errors).",
+    "doneBalance": "A wallet's balance is its opening balance plus all transactions. If the current balance looks off, adjust the wallet's opening balance."
+  },
   "account": {
     "title": "Account",
     "editProfile": "Edit profile",
@@ -630,6 +685,22 @@
       "INCOME": "Income",
       "TRANSFER": "Transfer"
     },
+    "search": {
+      "placeholder": "Search titles, notes, merchants…"
+    },
+    "filter": {
+      "title": "Filter",
+      "wallet": "Wallet",
+      "category": "Category",
+      "all": "All",
+      "reset": "Reset",
+      "apply": "Apply"
+    },
+    "csv": {
+      "title": "Transactions data",
+      "import": "Import from CSV",
+      "export": "Export"
+    },
     "loadError": "Couldn't load transactions",
     "empty": {
       "title": "No transactions yet",
@@ -683,7 +754,32 @@
     "remainingLimit": "Remaining limit",
     "limitUsage": "Limit usage",
     "monthEmpty": "No transactions in this wallet for the selected month.",
-    "archiveButton": "Archive wallet"
+    "archiveButton": "Archive wallet",
+    "export": {
+      "button": "Export",
+      "a11y": "Export wallet statement",
+      "dialogTitle": "Export statement",
+      "docTitle": "Wallet statement",
+      "period": "Period",
+      "generated": "Generated",
+      "in": "In",
+      "out": "Out",
+      "net": "Net",
+      "description": "Description",
+      "empty": "No transactions in this period",
+      "failTitle": "Export failed"
+    }
+  },
+  "statement": {
+    "title": "Statement",
+    "period": "Period",
+    "generated": "Generated",
+    "income": "In",
+    "expense": "Out",
+    "net": "Net",
+    "description": "Description",
+    "noCategory": "No category",
+    "empty": "No transactions"
   },
   "auth": {
     "tabs": {
