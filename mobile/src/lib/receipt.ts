@@ -45,6 +45,8 @@ export async function scanReceipt(
     { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true },
   );
 
+  if (!img.base64) throw new Error("Gagal memproses gambar. Coba lagi.");
+
   return api<ScannedReceipt>("/receipts/scan", {
     method: "POST",
     body: {

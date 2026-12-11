@@ -161,6 +161,7 @@ function InputField({
   keyboardType,
   inputMode,
   returnKeyType,
+  right,
 }: {
   label: string;
   value: string;
@@ -174,6 +175,7 @@ function InputField({
   keyboardType?: TextInputProps["keyboardType"];
   inputMode?: TextInputProps["inputMode"];
   returnKeyType?: TextInputProps["returnKeyType"];
+  right?: ReactNode;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -207,6 +209,7 @@ function InputField({
           onBlur={() => setFocused(false)}
           accessibilityLabel={label}
         />
+        {right}
       </View>
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
@@ -1012,28 +1015,56 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           setErrors({});
         }}
       />
-      {type === "EXPENSE" ? (
-        <Pressable
-          onPress={pickScanSource}
-          disabled={scanning}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.scanBtn,
-            (pressed || scanning) && { opacity: 0.7 },
-          ]}
-        >
-          {scanning ? (
-            <ActivityIndicator color={colors.primary} />
-          ) : (
-            <>
-              <Ionicons name="scan-outline" size={18} color={colors.primary} />
-              <Text style={styles.scanText}>
-                {t("addTx.scan.button", { defaultValue: "Scan struk" })}
-              </Text>
-            </>
-          )}
-        </Pressable>
-      ) : null}
+
+      <InputField
+        big
+        label={t("addTx.amount")}
+        prefix="Rp"
+        placeholder="0"
+        value={groupThousands(digitsOnly(amountText))}
+        onChangeText={(v) => {
+          setAmountText(digitsOnly(v));
+          clear("amount");
+        }}
+        error={errors.amount}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={18}
+        autoFocus
+        right={
+          type === "EXPENSE" ? (
+            <Pressable
+              onPress={pickScanSource}
+              disabled={scanning}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t("addTx.scan.button", {
+                defaultValue: "Scan struk",
+              })}
+              style={({ pressed }) => [
+                styles.scanChip,
+                (pressed || scanning) && { opacity: 0.7 },
+              ]}
+            >
+              {scanning ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <>
+                  <Ionicons
+                    name="scan-outline"
+                    size={16}
+                    color={colors.primary}
+                  />
+                  <Text style={styles.scanChipText}>
+                    {t("addTx.scan.short", { defaultValue: "Scan" })}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+          ) : undefined
+        }
+      />
+
       {unmatched ? (
         <View style={styles.walletHint}>
           <Ionicons name="wallet-outline" size={18} color={colors.primary} />
@@ -1063,22 +1094,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           </Pressable>
         </View>
       ) : null}
-      <InputField
-        big
-        label={t("addTx.amount")}
-        prefix="Rp"
-        placeholder="0"
-        value={groupThousands(digitsOnly(amountText))}
-        onChangeText={(v) => {
-          setAmountText(digitsOnly(v));
-          clear("amount");
-        }}
-        error={errors.amount}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        maxLength={18}
-        autoFocus
-      />
 
       {!isTransfer ? (
         <View style={styles.section}>
@@ -1396,6 +1411,23 @@ const makeStyles = (colors: Colors) =>
       color: colors.ink,
     },
 
+    /* scan struk */
+    scanChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      minWidth: 68,
+      height: 32,
+      paddingHorizontal: space.sm + 2,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
+    scanChipText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+    scanText: { fontSize: 13, fontWeight: "600", color: colors.primary },
+
     /* bagi tagihan */
     memberPick: {
       flex: 1,
@@ -1404,19 +1436,6 @@ const makeStyles = (colors: Colors) =>
       alignItems: "center",
       gap: space.sm,
     },
-    scanBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: space.sm,
-      minHeight: FIELD_H + 4,
-      borderRadius: R,
-      borderWidth: 1.5,
-      borderStyle: "dashed",
-      borderColor: colors.primary,
-      backgroundColor: colors.paper,
-    },
-    scanText: { fontSize: 13, fontWeight: "600", color: colors.primary },
     splitInput: {
       flexDirection: "row",
       alignItems: "center",
@@ -1443,7 +1462,7 @@ const makeStyles = (colors: Colors) =>
       alignItems: "center",
       gap: space.md,
       padding: space.md,
-      borderRadius: R,
+      borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.primary,
       backgroundColor: colors.paper,
