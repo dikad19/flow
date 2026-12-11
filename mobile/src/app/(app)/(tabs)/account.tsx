@@ -504,6 +504,14 @@ export default function AccountScreen() {
       </SettingsSection>
 
       <SettingsSection title={t("account.preferences")}>
+        {active ? (
+          <SettingsRow
+            icon="pricetags-outline"
+            title={t("categories.title", { defaultValue: "Kategori" })}
+            subtitle={active.name}
+            onPress={() => router.push("/categories")}
+          />
+        ) : null}
         <SettingsRow
           icon="language-outline"
           title={t("account.language")}

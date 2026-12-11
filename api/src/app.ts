@@ -25,7 +25,8 @@ import { settlementsRouter } from "./routes/settlements";
 import { leaderboardRouter } from "./routes/leaderboard";
 import { usersRouter } from "./routes/users";
 import { transactionsIORouter } from "./routes/transactionsIO";
-
+import receiptsRouter from "./routes/receipts";
+// letakkan dekat route lain
 export const app = express();
 app.set("trust proxy", 1);
 
@@ -90,6 +91,7 @@ app.use("/invitations", requireAuth, myInvitationsRouter);
 app.use("/me", requireAuth, meRouter);
 app.use("/internal", internalRouter);
 app.use("/notifications", requireAuth, notificationsRouter);
+app.use("/receipts", receiptsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan" });

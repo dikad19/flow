@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router"; // BARU: useLocalSearchParams
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -139,15 +139,31 @@ function TypeRow({
   );
 }
 
+// BARU: parameter route bisa string atau array string
+const firstParam = (v: string | string[] | undefined) =>
+  Array.isArray(v) ? v[0] : v;
+
 export default function NewWalletScreen() {
   const { t } = useTranslation();
   const typeLabel = useTypeLabel();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { active } = useSpaces();
-  const [type, setType] = useState<WalletType>("CASH");
+
+  // BARU: nilai awal dari hasil scan (/wallets/new?name=GoPay&type=EWALLET)
+  const params = useLocalSearchParams<{
+    name?: string | string[];
+    type?: string | string[];
+  }>();
+  const presetName = (firstParam(params.name) ?? "").trim().slice(0, 40);
+  const presetTypeRaw = firstParam(params.type);
+  const presetType = TYPES.includes(presetTypeRaw as WalletType)
+    ? (presetTypeRaw as WalletType)
+    : "CASH";
+
+  const [type, setType] = useState<WalletType>(presetType); // BARU
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(presetName); // BARU
   const [institution, setInstitution] = useState("");
   const [balanceText, setBalanceText] = useState("");
   const [nameError, setNameError] = useState<string | undefined>();

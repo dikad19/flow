@@ -104,31 +104,51 @@ export default function DashboardScreen() {
   const scrollY = useRef(new Animated.Value(0)).current;
   const progress = useProgress();
   const quests = useQuests();
-  const { data, error, loading, refreshing, refresh, retry } = useLoad(
+  const curKey = `${spaceId}-${offset}`;
+
+  const {
+    data: raw,
+    error,
+    loading,
+    refreshing,
+    refresh,
+    retry,
+  } = useLoad(
     () =>
-      spaceId ? financeApi.dashboard(spaceId, from, to) : Promise.resolve(null),
+      spaceId
+        ? financeApi
+            .dashboard(spaceId, from, to)
+            .then((d) => ({ key: curKey, d }))
+        : Promise.resolve(null),
     [spaceId, offset],
   );
-
+  const data = raw && raw.key === curKey ? raw.d : null;
   // Tepat di bawah useLoad utama, setelah `loading` tersedia
-  const showSkeleton = useSmoothLoading(loading || spacesLoading);
-
+  const smooth = useSmoothLoading(loading || spacesLoading);
+  const waiting = !!spaceId && !data && !error;
+  const showSkeleton = smooth || waiting;
   // Deret waktu untuk chart; kalau gagal, chart saja yang hilang, dashboard tetap tampil
   const trendFrom = monthRange(offset - 5).from;
   const monthly = useLoad(
     () =>
       spaceId
-        ? financeApi.series(spaceId, trendFrom, to, "month")
+        ? financeApi
+            .series(spaceId, trendFrom, to, "month")
+            .then((d) => ({ key: curKey, d }))
         : Promise.resolve(null),
     [spaceId, offset],
   );
+  const monthlyData = monthly.data?.key === curKey ? monthly.data.d : null;
   const daily = useLoad(
     () =>
       spaceId
-        ? financeApi.series(spaceId, from, to, "day")
+        ? financeApi
+            .series(spaceId, from, to, "day")
+            .then((d) => ({ key: curKey, d }))
         : Promise.resolve(null),
     [spaceId, offset],
   );
+  const dailyData = daily.data?.key === curKey ? daily.data.d : null;
 
   const bills = useLoad(
     () => (spaceId ? billsApi.list(spaceId) : Promise.resolve([])),
@@ -149,14 +169,14 @@ export default function DashboardScreen() {
 
   // Total per tanggal untuk titik di kalender (pakai data harian yang sudah ada)
   const dayTotals: DayTotals = {};
-  for (const p of daily.data?.points ?? []) {
+  for (const p of dailyData?.points ?? []) {
     dayTotals[keyToDate(p.key).getDate()] = {
       income: p.income ?? 0,
       expense: p.expense ?? 0,
     };
   }
 
-  const trendPoints: TrendPoint[] = (monthly.data?.points ?? []).map((p) => {
+  const trendPoints: TrendPoint[] = (monthlyData?.points ?? []).map((p) => {
     const d = keyToDate(p.key);
     return {
       key: p.key,
@@ -166,7 +186,7 @@ export default function DashboardScreen() {
       expense: p.expense,
     };
   });
-  const dayPoints: DayPoint[] = (daily.data?.points ?? []).map((p) => {
+  const dayPoints = (dailyData?.points ?? []).map((p) => {
     const d = keyToDate(p.key);
     return {
       key: p.key,

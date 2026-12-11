@@ -321,6 +321,14 @@ export async function processUserProgress(
   if (mFrom < mFloor) mFrom = mFloor;
   const monthlyRan = mFrom <= lastFinished;
 
+  if (!dailyRan && !weeklyRan && !monthlyRan) {
+    return {
+      gained: 0,
+      totalExp: progress.totalExp,
+      level: progress.level,
+      leveledUp: false,
+    };
+  }
   // one query for all logging quests (daily + weekly)
   const logFrom = [dailyRan ? dFrom : null, weeklyRan ? wFrom : null]
     .filter((k): k is string => !!k)

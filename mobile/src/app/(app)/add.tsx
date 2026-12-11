@@ -1,6 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -12,6 +10,7 @@ import {
   TextInput,
   TextInputProps,
   useWindowDimensions,
+  Alert,
   View,
 } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -56,6 +55,16 @@ import {
 } from "../../lib/theme";
 import { useLoad } from "../../lib/useLoad";
 import { formErrorMessage } from "../../lib/validation";
+import { ApiError } from "../../lib/api";
+import { scanReceipt } from "../../lib/receipt";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { router, useFocusEffect } from "expo-router";
 
 // Sama dengan /wallets/new: satu ukuran untuk semua field, kartu, dan tombol
 const R = 6;
@@ -628,11 +637,38 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   const [splitOn, setSplitOn] = useState(false);
   const [splitIds, setSplitIds] = useState<string[]>([]);
   const [splitMode, setSplitMode] = useState<SplitMode>("EQUAL");
-  // nominal (mode AMOUNT) atau persen (mode PERCENT), hanya digit
   const [splitValues, setSplitValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [unmatched, setUnmatched] = useState<{
+    name: string;
+    type: string;
+  } | null>(null);
+  const pendingReload = useRef(false);
 
+  // Kembali dari layar "dompet baru": muat ulang daftar dompet
+  useFocusEffect(
+    useCallback(() => {
+      if (pendingReload.current) {
+        pendingReload.current = false;
+        refs.reload();
+      }
+    }, [refs.reload]),
+  );
+
+  // Begitu dompet baru muncul di daftar, pilih otomatis dan sembunyikan kartu
+  useEffect(() => {
+    if (!unmatched || !refs.data) return;
+    const found = refs.data.wallets.find(
+      (w) =>
+        w.name.trim().toLowerCase() === unmatched.name.trim().toLowerCase(),
+    );
+    if (found) {
+      setWalletSel(found.id);
+      setUnmatched(null);
+    }
+  }, [refs.data, unmatched]);
   if (refs.loading) {
     return (
       <Shell>
@@ -746,6 +782,107 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     setSplitIds((ids) =>
       ids.includes(userId) ? ids.filter((x) => x !== userId) : [...ids, userId],
     );
+  }
+  function createWalletFromScan() {
+    if (!unmatched) return;
+    pendingReload.current = true;
+    router.push({
+      pathname: "/wallets/new",
+      params: { name: unmatched.name, type: unmatched.type },
+    });
+  }
+  function pickScanSource() {
+    Alert.alert(
+      t("addTx.scan.title", { defaultValue: "Scan struk" }),
+      t("addTx.scan.choose", { defaultValue: "Ambil foto struk dari mana?" }),
+      [
+        {
+          text: t("addTx.scan.camera", { defaultValue: "Kamera" }),
+          onPress: () => runScan("camera"),
+        },
+        {
+          text: t("addTx.scan.gallery", { defaultValue: "Galeri" }),
+          onPress: () => runScan("library"),
+        },
+        {
+          text: t("common.cancel", { defaultValue: "Batal" }),
+          style: "cancel",
+        },
+      ],
+    );
+  }
+
+  async function runScan(source: "camera" | "library") {
+    if (scanning) return;
+    setScanning(true);
+    setErrors({});
+    try {
+      const r = await scanReceipt(
+        source,
+        categories.map((c) => c.name),
+        wallets,
+      );
+      if (!r) return; // user membatalkan
+
+      // Semua kosong: beri tahu user, jangan diam saja
+      if (!r.total && !r.merchant && !r.date) {
+        setErrors({
+          form: t("addTx.scan.empty", {
+            defaultValue:
+              "Struk tidak terbaca. Coba foto lebih jelas atau isi manual.",
+          }),
+        });
+        return;
+      }
+
+      const switched = !!r.type && r.type !== type;
+      if (switched) {
+        setType(r.type!);
+        setCategoryId(null); // kategori tipe baru dipilih manual
+      }
+
+      if (r.total) setAmountText(String(r.total));
+      if (r.merchant && !title.trim()) setTitle(r.merchant);
+
+      // Cocokkan kategori hanya kalau tipe tidak berpindah
+      if (!switched && r.category) {
+        const match = categories.find(
+          (c) => c.name.toLowerCase() === r.category!.toLowerCase(),
+        );
+        if (match) setCategoryId(match.id);
+      }
+
+      setUnmatched(null);
+      const matched =
+        r.walletIndex != null ? wallets[r.walletIndex] : undefined;
+      if (matched) {
+        setWalletSel(matched.id);
+      } else if (r.paymentMethod) {
+        setUnmatched(r.paymentMethod);
+      }
+
+      if (r.date) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const diff = Math.round(
+          (today.getTime() - new Date(`${r.date}T00:00:00`).getTime()) /
+            86400000,
+        );
+        if (diff >= 0 && diff <= 2) {
+          setDay(String(diff) as DayChoice);
+        } else if (diff > 2) {
+          setDay("custom");
+          setCustomDay(r.date);
+        } // tanggal di masa depan: abaikan
+      }
+    } catch (e) {
+      setErrors({
+        form:
+          e instanceof ApiError ? formErrorMessage(e) : (e as Error).message,
+      });
+    } finally {
+      setScanning(false);
+    }
   }
 
   async function onSubmit() {
@@ -875,7 +1012,57 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           setErrors({});
         }}
       />
-
+      {type === "EXPENSE" ? (
+        <Pressable
+          onPress={pickScanSource}
+          disabled={scanning}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.scanBtn,
+            (pressed || scanning) && { opacity: 0.7 },
+          ]}
+        >
+          {scanning ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <>
+              <Ionicons name="scan-outline" size={18} color={colors.primary} />
+              <Text style={styles.scanText}>
+                {t("addTx.scan.button", { defaultValue: "Scan struk" })}
+              </Text>
+            </>
+          )}
+        </Pressable>
+      ) : null}
+      {unmatched ? (
+        <View style={styles.walletHint}>
+          <Ionicons name="wallet-outline" size={18} color={colors.primary} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.toggleTitle} numberOfLines={1}>
+              {t("addTx.scan.noWallet", {
+                name: unmatched.name,
+                defaultValue: 'Dompet "{{name}}" belum ada',
+                interpolation: { escapeValue: false },
+              })}
+            </Text>
+            <Text style={styles.hint}>
+              {t("addTx.scan.noWalletBody", {
+                defaultValue:
+                  "Pilih dompet lain di bawah, atau buat yang baru.",
+              })}
+            </Text>
+          </View>
+          <Pressable
+            onPress={createWalletFromScan}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.scanText}>
+              {t("addTx.scan.createWallet", { defaultValue: "Buat" })}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
       <InputField
         big
         label={t("addTx.amount")}
@@ -921,6 +1108,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                   options={walletOptions}
                   onChange={(id) => {
                     setWalletSel(id);
+                    setUnmatched(null); // tambahkan
                     clear("wallet");
                   }}
                 />
@@ -957,6 +1145,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                 options={walletOptions}
                 onChange={(id) => {
                   setWalletSel(id);
+                  setUnmatched(null); // tambahkan
                   clear("wallet");
                 }}
               />
@@ -1215,6 +1404,19 @@ const makeStyles = (colors: Colors) =>
       alignItems: "center",
       gap: space.sm,
     },
+    scanBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: space.sm,
+      minHeight: FIELD_H + 4,
+      borderRadius: R,
+      borderWidth: 1.5,
+      borderStyle: "dashed",
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
+    scanText: { fontSize: 13, fontWeight: "600", color: colors.primary },
     splitInput: {
       flexDirection: "row",
       alignItems: "center",
@@ -1236,7 +1438,16 @@ const makeStyles = (colors: Colors) =>
       paddingVertical: 0,
       ...webNoOutline,
     },
-
+    walletHint: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      padding: space.md,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
     /* kategori */
     catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     catTile: {

@@ -1289,5 +1289,26 @@
     "payAction": "Request",
     "failTitle": "Failed"
   },
-  "goal": { "title": "Goal reached" }
+  "goal": { "title": "Goal reached" },
+  "categories": {
+    "title": "Categories",
+    "add": "Add category",
+    "addTitle": "New category",
+    "editTitle": "Edit category",
+    "expense": "Expense",
+    "income": "Income",
+    "nameLabel": "Name",
+    "errName": "Name is required",
+    "essential": "Essential",
+    "essentialLabel": "Essential",
+    "essentialHint": "E.g. food, transport, bills",
+    "archive": "Archive category",
+    "confirmTitle": "Archive category?",
+    "confirmBody": "Existing transactions keep this category, but it won't appear in the pickers anymore.",
+    "confirmAction": "Archive",
+    "failTitle": "Failed to archive",
+    "loadError": "Failed to load categories",
+    "empty": "No categories yet",
+    "emptyBody": "Add one with the button below."
+  }
 }

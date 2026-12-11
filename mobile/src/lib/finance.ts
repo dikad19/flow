@@ -62,6 +62,21 @@ export const BUDGET_PERIOD_LABEL: Record<BudgetPeriod, string> = {
   YEARLY: "Tahunan",
 };
 
+export type CreateCategoryInput = {
+  name: string;
+  type: "INCOME" | "EXPENSE";
+  icon?: string;
+  color?: string;
+  isEssential?: boolean;
+};
+
+export type UpdateCategoryInput = {
+  name?: string;
+  icon?: string | null;
+  color?: string | null;
+  isEssential?: boolean;
+};
+
 export type Budget = {
   id: string;
   name: string;
@@ -120,6 +135,7 @@ export type CreateGoalInput = {
 };
 
 export type DebtType = "DEBT" | "RECEIVABLE";
+
 export type DebtStatus = "ACTIVE" | "PAID" | "OVERDUE" | "FORGIVEN";
 
 export const DEBT_TYPE_LABEL: Record<DebtType, string> = {
@@ -213,11 +229,11 @@ export type Dashboard = {
 };
 
 export type SeriesPoint = { key: string; income: number; expense: number };
+
 export type Series = { bucket: "day" | "month"; points: SeriesPoint[] };
 
 export type TxPage = { items: Tx[]; nextCursor: string | null };
 
-/** Pembagian tagihan: hanya untuk EXPENSE di space bersama. */
 export type SplitInput = {
   mode: "EQUAL" | "CUSTOM";
   participants: { userId: string; amount?: number }[];
@@ -242,8 +258,6 @@ export type CreateWalletInput = {
   initialBalance: number;
   institution?: string;
 };
-
-/* ---------- Split bill & pelunasan ---------- */
 
 export type Person = {
   id: string;
@@ -326,8 +340,17 @@ export const financeApi = {
   archiveWallet: (spaceId: string, id: string) =>
     api(`/spaces/${spaceId}/wallets/${id}`, { method: "DELETE" }),
 
-  categories: (spaceId: string) =>
-    api<Category[]>(`/spaces/${spaceId}/categories`),
+  categories: (spaceId: string, type?: "INCOME" | "EXPENSE") =>
+    api<Category[]>(`/spaces/${spaceId}/categories${qs({ type })}`),
+  createCategory: (spaceId: string, body: CreateCategoryInput) =>
+    api<Category>(`/spaces/${spaceId}/categories`, { method: "POST", body }),
+  updateCategory: (spaceId: string, id: string, body: UpdateCategoryInput) =>
+    api<Category>(`/spaces/${spaceId}/categories/${id}`, {
+      method: "PATCH",
+      body,
+    }),
+  archiveCategory: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/categories/${id}`, { method: "DELETE" }),
 
   budgets: (spaceId: string) => api<Budget[]>(`/spaces/${spaceId}/budgets`),
   createBudget: (spaceId: string, body: CreateBudgetInput) =>

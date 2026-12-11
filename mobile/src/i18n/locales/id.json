@@ -1280,6 +1280,26 @@
     "payAction": "Ajukan",
     "failTitle": "Gagal"
   },
-
-  "goal": { "title": "Target tercapai" }
+  "goal": { "title": "Target tercapai" },
+  "categories": {
+    "title": "Kategori",
+    "add": "Tambah kategori",
+    "addTitle": "Kategori baru",
+    "editTitle": "Ubah kategori",
+    "expense": "Pengeluaran",
+    "income": "Pemasukan",
+    "nameLabel": "Nama",
+    "errName": "Nama wajib diisi",
+    "essential": "Kebutuhan pokok",
+    "essentialLabel": "Kebutuhan pokok",
+    "essentialHint": "Misalnya makan, transport, tagihan",
+    "archive": "Arsipkan kategori",
+    "confirmTitle": "Arsipkan kategori?",
+    "confirmBody": "Transaksi lama tetap memakai kategori ini, tapi kategori tidak muncul lagi di pilihan.",
+    "confirmAction": "Arsipkan",
+    "failTitle": "Gagal mengarsipkan",
+    "loadError": "Gagal memuat kategori",
+    "empty": "Belum ada kategori",
+    "emptyBody": "Tambah kategori lewat tombol di bawah."
+  }
 }
