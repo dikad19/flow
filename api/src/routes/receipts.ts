@@ -112,36 +112,54 @@ router.post(
           }))
       : [];
 
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": process.env.GEMINI_API_KEY!,
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: buildPrompt(cats, ws) },
-                { inline_data: { mime_type: mimeType, data: image } },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0,
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(500).json({
+        error: "GEMINI_API_KEY kosong di server (.env tidak terbaca?)",
+      });
+    }
+
+    let r: Response;
+    try {
+      r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": process.env.GEMINI_API_KEY,
           },
-        }),
-      },
-    );
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: buildPrompt(cats, ws) },
+                  { inline_data: { mime_type: mimeType, data: image } },
+                ],
+              },
+            ],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0,
+            },
+          }),
+        },
+      );
+    } catch (e) {
+      console.error("Gemini fetch failed", e);
+      return res.status(502).json({
+        error: `Fetch gagal: ${(e as Error).message}`,
+      });
+    }
 
     if (!r.ok) {
-      console.error("Gemini error", r.status, await r.text());
-      return res
-        .status(502)
-        .json({ error: "Layanan scan sedang bermasalah. Isi manual dulu ya." });
+      const body = await r.text();
+      console.error("Gemini error", r.status, body);
+      const debug = process.env.NODE_ENV !== "production";
+      return res.status(502).json({
+        error: debug
+          ? `Gemini ${r.status}: ${body.replace(/\s+/g, " ").slice(0, 300)}`
+          : "Layanan scan sedang bermasalah. Isi manual dulu ya.",
+      });
     }
 
     const data: any = await r.json();
