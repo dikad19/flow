@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View, Platform, LogBox } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { AuthProvider, useAuth } from "../lib/auth";
@@ -27,7 +27,6 @@ import {
   useRouter,
   useSegments,
 } from "expo-router";
-import { LogBox } from "react-native";
 import { askNotificationPermission } from "../lib/push";
 import { usePushNotifications } from "../hooks/usePushNotifications";
 import { ToastProvider } from "../components/Toast";
@@ -201,6 +200,18 @@ export default function RootLayout() {
 
   useEffect(() => {
     Promise.all([initI18n(), loadThemeMode()]).finally(() => setReady(true));
+  }, []);
+
+  // Web: sembunyikan scrollbar supaya nggak makan lebar & bikin topbar geser
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const el = document.createElement("style");
+    el.innerHTML = `
+      * { scrollbar-width: none; }
+      *::-webkit-scrollbar { display: none; }
+    `;
+    document.head.appendChild(el);
+    return () => el.remove();
   }, []);
 
   if (!ready) return null;
