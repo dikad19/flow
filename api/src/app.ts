@@ -26,16 +26,12 @@ import { leaderboardRouter } from "./routes/leaderboard";
 import { usersRouter } from "./routes/users";
 import { transactionsIORouter } from "./routes/transactionsIO";
 import receiptsRouter from "./routes/receipts";
-// letakkan dekat route lain
+
 export const app = express();
 app.set("trust proxy", 1);
 
 app.use(helmet());
-// app.use(
-//   cors({
-//     origin: process.env.CORS_ORIGINS?.split(",") ?? false,
-//   }),
-// );
+
 const allowed = process.env.CORS_ORIGINS?.split(",")
   .map((s) => s.trim())
   .filter(Boolean);
@@ -60,7 +56,10 @@ app.use(
   express.json({ limit: "4mb" }),
 );
 
-app.use(express.json({ limit: "100kb" }));
+// Scan struk: body berisi gambar base64, jadi limit lebih besar.
+// Harus SEBELUM parser global agar tidak kena limit 100kb.
+app.use("/receipts", requireAuth, express.json({ limit: "8mb" }));
+
 app.use(express.json({ limit: "100kb" }));
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
@@ -98,7 +97,6 @@ app.use((_req, res) => {
 });
 
 // error handler tetap di paling bawah
-// app.use("/spaces/:spaceId/debts", debtsRouter);
 app.use(
   (
     err: unknown,
@@ -121,6 +119,10 @@ app.use(
     // JSON rusak dari client (dilempar express.json)
     if ((err as { type?: string })?.type === "entity.parse.failed") {
       return res.status(400).json({ error: "Format JSON tidak valid" });
+    }
+    // Body melebihi limit parser
+    if ((err as { type?: string })?.type === "entity.too.large") {
+      return res.status(413).json({ error: "Data terlalu besar." });
     }
 
     console.error(err);
