@@ -673,6 +673,29 @@ meRouter.post("/delete", async (req, res) => {
   res.status(204).end();
 });
 
+meRouter.get("/preferences", async (req, res) => {
+  const p = await prisma.userProfile.findUnique({
+    where: { userId: req.userId! },
+    select: { hideBalances: true },
+  });
+  res.json({ hideBalances: p?.hideBalances ?? false });
+});
+
+meRouter.patch("/preferences", async (req, res) => {
+  const parsed = z.object({ hideBalances: z.boolean() }).safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "Data tidak valid" });
+
+  const userId = req.userId!;
+  const { hideBalances } = parsed.data;
+  await prisma.userProfile.upsert({
+    where: { userId },
+    update: { hideBalances },
+    create: { userId, hideBalances },
+  });
+  res.json({ hideBalances });
+});
+
 meRouter.get("/progress", async (req, res) => {
   const lang = normalizeLang(req.headers["accept-language"]);
   res.json(await getProgressSummary(req.userId!, lang));

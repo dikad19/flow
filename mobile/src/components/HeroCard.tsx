@@ -15,6 +15,7 @@ import {
 import { SHEET_OVERLAP } from "./SpaceUI";
 import { Skeleton } from "./Skeleton";
 import { useLayout } from "../lib/layout";
+import { usePrivacy } from "../lib/privacy";
 
 const R = 6;
 const BILLS_VISIBLE = 5;
@@ -63,6 +64,7 @@ function BillsCard({
   const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
   const locale = i18n.language === "id" ? "id-ID" : "en-US";
+  const { money } = usePrivacy();
 
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -91,7 +93,7 @@ function BillsCard({
           </Text>
           {unpaidTotal > 0 ? (
             <Text style={styles.billsUnpaid} numberOfLines={1}>
-              {formatMoney(unpaidTotal, currency)}
+              {money(unpaidTotal, currency)}
             </Text>
           ) : null}
         </View>
@@ -150,7 +152,7 @@ function BillsCard({
               style={[styles.billItemAmount, it.paid && { color: c.muted }]}
               numberOfLines={1}
             >
-              {formatMoney(it.amount, currency)}
+              {money(it.amount, currency)}
             </Text>
           </View>
         );
@@ -210,6 +212,7 @@ export function HeroSummary({
   const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
+  const { hidden, toggle, money, mask } = usePrivacy();
 
   const vs = t(isCurrentMonth ? "hero.vsLastMonth" : "hero.vsPrevMonth");
   const CURRENCY_PREFIX: Record<string, string> = {
@@ -218,7 +221,10 @@ export function HeroSummary({
     EUR: "€",
   };
   const prefix = (cur: string) => CURRENCY_PREFIX[cur] ?? cur;
-  const [head, tail] = splitTail(formatMoney(expense, currency));
+  // Saat tersembunyi, angka asli tidak pernah ikut diformat/dirender.
+  const [head, tail] = hidden
+    ? [money(expense, currency), ""]
+    : splitTail(formatMoney(expense, currency));
   const when =
     isCurrentMonth || !periodLabel ? t("hero.thisMonth") : periodLabel;
   const monthNote =
@@ -251,8 +257,8 @@ export function HeroSummary({
         accessible
         accessibilityLabel={t("hero.a11ySummary", {
           when,
-          expense: formatMoney(expense, currency),
-          balance: formatMoney(totalBalance, currency),
+          expense: money(expense, currency),
+          balance: money(totalBalance, currency),
         })}
       >
         <View style={styles.labelRow}>
@@ -266,14 +272,33 @@ export function HeroSummary({
           <Text style={styles.label}>{t("hero.expenseLabel", { when })}</Text>
         </View>
 
-        <Text style={styles.amount} adjustsFontSizeToFit numberOfLines={1}>
-          {head}
-          {tail ? <Text style={styles.amountTail}>{tail}</Text> : null}
-        </Text>
+        <View style={styles.amountRow}>
+          <Text style={styles.amount} adjustsFontSizeToFit numberOfLines={1}>
+            {head}
+            {tail ? <Text style={styles.amountTail}>{tail}</Text> : null}
+          </Text>
+          <Pressable
+            onPress={toggle}
+            hitSlop={12}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: hidden }}
+            accessibilityLabel={t("hero.togglePrivacy")}
+            style={({ pressed }) => [
+              styles.lockBtn,
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={hidden ? "lock-outline" : "lock-open-variant-outline"}
+              size={18}
+              color={c.muted}
+            />
+          </Pressable>
+        </View>
         <View style={styles.balanceChip}>
           <Text style={styles.balanceLabel}>{t("hero.totalBalance")}</Text>
           <Text style={styles.balanceValue} numberOfLines={1}>
-            {formatMoney(totalBalance, currency)}
+            {money(totalBalance, currency)}
           </Text>
         </View>
         {ratio !== null ? (
@@ -294,7 +319,7 @@ export function HeroSummary({
                 {t("hero.ofIncome", { pct: Math.round(ratio * 100) })}
               </Text>
               <Text style={styles.ratioIncome} numberOfLines={1}>
-                {formatMoney(income, currency)}
+                {money(income, currency)}
               </Text>
             </View>
           </View>
@@ -305,7 +330,7 @@ export function HeroSummary({
         <View style={styles.stats}>
           <Stat
             label={t("hero.avgDaily")}
-            value={`${prefix(currency)} ${formatCompact(avgDaily)}`}
+            value={mask(`${prefix(currency)} ${formatCompact(avgDaily)}`)}
           >
             {delta ? (
               <Text style={[styles.statNote, { color: delta.color }]}>
@@ -324,7 +349,9 @@ export function HeroSummary({
             label={t("hero.largest")}
             value={
               largestExpense
-                ? `${prefix(currency)} ${formatCompact(largestExpense.amount)}`
+                ? mask(
+                    `${prefix(currency)} ${formatCompact(largestExpense.amount)}`,
+                  )
                 : "–"
             }
           >
@@ -426,15 +453,29 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.primarySoft,
     },
     label: { fontSize: 13, fontWeight: "500", color: c.muted },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      maxWidth: "100%",
+    },
     amount: {
+      flexShrink: 1,
       fontSize: 34,
       lineHeight: 42,
       fontWeight: "700",
       color: c.ink,
       letterSpacing: -0.8,
-      maxWidth: "100%",
     },
     amountTail: { color: c.muted, fontWeight: "500" },
+    lockBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
     ratioWrap: { alignSelf: "stretch", gap: 6, paddingHorizontal: 4 },
     ratioTrack: {

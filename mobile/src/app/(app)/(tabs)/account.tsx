@@ -40,6 +40,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { usePrivacy } from "../../../lib/privacy";
+
 const R = 6;
 type Lang = "en" | "id";
 const LANGS: { key: Lang; label: string }[] = [
@@ -199,7 +201,7 @@ export default function AccountScreen() {
       reload();
     }, [reload]),
   );
-
+  const privacy = usePrivacy();
   const displayName = user?.name ?? user?.username ?? "";
   const lang: Lang = i18n.language?.startsWith("id") ? "id" : "en";
 
@@ -524,6 +526,20 @@ export default function AccountScreen() {
                 onChange={(code) => setLanguage(code)}
               />
             </View>
+          }
+        />
+        <SettingsRow
+          icon="eye-off-outline"
+          title={t("account.hideBalances")}
+          subtitle={t("account.hideBalancesHint")}
+          right={
+            <Switch
+              value={privacy.hidden}
+              onValueChange={privacy.toggle}
+              trackColor={{ false: colors.line, true: colors.primary }}
+              thumbColor="#FFFFFF"
+              ios_backgroundColor={colors.line}
+            />
           }
         />
         <SettingsRow

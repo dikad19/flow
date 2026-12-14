@@ -261,6 +261,7 @@ model User {
 
 model UserProfile {
   id     String @id @default(cuid())
+  hideBalances Boolean @default(false)
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   avatarKey String?

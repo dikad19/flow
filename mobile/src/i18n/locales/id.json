@@ -207,6 +207,8 @@
     "changePassword": "Ubah password",
     "biometricUnlock": "Buka dengan {{label}}",
     "preferences": "Preferensi",
+    "hideBalances": "Sembunyikan saldo",
+    "hideBalancesHint": "Nominal ditampilkan sebagai ••••••",
     "language": "Bahasa",
     "appearance": "Tampilan",
     "theme": {
@@ -412,6 +414,7 @@
     "largest": "Terbesar",
     "none": "belum ada",
     "loading": "Memuat ringkasan",
+    "togglePrivacy": "Tampilkan atau sembunyikan saldo",
     "bills": {
       "heading": "Tagihan {{when}}",
       "paidOf": "{{paid}} dari {{total}} lunas",

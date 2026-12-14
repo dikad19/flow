@@ -30,6 +30,7 @@ import {
 import { askNotificationPermission } from "../lib/push";
 import { usePushNotifications } from "../hooks/usePushNotifications";
 import { ToastProvider } from "../components/Toast";
+import { PrivacyProvider } from "../lib/privacy";
 
 LogBox.ignoreLogs(["ROUTE_NAMES_CHANGED"]);
 SplashScreen.preventAutoHideAsync();
@@ -214,17 +215,26 @@ export default function RootLayout() {
     return () => el.remove();
   }, []);
 
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    if (process.env.NODE_ENV !== "production") return;
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+
   if (!ready) return null;
 
   return (
     <KeyboardProvider>
       <AuthProvider>
-        <SpaceProvider>
-          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-          <ToastProvider>
-            <RootNavigator />
-          </ToastProvider>
-        </SpaceProvider>
+        <PrivacyProvider>
+          <SpaceProvider>
+            <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+            <ToastProvider>
+              <RootNavigator />
+            </ToastProvider>
+          </SpaceProvider>
+        </PrivacyProvider>
       </AuthProvider>
     </KeyboardProvider>
   );
