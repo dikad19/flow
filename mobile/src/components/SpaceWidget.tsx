@@ -461,7 +461,7 @@ const makeStyles = (c: Colors) =>
       alignItems: "center",
       gap: 10,
       minHeight: 42,
-      paddingVertical: 6,
+      paddingVertical: 10,
     },
     rowDivider: {
       borderTopWidth: StyleSheet.hairlineWidth,

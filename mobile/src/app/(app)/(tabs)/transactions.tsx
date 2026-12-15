@@ -161,7 +161,7 @@ function MoreButton({ onPress }: { onPress: () => void }) {
       hitSlop={6}
       style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="ellipsis-horizontal" size={16} color={c.ink} />
+      <Ionicons name="ellipsis-horizontal" size={18} color={c.ink} />
     </Pressable>
   );
 }
@@ -692,9 +692,7 @@ const createStyles = (c: Colors) =>
       width: 28,
       height: 28,
       borderRadius: 4,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
+      backgroundColor: c.primarySoft,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -702,13 +700,13 @@ const createStyles = (c: Colors) =>
       flexDirection: "row",
       alignItems: "center",
       gap: space.md,
-      padding: space.md,
+      padding: 8,
       borderRadius: R,
       borderWidth: 1,
       borderColor: c.line,
       backgroundColor: c.surface,
     },
-    menuText: { fontSize: 14, fontWeight: "500", color: c.ink },
+    menuText: { fontSize: 13, fontWeight: "500", color: c.ink },
     title: {
       fontSize: 16,
       lineHeight: 28,
@@ -811,7 +809,7 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       gap: 6,
     },
-    day: { flexShrink: 1, fontSize: 14, fontWeight: "600", color: c.ink },
+    day: { flexShrink: 1, fontSize: 12, fontWeight: "600", color: c.ink },
     dayTotal: { fontSize: 12, fontWeight: "600", color: c.muted },
     card: {
       paddingHorizontal: space.md,

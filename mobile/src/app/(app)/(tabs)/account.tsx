@@ -18,8 +18,6 @@ import { SettingsRow, SettingsSection } from "../../../components/SettingsList";
 import { confirmAction, Screen, SpaceEmoji } from "../../../components/SpaceUI";
 import { AVATAR_KEYS } from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
-// ASUMSI: sesuaikan nama modul/fungsi dengan API notifikasi yang sudah ada.
-// Harus mengembalikan jumlah notifikasi yang belum dibaca (number).
 import { notificationsApi } from "../../../lib/notifications";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
@@ -370,73 +368,45 @@ export default function AccountScreen() {
             icon="albums-outline"
             title={t("account.noSpacesTitle")}
             subtitle={t("account.noSpacesBody")}
+            onPress={() => router.push("/spaces/new")}
           />
         ) : (
-          spaces.map((s) => {
-            const isActive = s.id === active?.id;
-            return (
-              <SettingsRow
-                key={s.id}
-                leading={<SpaceEmoji type={s.type} size={32} />}
-                title={s.name}
-                subtitle={`${typeLabel(s.type)} - ${t("account.members", {
-                  count: s.memberCount,
-                })} - ${roleLabel(s.role)}`}
-                onPress={() =>
-                  router.push({
-                    pathname: "/spaces/[spaceId]",
-                    params: { spaceId: s.id },
+          <SettingsRow
+            leading={
+              active ? <SpaceEmoji type={active.type} size={32} /> : undefined
+            }
+            icon={active ? undefined : "albums-outline"}
+            title={
+              active
+                ? active.name
+                : t("account.chooseSpace", { defaultValue: "Pilih space" })
+            }
+            subtitle={
+              active
+                ? `${t("account.active")} · ${typeLabel(active.type)} · ${roleLabel(active.role)}`
+                : t("account.chooseSpaceHint", {
+                    defaultValue: "Belum ada space yang aktif",
                   })
-                }
-                right={
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    {isActive ? (
-                      <View style={styles.activeChip}>
-                        <Text style={styles.activeChipText}>
-                          {t("account.active")}
-                        </Text>
-                      </View>
-                    ) : (
-                      <Pressable
-                        onPress={() => setActiveId(s.id)}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("account.useThisSpace")}
-                        style={styles.useChip}
-                      >
-                        <Text style={styles.useChipText}>
-                          {t("account.use")}
-                        </Text>
-                      </Pressable>
-                    )}
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: "/spaces/[spaceId]",
-                          params: { spaceId: s.id },
-                        })
-                      }
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("account.openSpaceDetail")}
-                    >
-                      <Ionicons
-                        name="chevron-forward"
-                        size={16}
-                        color={colors.placeholder}
-                      />
-                    </Pressable>
-                  </View>
-                }
-              />
-            );
-          })
+            }
+            onPress={() => router.push("/spaces")}
+            right={
+              <View style={styles.spaceMeta}>
+                <View style={styles.countChip}>
+                  <Text style={styles.countChipText}>
+                    {t("account.spaceCount", {
+                      count: spaces.length,
+                      defaultValue: "{{count}} space",
+                    })}
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={colors.placeholder}
+                />
+              </View>
+            }
+          />
         )}
         <SettingsRow
           icon="search-outline"
@@ -623,7 +593,17 @@ const makeStyles = (c: Colors) =>
       borderWidth: 1,
       borderColor: c.line,
     },
-
+    spaceMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
+    countChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: R - 2,
+      backgroundColor: c.track,
+    },
+    countChipText: { fontSize: 11, fontWeight: "600", color: c.muted },
     themeBtnActive: { backgroundColor: c.primary },
     name: {
       marginTop: 8,

@@ -17,14 +17,10 @@ import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { useLayout } from "../lib/layout";
 
 const SCREEN_H = Dimensions.get("window").height;
-const MAX_SHEET_RATIO = 0.85; // sheet maksimal 85% tinggi layar
+const MAX_SHEET_RATIO = 0.85;
 const DISMISS_DISTANCE = 90;
 const DISMISS_VELOCITY = 0.9;
 
-/**
- * Sheet dari bawah: bisa ditarik ke bawah untuk menutup.
- * Kontrol lewat `visible`; `onClose` dipanggil saat backdrop ditekan, tombol tutup ditekan, atau sheet ditarik.
- */
 export function BottomSheet({
   visible,
   onClose,
@@ -58,7 +54,6 @@ export function BottomSheet({
     if (visible) setMounted(true);
   }, [visible]);
 
-  // Satu jalur animasi: masuk saat visible, keluar saat tidak visible
   useEffect(() => {
     if (visible && mounted) {
       Animated.timing(translateY, {
@@ -113,7 +108,6 @@ export function BottomSheet({
       onRequestClose={onClose}
     >
       <View style={styles.root}>
-        {/* Backdrop: menggelap saat sheet naik, ketuk untuk menutup */}
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
@@ -142,7 +136,6 @@ export function BottomSheet({
             },
           ]}
         >
-          {/* Handle + judul bisa ditarik */}
           <View {...pan.panHandlers}>
             <View style={styles.dragArea}>
               <View style={styles.handle} />

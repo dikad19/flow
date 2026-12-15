@@ -627,8 +627,8 @@ const createStyles = (c: Colors) =>
       maxWidth: 170,
       height: PILL_H,
       paddingLeft: 5,
-      paddingRight: 10,
-      borderRadius: R,
+      paddingRight: 5,
+      borderRadius: 4,
       borderWidth: 1,
       borderColor: c.line,
       backgroundColor: c.surface,
@@ -664,6 +664,7 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       gap: space.sm + 4,
       padding: space.sm,
+      marginTop: space.sm, // sama dengan gap antar card
       borderRadius: R,
       borderWidth: 1,
       borderStyle: "dashed",

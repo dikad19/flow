@@ -63,9 +63,9 @@ function MoreButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={t("wallets.menuA11y")}
       hitSlop={6}
-      style={({ pressed }) => [styles.outlineBtn, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="apps-outline" size={16} color={c.primary} />
+      <Ionicons name="ellipsis-horizontal" size={18} color={c.primary} />
     </Pressable>
   );
 }
@@ -287,11 +287,19 @@ export default function WalletsScreen() {
                   ]}
                 >
                   <View style={styles.wTop}>
-                    <WalletGlyph type={w.type} size={44} />
+                    <WalletGlyph type={w.type} size={36} />
+
                     <View style={styles.body}>
-                      <Text style={styles.name} numberOfLines={1}>
-                        {w.name}
-                      </Text>
+                      <View style={styles.nameLine}>
+                        <Text style={styles.name} numberOfLines={1}>
+                          {w.name}
+                        </Text>
+                        {!w.includeInTotal ? (
+                          <Text style={styles.tag}>
+                            {t("wallets.tagExcluded")}
+                          </Text>
+                        ) : null}
+                      </View>
                       <Text style={styles.meta} numberOfLines={1}>
                         {t(`wallet.type.${w.type}`, {
                           defaultValue: WALLET_TYPE_LABEL[w.type],
@@ -299,9 +307,15 @@ export default function WalletsScreen() {
                         {w.institution ? ` · ${w.institution}` : ""}
                       </Text>
                     </View>
-                    {!w.includeInTotal ? (
-                      <Text style={styles.tag}>{t("wallets.tagExcluded")}</Text>
-                    ) : null}
+
+                    <Text
+                      style={[styles.balance, negative && { color: c.error }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {formatMoney(w.balance)}
+                    </Text>
+
                     {canManage ? (
                       <Pressable
                         hitSlop={8}
@@ -322,25 +336,12 @@ export default function WalletsScreen() {
                         ) : (
                           <Ionicons
                             name="archive-outline"
-                            size={18}
+                            size={16}
                             color={c.muted}
                           />
                         )}
                       </Pressable>
                     ) : null}
-                  </View>
-
-                  <View>
-                    <Text style={styles.balanceLabel}>
-                      {t("wallets.balance")}
-                    </Text>
-                    <Text
-                      style={[styles.balance, negative && { color: c.error }]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                    >
-                      {formatMoney(w.balance)}
-                    </Text>
                   </View>
 
                   {w.includeInTotal && !negative ? (
@@ -394,89 +395,8 @@ export default function WalletsScreen() {
   );
 }
 
-/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
 const createStyles = (c: Colors) =>
   StyleSheet.create({
-    menuList: { gap: space.sm },
-    menuRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.sm + 2,
-      padding: space.sm + 2,
-      borderRadius: R,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
-    },
-    menuIcon: {
-      width: 32,
-      height: 32,
-      borderRadius: R - 2,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: c.primarySoft,
-    },
-    menuTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
-    menuSub: { fontSize: 12, color: c.muted, marginTop: 1 },
-    stack: { gap: space.sm + 4 },
-    wCard: {
-      padding: space.md,
-      gap: space.md,
-      borderRadius: R,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
-    },
-    wTop: { flexDirection: "row", alignItems: "center", gap: space.md - 2 },
-    body: { flex: 1, gap: 2, minWidth: 0 },
-    name: { fontSize: 15, fontWeight: "600", color: c.ink },
-    meta: { fontSize: 12, color: c.muted },
-    tag: {
-      fontSize: 10,
-      fontWeight: "600",
-      color: c.muted,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: R - 2,
-      overflow: "hidden",
-      backgroundColor: c.paper,
-    },
-    outlineBtn: {
-      width: BTN_H,
-      height: BTN_H,
-      borderRadius: R,
-      borderWidth: 1,
-      borderColor: c.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    iconBtn: {
-      width: 28,
-      height: 28,
-      marginRight: -6,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    balanceLabel: { fontSize: 11, color: c.muted },
-    balance: {
-      fontSize: 17,
-      lineHeight: 30,
-      fontWeight: "600",
-      letterSpacing: -0.3,
-      color: c.ink,
-    },
-    shareRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-    track: {
-      flex: 1,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: c.track,
-      overflow: "hidden",
-    },
-    fill: { height: 6, borderRadius: 3, backgroundColor: c.primary },
-    shareText: { fontSize: 11, color: c.muted },
-
-    /* header */
     headerRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -503,8 +423,96 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       justifyContent: "center",
     },
+    moreBtn: {
+      width: BTN_H,
+      height: BTN_H,
+      borderRadius: 4,
+      backgroundColor: c.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stack: { gap: space.sm },
+    wCard: {
+      paddingVertical: space.sm + 2,
+      paddingHorizontal: space.md,
+      gap: space.sm,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    wTop: { flexDirection: "row", alignItems: "center", gap: space.sm + 2 },
+    body: { flex: 1, gap: 1, minWidth: 0 },
+    nameLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+    name: { flexShrink: 1, fontSize: 14, fontWeight: "600", color: c.ink },
+    meta: { fontSize: 11, color: c.muted },
+    balance: {
+      maxWidth: "42%",
+      fontSize: 14,
+      fontWeight: "700",
+      letterSpacing: -0.2,
+      color: c.ink,
+      textAlign: "right",
+    },
+    iconBtn: {
+      width: 24,
+      height: 24,
+      marginRight: -4,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    shareRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    track: {
+      flex: 1,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: c.track,
+      overflow: "hidden",
+    },
+    fill: { height: 4, borderRadius: 2, backgroundColor: c.primary },
+    shareText: { fontSize: 10, color: c.muted },
+    menuList: { gap: space.sm },
+    menuRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm + 2,
+      padding: space.sm + 2,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    menuIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primarySoft,
+    },
+    menuTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
+    menuSub: { fontSize: 12, color: c.muted, marginTop: 1 },
+    tag: {
+      fontSize: 10,
+      fontWeight: "600",
+      color: c.muted,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: R - 2,
+      overflow: "hidden",
+      backgroundColor: c.paper,
+    },
+    outlineBtn: {
+      width: BTN_H,
+      height: BTN_H,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    balanceLabel: { fontSize: 11, color: c.muted },
 
-    /* ringkasan */
     summary: {
       flexDirection: "row",
       alignItems: "center",

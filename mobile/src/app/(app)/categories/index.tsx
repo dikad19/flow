@@ -33,6 +33,19 @@ import { formErrorMessage } from "../../../lib/validation";
 const R = 4;
 type CatType = "INCOME" | "EXPENSE";
 
+const TABS: [CatType, string, string][] = [
+  ["EXPENSE", "categories.expense", "Pengeluaran"],
+  ["INCOME", "categories.income", "Pemasukan"],
+];
+
+type Form = {
+  name: string;
+  essential: boolean;
+  nameError?: string;
+  formError?: string;
+};
+const EMPTY: Form = { name: "", essential: false };
+
 export default function CategoriesScreen() {
   const { t } = useTranslation();
   const colors = useColors();
@@ -43,11 +56,9 @@ export default function CategoriesScreen() {
   const [tab, setTab] = useState<CatType>("EXPENSE");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
-  const [name, setName] = useState("");
-  const [essential, setEssential] = useState(false);
-  const [nameError, setNameError] = useState<string | undefined>();
-  const [formError, setFormError] = useState<string | undefined>();
+  const [form, setForm] = useState<Form>(EMPTY);
   const [submitting, setSubmitting] = useState(false);
+  const patch = (p: Partial<Form>) => setForm((f) => ({ ...f, ...p }));
 
   const { data, error, loading, refreshing, refresh, reload, retry } = useLoad(
     () => (spaceId ? financeApi.categories(spaceId) : Promise.resolve(null)),
@@ -57,54 +68,49 @@ export default function CategoriesScreen() {
   const canAdd = !!active && hasRole(active.role, "MEMBER");
   const canManage = !!active && hasRole(active.role, "ADMIN");
   const items = (data ?? []).filter((c) => c.type === tab);
+  const isExpense = (editing ? editing.type : tab) === "EXPENSE";
 
   const tr = (key: string, fallback: string) =>
     t(key, { defaultValue: fallback });
 
-  function openAdd() {
-    setEditing(null);
-    setName("");
-    setEssential(false);
-    setNameError(undefined);
-    setFormError(undefined);
-    setSheetOpen(true);
-  }
-
-  function openEdit(c: Category) {
-    if (!canManage) return;
+  const openSheet = (c: Category | null = null) => {
     setEditing(c);
-    setName(c.name);
-    setEssential(c.isEssential);
-    setNameError(undefined);
-    setFormError(undefined);
+    setForm({
+      ...EMPTY,
+      name: c?.name ?? "",
+      essential: c?.isEssential ?? false,
+    });
     setSheetOpen(true);
-  }
+  };
+
+  const done = () => {
+    setSheetOpen(false);
+    reload();
+  };
 
   async function onSubmit() {
     if (submitting || !spaceId) return;
-    const trimmed = name.trim();
-    if (!trimmed)
-      return setNameError(tr("categories.errName", "Nama wajib diisi"));
-    setNameError(undefined);
-    setFormError(undefined);
+    const name = form.name.trim();
+    if (!name)
+      return patch({ nameError: tr("categories.errName", "Nama wajib diisi") });
+    patch({ nameError: undefined, formError: undefined });
     setSubmitting(true);
     try {
       if (editing) {
         await financeApi.updateCategory(spaceId, editing.id, {
-          name: trimmed,
-          isEssential: editing.type === "EXPENSE" ? essential : undefined,
+          name,
+          isEssential: isExpense ? form.essential : undefined,
         });
       } else {
         await financeApi.createCategory(spaceId, {
-          name: trimmed,
+          name,
           type: tab,
-          isEssential: tab === "EXPENSE" ? essential : false,
+          isEssential: isExpense && form.essential,
         });
       }
-      setSheetOpen(false);
-      reload();
+      done();
     } catch (e) {
-      setFormError(formErrorMessage(e));
+      patch({ formError: formErrorMessage(e) });
     } finally {
       setSubmitting(false);
     }
@@ -124,8 +130,7 @@ export default function CategoriesScreen() {
     setSubmitting(true);
     try {
       await financeApi.archiveCategory(spaceId, editing.id);
-      setSheetOpen(false);
-      reload();
+      done();
     } catch (e) {
       showMessage(
         tr("categories.failTitle", "Gagal mengarsipkan"),
@@ -144,7 +149,7 @@ export default function CategoriesScreen() {
         canAdd ? (
           <SaveButton
             title={tr("categories.add", "Tambah kategori")}
-            onPress={openAdd}
+            onPress={() => openSheet()}
           />
         ) : undefined
       }
@@ -155,7 +160,7 @@ export default function CategoriesScreen() {
       />
 
       <View style={styles.tabs} accessibilityRole="tablist">
-        {(["EXPENSE", "INCOME"] as CatType[]).map((k) => {
+        {TABS.map(([k, key, fallback]) => {
           const on = tab === k;
           return (
             <Pressable
@@ -166,9 +171,7 @@ export default function CategoriesScreen() {
               style={[styles.tab, on && styles.tabOn]}
             >
               <Text style={[styles.tabText, on && { color: colors.onPrimary }]}>
-                {k === "EXPENSE"
-                  ? tr("categories.expense", "Pengeluaran")
-                  : tr("categories.income", "Pemasukan")}
+                {tr(key, fallback)}
               </Text>
             </Pressable>
           );
@@ -206,29 +209,29 @@ export default function CategoriesScreen() {
           {items.map((c) => (
             <Pressable
               key={c.id}
-              onPress={() => openEdit(c)}
+              onPress={() => openSheet(c)}
               disabled={!canManage}
               accessibilityRole="button"
               style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
             >
-              <Glyph name={CategoryIconName(c.icon)} size={36} />
+              <Glyph name={CategoryIconName(c.icon)} size={32} />
               <View style={styles.body}>
                 <Text style={styles.name} numberOfLines={1}>
                   {categoryLabel(c.name)}
                 </Text>
-                {c.isEssential ? (
+                {c.isEssential && (
                   <Text style={styles.meta}>
                     {tr("categories.essential", "Kebutuhan pokok")}
                   </Text>
-                ) : null}
+                )}
               </View>
-              {canManage ? (
+              {canManage && (
                 <Ionicons
                   name="chevron-forward"
-                  size={18}
+                  size={14}
                   color={colors.muted}
                 />
-              ) : null}
+              )}
             </Pressable>
           ))}
         </View>
@@ -244,18 +247,15 @@ export default function CategoriesScreen() {
         }
       >
         <View style={{ gap: space.md }}>
-          <FormError message={formError} />
+          <FormError message={form.formError} />
           <InputField
             label={tr("categories.nameLabel", "Nama")}
-            value={name}
-            onChangeText={(v) => {
-              setName(v);
-              setNameError(undefined);
-            }}
-            error={nameError}
+            value={form.name}
+            onChangeText={(name) => patch({ name, nameError: undefined })}
+            error={form.nameError}
             maxLength={30}
           />
-          {(editing ? editing.type : tab) === "EXPENSE" ? (
+          {isExpense && (
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>
@@ -268,27 +268,30 @@ export default function CategoriesScreen() {
                   )}
                 </Text>
               </View>
-              <Switch value={essential} onValueChange={setEssential} />
+              <Switch
+                value={form.essential}
+                onValueChange={(essential) => patch({ essential })}
+              />
             </View>
-          ) : null}
+          )}
           <SaveButton
             title={t("common.save")}
             onPress={onSubmit}
             loading={submitting}
           />
-          {editing ? (
+          {editing && (
             <Pressable
               onPress={onArchive}
               disabled={submitting}
               accessibilityRole="button"
               style={styles.archiveBtn}
             >
-              <Ionicons name="archive-outline" size={16} color={colors.error} />
+              <Ionicons name="archive-outline" size={14} color={colors.error} />
               <Text style={[styles.name, { color: colors.error }]}>
                 {tr("categories.archive", "Arsipkan kategori")}
               </Text>
             </Pressable>
-          ) : null}
+          )}
         </View>
       </BottomSheet>
     </Screen>

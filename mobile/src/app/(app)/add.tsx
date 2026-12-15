@@ -27,7 +27,6 @@ import {
   Loading,
   Screen,
   ScreenHeader,
-  SectionTitle,
 } from "../../components/SpaceUI";
 import { FormError } from "../../components/TextField";
 import { useAuth } from "../../lib/auth";
@@ -69,6 +68,11 @@ import { router, useFocusEffect } from "expo-router";
 // Sama dengan /wallets/new: satu ukuran untuk semua field, kartu, dan tombol
 const R = 6;
 const FIELD_H = 32;
+// Satu ukuran teks untuk semua input, placeholder, select, dan prefix
+const INPUT_FS = 13;
+const LABEL_FS = 12;
+const SECTION_FS = 12;
+const INPUT_FW = "400" as const;
 const webNoOutline = Platform.select({
   web: { outlineStyle: "none" } as object,
 });
@@ -95,6 +99,16 @@ const TYPE_TABS: { key: TxType; icon: IconName }[] = [
 ];
 
 const DAY_KEYS: DayChoice[] = ["0", "1", "2", "custom"];
+
+/* ---------- Judul section (Amount, Category, Detail) ---------- */
+function SectionTitle({ children }: { children: ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Text style={styles.sectionTitle} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
 
 /* ---------- Pemilih jenis transaksi ---------- */
 function TypeTabs({
@@ -162,54 +176,64 @@ function InputField({
   inputMode,
   returnKeyType,
   right,
+  side,
+  hideLabel,
 }: {
   label: string;
+  hideLabel?: boolean; // label tetap dipakai untuk aksesibilitas, tapi tidak ditampilkan
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
   maxLength?: number;
   error?: string;
   prefix?: string;
-  big?: boolean;
+  big?: boolean; // nominal utama: kotak dan teks lebih besar
   autoFocus?: boolean;
   keyboardType?: TextInputProps["keyboardType"];
   inputMode?: TextInputProps["inputMode"];
   returnKeyType?: TextInputProps["returnKeyType"];
   right?: ReactNode;
+  side?: ReactNode; // tombol di luar kotak input, tingginya mengikuti input
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <View
-        style={[
-          styles.fieldBox,
-          big && styles.fieldBoxBig,
-          focused && { borderColor: colors.primary },
-          !!error && { borderColor: colors.error },
-        ]}
-      >
-        {prefix ? (
-          <Text style={[styles.prefix, big && styles.prefixBig]}>{prefix}</Text>
-        ) : null}
-        <TextInput
-          style={[styles.fieldInput, big && styles.fieldInputBig]}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.muted}
-          maxLength={maxLength}
-          autoFocus={autoFocus}
-          keyboardType={keyboardType}
-          inputMode={inputMode}
-          returnKeyType={returnKeyType}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          accessibilityLabel={label}
-        />
-        {right}
+      {hideLabel ? null : <Text style={styles.fieldLabel}>{label}</Text>}
+      <View style={styles.fieldRow}>
+        <View
+          style={[
+            styles.fieldBox,
+            { flex: 1, minWidth: 0 },
+            big && styles.fieldBoxBig,
+            focused && { borderColor: colors.primary },
+            !!error && { borderColor: colors.error },
+          ]}
+        >
+          {prefix ? (
+            <Text style={[styles.prefix, big && styles.prefixBig]}>
+              {prefix}
+            </Text>
+          ) : null}
+          <TextInput
+            style={[styles.fieldInput, big && styles.fieldInputBig]}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            placeholderTextColor={colors.muted}
+            maxLength={maxLength}
+            autoFocus={autoFocus}
+            keyboardType={keyboardType}
+            inputMode={inputMode}
+            returnKeyType={returnKeyType}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            accessibilityLabel={label}
+          />
+          {right}
+        </View>
+        {side}
       </View>
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
     </View>
@@ -260,7 +284,7 @@ function SelectField<T extends string>({
         <Text style={styles.selectValue} numberOfLines={1}>
           {current?.label ?? t("addTx.select.choose")}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+        <Ionicons name="chevron-down" size={16} color={colors.muted} />
       </Pressable>
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
 
@@ -366,7 +390,7 @@ function CategoryPicker({
         <View
           style={[styles.fieldBox, focused && { borderColor: colors.primary }]}
         >
-          <Ionicons name="search" size={18} color={colors.muted} />
+          <Ionicons name="search" size={16} color={colors.muted} />
           <TextInput
             style={styles.fieldInput}
             value={query}
@@ -386,7 +410,7 @@ function CategoryPicker({
               accessibilityRole="button"
               accessibilityLabel={t("addTx.categories.clearSearch")}
             >
-              <Ionicons name="close-circle" size={18} color={colors.muted} />
+              <Ionicons name="close-circle" size={16} color={colors.muted} />
             </Pressable>
           ) : null}
         </View>
@@ -795,6 +819,11 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     });
   }
   function pickScanSource() {
+    // Alert multi-tombol tidak jalan di web -> langsung buka pemilih file
+    if (Platform.OS === "web") {
+      runScan("library");
+      return;
+    }
     Alert.alert(
       t("addTx.scan.title", { defaultValue: "Scan struk" }),
       t("addTx.scan.choose", { defaultValue: "Ambil foto struk dari mana?" }),
@@ -1016,54 +1045,52 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         }}
       />
 
-      <InputField
-        big
-        label={t("addTx.amount")}
-        prefix="Rp"
-        placeholder="0"
-        value={groupThousands(digitsOnly(amountText))}
-        onChangeText={(v) => {
-          setAmountText(digitsOnly(v));
-          clear("amount");
-        }}
-        error={errors.amount}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        maxLength={18}
-        autoFocus
-        right={
-          type === "EXPENSE" ? (
-            <Pressable
-              onPress={pickScanSource}
-              disabled={scanning}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={t("addTx.scan.button", {
-                defaultValue: "Scan struk",
-              })}
-              style={({ pressed }) => [
-                styles.scanChip,
-                (pressed || scanning) && { opacity: 0.7 },
-              ]}
-            >
-              {scanning ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <>
+      <View style={styles.section}>
+        <SectionTitle>{t("addTx.amount")}</SectionTitle>
+        <InputField
+          big
+          hideLabel
+          label={t("addTx.amount")}
+          prefix="Rp"
+          placeholder="0"
+          value={groupThousands(digitsOnly(amountText))}
+          onChangeText={(v) => {
+            setAmountText(digitsOnly(v));
+            clear("amount");
+          }}
+          error={errors.amount}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={18}
+          autoFocus
+          side={
+            type === "EXPENSE" ? (
+              <Pressable
+                onPress={pickScanSource}
+                disabled={scanning}
+                accessibilityRole="button"
+                accessibilityLabel={t("addTx.scan.button", {
+                  defaultValue: "Scan struk",
+                })}
+                style={({ pressed }) => [
+                  styles.scanBtn,
+                  (pressed || scanning) && { opacity: 0.7 },
+                ]}
+              >
+                {scanning ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
                   <Ionicons
                     name="scan-outline"
                     size={16}
                     color={colors.primary}
                   />
-                  <Text style={styles.scanChipText}>
-                    {t("addTx.scan.short", { defaultValue: "Scan" })}
-                  </Text>
-                </>
-              )}
-            </Pressable>
-          ) : undefined
-        }
-      />
+                )}
+              </Pressable>
+            ) : undefined
+          }
+        />
+      </View>
 
       {unmatched ? (
         <View style={styles.walletHint}>
@@ -1123,7 +1150,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                   options={walletOptions}
                   onChange={(id) => {
                     setWalletSel(id);
-                    setUnmatched(null); // tambahkan
+                    setUnmatched(null);
                     clear("wallet");
                   }}
                 />
@@ -1160,7 +1187,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                 options={walletOptions}
                 onChange={(id) => {
                   setWalletSel(id);
-                  setUnmatched(null); // tambahkan
+                  setUnmatched(null);
                   clear("wallet");
                 }}
               />
@@ -1254,7 +1281,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                     {on && splitMode !== "EQUAL" ? (
                       <View style={styles.splitInput}>
                         {splitMode === "AMOUNT" ? (
-                          <Text style={styles.hint}>Rp</Text>
+                          <Text style={styles.unit}>Rp</Text>
                         ) : null}
                         <TextInput
                           style={styles.splitInputText}
@@ -1278,7 +1305,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                           accessibilityLabel={label}
                         />
                         {splitMode === "PERCENT" ? (
-                          <Text style={styles.hint}>%</Text>
+                          <Text style={styles.unit}>%</Text>
                         ) : null}
                       </View>
                     ) : null}
@@ -1331,10 +1358,16 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
     section: { gap: space.sm },
+    sectionTitle: {
+      fontSize: SECTION_FS,
+      fontWeight: "600",
+      color: colors.ink,
+    },
     pair: { flexDirection: "row", gap: space.md },
     hint: { fontSize: 12, lineHeight: 17, color: colors.muted },
     more: { alignSelf: "center", paddingVertical: 4 },
     moreText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+
     /* jenis transaksi */
     segment: {
       flexDirection: "row",
@@ -1359,8 +1392,9 @@ const makeStyles = (colors: Colors) =>
     segText: { fontSize: 12, fontWeight: "500", color: colors.muted },
     segTextActive: { color: "#FFFFFF", fontWeight: "600" },
 
-    /* field */
-    fieldLabel: { fontSize: 12, fontWeight: "500", color: colors.ink },
+    /* field: satu ukuran teks untuk semuanya */
+    fieldLabel: { fontSize: LABEL_FS, fontWeight: "500", color: colors.ink },
+    fieldRow: { flexDirection: "row", alignItems: "stretch", gap: space.sm },
     fieldBox: {
       flexDirection: "row",
       alignItems: "center",
@@ -1373,20 +1407,28 @@ const makeStyles = (colors: Colors) =>
       backgroundColor: colors.surface,
       overflow: "hidden",
     },
-    fieldBoxBig: { minHeight: 48 },
     fieldInput: {
       flex: 1,
       minWidth: 0,
-      fontSize: 13,
+      fontSize: INPUT_FS,
+      fontWeight: INPUT_FW,
       color: colors.ink,
       paddingVertical: 0,
       ...webNoOutline,
     },
+    prefix: { fontSize: INPUT_FS, fontWeight: INPUT_FW, color: colors.muted },
+    unit: { fontSize: INPUT_FS, fontWeight: INPUT_FW, color: colors.muted },
+    selectValue: {
+      flex: 1,
+      fontSize: INPUT_FS,
+      fontWeight: INPUT_FW,
+      color: colors.ink,
+    },
+    // nominal utama: paling menonjol di halaman
+    fieldBoxBig: { minHeight: 40 },
     fieldInputBig: { fontSize: 20, fontWeight: "700" },
-    prefix: { fontSize: 16, fontWeight: "500", color: colors.muted },
-    prefixBig: { fontSize: 18 },
+    prefixBig: { fontSize: 18, fontWeight: "500" },
     fieldError: { fontSize: 12, color: colors.error },
-    selectValue: { flex: 1, fontSize: 14, color: colors.ink },
 
     /* sheet pilihan */
     optionList: { gap: space.sm },
@@ -1412,21 +1454,27 @@ const makeStyles = (colors: Colors) =>
     },
 
     /* scan struk */
-    scanChip: {
-      flexDirection: "row",
+    scanBtn: {
       alignItems: "center",
       justifyContent: "center",
-      gap: 4,
-      minWidth: 68,
-      height: 32,
+      minWidth: 42,
       paddingHorizontal: space.sm + 2,
       borderRadius: R,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      backgroundColor: colors.paper,
+    },
+    scanText: { fontSize: 13, fontWeight: "600", color: colors.primary },
+    walletHint: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      padding: space.md,
+      borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.primary,
       backgroundColor: colors.paper,
     },
-    scanChipText: { fontSize: 12, fontWeight: "600", color: colors.primary },
-    scanText: { fontSize: 13, fontWeight: "600", color: colors.primary },
 
     /* bagi tagihan */
     memberPick: {
@@ -1451,22 +1499,14 @@ const makeStyles = (colors: Colors) =>
     splitInputText: {
       flex: 1,
       minWidth: 0,
-      fontSize: 13,
+      fontSize: INPUT_FS,
+      fontWeight: INPUT_FW,
       color: colors.ink,
       textAlign: "right",
       paddingVertical: 0,
       ...webNoOutline,
     },
-    walletHint: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.md,
-      padding: space.md,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.primary,
-      backgroundColor: colors.paper,
-    },
+
     /* kategori */
     catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     catTile: {
@@ -1509,6 +1549,7 @@ const makeStyles = (colors: Colors) =>
       minHeight: 40,
       borderRadius: R,
       backgroundColor: colors.primary,
+      textTransform: "capitalize",
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: space.md,

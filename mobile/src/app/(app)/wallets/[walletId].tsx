@@ -877,7 +877,7 @@ const createStyles = (c: Colors) =>
       paddingHorizontal: 2,
       marginTop: 4,
     },
-    day: { flex: 1, fontSize: 13, fontWeight: "600", color: c.muted },
+    day: { flex: 1, fontSize: 12, fontWeight: "600" },
     dayTotal: { fontSize: 12, fontWeight: "600", color: c.muted },
 
     /* footer daftar */
