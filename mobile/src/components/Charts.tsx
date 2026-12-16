@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ReactNode, useMemo, useState } from "react";
 import {
   LayoutChangeEvent,
@@ -19,14 +19,12 @@ import {
   type Colors,
 } from "../lib/theme";
 import { useResolvedScheme } from "../lib/themeMode";
+import { usePrivacy } from "../lib/privacy";
 
-// Sama dengan /wallets/new
 const R = 6;
-// Satu tinggi untuk semua grafik supaya pindah tab tidak melompat
 const CHART_H = 140;
 const LABEL_H = 18;
 const CHART_BOX = CHART_H + 40;
-// Lebar kolom label sumbu Y
 const AXIS_W = 40;
 
 /** @deprecated Statis (selalu light). Di komponen pakai `useChart()`. */
@@ -41,7 +39,6 @@ export const CHART = {
 };
 
 const PALETTE_LIGHT = CHART.palette;
-// Warna pertama dulu navy gelap (#1F3A5F): hilang di atas surface gelap
 const PALETTE_DARK = [
   "#8FAAE0",
   "#F5B335",
@@ -51,7 +48,6 @@ const PALETTE_DARK = [
   "#98A2B3",
 ];
 
-/** Warna grafik yang ikut tema. Pakai ini juga untuk `DonutItem.color` di pemanggil. */
 export function useChart() {
   const c = useColors();
   const scheme = useResolvedScheme();
@@ -69,7 +65,6 @@ export function useChart() {
   );
 }
 
-/** Bulatkan batas atas ke angka "bulat" agar label sumbu Y rapi. */
 function niceCeil(x: number) {
   if (x <= 0) return 1;
   const exp = Math.pow(10, Math.floor(Math.log10(x)));
@@ -80,14 +75,13 @@ function niceCeil(x: number) {
 
 const SECTIONS = 2;
 const niceMax = (max: number) => SECTIONS * niceCeil(max / SECTIONS);
-
-/* Properti sumbu & garis bantu yang dipakai semua grafik */
-const makeAxisProps = (c: Colors) => ({
+const makeAxisProps = (c: Colors, hidden: boolean) => ({
   noOfSections: SECTIONS,
   yAxisThickness: 0,
   yAxisLabelWidth: AXIS_W,
   yAxisTextStyle: { fontSize: 10, color: c.muted },
   formatYLabel: (label: string) => {
+    if (hidden) return "";
     const n = Number(label);
     return n > 0 ? formatCompact(n) : "0";
   },
@@ -99,8 +93,6 @@ const makeAxisProps = (c: Colors) => ({
   dashGap: 5,
   disableScroll: true,
 });
-
-/* ---------- Pembungkus kartu ---------- */
 
 export function ChartCard({
   title,
@@ -127,20 +119,18 @@ function Empty({
   icon,
   text,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   text: string;
 }) {
   const c = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.empty}>
-      <Ionicons name={icon} size={20} color={c.muted} />
+      <MaterialCommunityIcons name={icon} size={20} color={c.muted} />
       <Text style={styles.emptyText}>{text}</Text>
     </View>
   );
 }
-
-/* ---------- Ringkasan dua angka (legenda sekaligus) ---------- */
 
 function Stat({
   icon,
@@ -148,7 +138,7 @@ function Stat({
   label,
   value,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   tint: string;
   label: string;
   value: string;
@@ -159,7 +149,7 @@ function Stat({
       <View
         style={[styles.statIcon, { backgroundColor: withAlpha(tint, 0.12) }]}
       >
-        <Ionicons name={icon} size={14} color={tint} />
+        <MaterialCommunityIcons name={icon} size={14} color={tint} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.statLabel}>{label}</Text>
@@ -170,8 +160,6 @@ function Stat({
     </View>
   );
 }
-
-/* ---------- 1. Bar: pemasukan vs pengeluaran per bulan ---------- */
 
 export type TrendPoint = {
   key: string;
@@ -188,21 +176,20 @@ export function BarTrendChart({
   points: TrendPoint[];
   currency: string;
 }) {
-  // Semua hook di atas, sebelum early return
   const { t } = useTranslation();
   const c = useColors();
   const chart = useChart();
   const styles = useThemedStyles(createStyles);
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
-
+  const { money, mask, hidden } = usePrivacy();
   const n = points.length;
   const idx = Math.min(sel ?? n - 1, n - 1);
   const current = points[idx];
   const max = Math.max(0, ...points.flatMap((p) => [p.income, p.expense]));
 
   if (n === 0 || max === 0)
-    return <Empty icon="bar-chart-outline" text={t("charts.emptyData")} />;
+    return <Empty icon="chart-bar" text={t("charts.emptyData")} />;
 
   const plotW = Math.max(0, w - AXIS_W - 0);
   const gw = plotW / n;
@@ -246,14 +233,14 @@ export function BarTrendChart({
             icon="arrow-down"
             tint={chart.income}
             label={t("charts.income")}
-            value={formatMoney(current.income, currency)}
+            value={money(current.income, currency)}
           />
           <View style={styles.statLine} />
           <Stat
             icon="arrow-up"
             tint={chart.expense}
             label={t("charts.expense")}
-            value={formatMoney(current.expense, currency)}
+            value={money(current.expense, currency)}
           />
         </View>
       </View>
@@ -264,7 +251,7 @@ export function BarTrendChart({
       >
         {w > 0 ? (
           <BarChart
-            {...makeAxisProps(c)}
+            {...makeAxisProps(c, hidden)}
             data={data}
             width={plotW}
             height={CHART_H}
@@ -282,8 +269,6 @@ export function BarTrendChart({
   );
 }
 
-/* ---------- 2. Area: tren harian ---------- */
-
 export type DayPoint = {
   key: string;
   label: string;
@@ -300,7 +285,6 @@ export function AreaChart({
   points: DayPoint[];
   currency: string;
   caption: string;
-  /** Default: `primary` tema aktif */
   color?: string;
 }) {
   const { t } = useTranslation();
@@ -314,29 +298,23 @@ export function AreaChart({
   const max = Math.max(0, ...points.map((p) => p.value));
 
   if (n === 0 || max === 0)
-    return <Empty icon="pulse-outline" text={t("charts.emptyExpense")} />;
+    return <Empty icon="pulse" text={t("charts.emptyExpense")} />;
 
   const plotW = Math.max(0, w - AXIS_W - 8);
   const spacing = n > 1 ? plotW / (n - 1) : 0;
-
-  // Geser halus jika label masih meleset (positif = ke kanan)
   const X_SHIFT = 0;
   const LW = 48;
-
+  const { money, mask, hidden } = usePrivacy();
   const ticks = Array.from(
     new Set([0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1]),
   );
-
-  // Tanpa label di data: label digambar sendiri di bawah
   const data = points.map((p) => ({ value: p.value, title: p.title }));
 
   return (
     <View style={{ gap: space.md }}>
       <View style={styles.summaryRow} accessibilityLiveRegion="polite">
         <View style={{ flex: 1 }}>
-          <Text style={styles.summaryValue}>
-            {formatMoney(total, currency)}
-          </Text>
+          <Text style={styles.summaryValue}>{money(total, currency)}</Text>
           <Text style={styles.summaryTitle}>{caption}</Text>
         </View>
         <Text style={styles.hint}>{t("charts.dragHint")}</Text>
@@ -349,7 +327,7 @@ export function AreaChart({
         {w > 0 ? (
           <>
             <LineChart
-              {...makeAxisProps(c)}
+              {...makeAxisProps(c, hidden)}
               data={data}
               areaChart
               curved
@@ -382,7 +360,7 @@ export function AreaChart({
                       {items[0]?.title}
                     </Text>
                     <Text style={styles.tooltipValue} numberOfLines={1}>
-                      {formatMoney(items[0]?.value ?? 0, currency)}
+                      {money(items[0]?.value ?? 0, currency)}
                     </Text>
                   </View>
                 ),
@@ -427,8 +405,6 @@ export function AreaChart({
   );
 }
 
-/* ---------- 3. Donut: komposisi kategori ---------- */
-
 export type DonutItem = {
   key: string;
   label: string;
@@ -443,7 +419,6 @@ export function DonutChart({
 }: {
   items: DonutItem[];
   currency: string;
-  /** Default: `t("charts.total")` */
   centerLabel?: string;
 }) {
   const { t } = useTranslation();
@@ -452,8 +427,8 @@ export function DonutChart({
   const [sel, setSel] = useState<string | null>(null);
   const total = items.reduce((s, i) => s + i.value, 0);
   if (total <= 0)
-    return <Empty icon="pie-chart-outline" text={t("charts.emptyExpense")} />;
-
+    return <Empty icon="chart-pie-outline" text={t("charts.emptyExpense")} />;
+  const { money, mask } = usePrivacy();
   const RADIUS = 78;
   const THICK = 18;
   const selected = items.find((i) => i.key === sel) ?? null;
@@ -493,7 +468,7 @@ export function DonutChart({
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
-                {formatCompact(selected ? selected.value : total)}
+                {mask(formatCompact(selected ? selected.value : total))}
               </Text>
               {selected ? (
                 <Text style={styles.donutLabel}>
@@ -524,7 +499,7 @@ export function DonutChart({
                 {Math.round((item.value / total) * 100)}%
               </Text>
               <Text style={styles.legendAmount} numberOfLines={1}>
-                {formatMoney(item.value, currency)}
+                {money(item.value, currency)}
               </Text>
             </Pressable>
           );

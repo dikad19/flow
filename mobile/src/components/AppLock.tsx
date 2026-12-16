@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
@@ -159,14 +159,14 @@ const { AuthenticationType: AT } = LocalAuthentication;
 export type BiometricInfo = {
   available: boolean;
   label: string;
-  icon: "finger-print" | "scan";
+  icon: "fingerprint" | "scan";
 };
 
 export async function getBiometricInfo(): Promise<BiometricInfo> {
   const none: BiometricInfo = {
     available: false,
     label: "",
-    icon: "finger-print",
+    icon: "fingerprint",
   };
   if (!LOCK_SUPPORTED) return none;
   try {
@@ -181,15 +181,15 @@ export async function getBiometricInfo(): Promise<BiometricInfo> {
     const finger = types.includes(AT.FINGERPRINT);
     const ios = Platform.OS === "ios";
 
-    if (ios && face) return { available: true, label: "Face ID", icon: "scan" };
+    if (ios && face) return { available: true, label: "Face ID", icon: "line-scan" };
     if (finger)
       return {
         available: true,
         label: ios ? "Touch ID" : i18n.t("appLock.fingerprint"),
-        icon: "finger-print",
+        icon: "fingerprint",
       };
     if (face)
-      return { available: true, label: i18n.t("appLock.face"), icon: "scan" };
+      return { available: true, label: i18n.t("appLock.face"), icon: "line-scan" };
     return none;
   } catch {
     return none;
@@ -378,14 +378,14 @@ export function PinKeypad({
         <View style={s.numRow}>
           <Key col={0} onPress={onBiometric} label={t("appLock.a11yBiometric")}>
             {onBiometric ? (
-              <Ionicons name={biometricIcon} size={26} color={c.ink} />
+              <MaterialCommunityIcons name={biometricIcon} size={26} color={c.ink} />
             ) : null}
           </Key>
           <Key col={1} onPress={() => press("0")} label="0">
             <Text style={s.keyTxt}>0</Text>
           </Key>
           <Key col={2} onPress={del} label={t("appLock.a11yDelete")}>
-            <Ionicons name="backspace-outline" size={26} color={c.ink} />
+            <MaterialCommunityIcons name="backspace-outline" size={26} color={c.ink} />
           </Key>
         </View>
       </View>
@@ -509,7 +509,7 @@ export function PinSetupScreen({
           back={false}
         />
         <View style={s.bioIcon}>
-          <Ionicons name={bio.icon} size={48} color={c.primary} />
+          <MaterialCommunityIcons name={bio.icon} size={48} color={c.primary} />
         </View>
       </Screen>
     );
@@ -610,7 +610,7 @@ export function LockScreen({
               accessibilityLabel={t("appLock.help")}
               style={({ pressed }) => [s.helpBtn, pressed && { opacity: 0.7 }]}
             >
-              <Ionicons name="chatbox-outline" size={13} color={c.primary} />
+              <MaterialCommunityIcons name="chatbox-outline" size={13} color={c.primary} />
               <Text style={s.helpTxt}>{t("appLock.help")}</Text>
             </Pressable>
           ) : null}

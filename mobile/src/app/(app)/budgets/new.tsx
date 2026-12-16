@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,7 +67,7 @@ function CategoryField({
         <Text style={styles.fieldValue} numberOfLines={1}>
           {category ? categoryLabel(category.name) : t("budgets.allExpenses")}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+        <MaterialCommunityIcons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
     </View>
   );
@@ -104,8 +104,8 @@ function CategoryRow({
       >
         {label}
       </Text>
-      <Ionicons
-        name={selected ? "checkmark-circle" : "ellipse-outline"}
+      <MaterialCommunityIcons
+        name={selected ? "check-circle" : "circle-outline"}
         size={22}
         color={selected ? colors.primary : colors.line}
       />

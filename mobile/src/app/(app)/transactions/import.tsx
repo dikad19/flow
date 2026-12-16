@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
@@ -121,9 +121,10 @@ function ToggleItem({
         value={value}
         onValueChange={onChange}
         trackColor={{ false: c.line, true: c.primary }}
-        thumbColor={value ? c.primary : c.placeholder}
+        thumbColor="#FFFFFF"
         ios_backgroundColor={c.line}
         accessibilityLabel={title}
+        {...{ activeThumbColor: "#FFFFFF" }}
       />
     </View>
   );
@@ -157,7 +158,7 @@ function PickItem({
       <Text style={styles.itemValue} numberOfLines={1}>
         {value}
       </Text>
-      <Ionicons name="chevron-forward" size={16} color={c.muted} />
+      <MaterialCommunityIcons name="chevron-right" size={16} color={c.muted} />
     </Pressable>
   );
 }
@@ -392,8 +393,8 @@ export default function ImportTransactionsScreen() {
 
       {done ? (
         <Card style={styles.doneCard}>
-          <Ionicons
-            name="checkmark-circle-outline"
+          <MaterialCommunityIcons
+            name="check-circle-outline"
             size={56}
             color={c.positive}
           />
@@ -437,8 +438,8 @@ export default function ImportTransactionsScreen() {
             <>
               <Card style={{ gap: space.md }}>
                 <View style={styles.fileRow}>
-                  <Ionicons
-                    name="document-text-outline"
+                  <MaterialCommunityIcons
+                    name="file-document-outline"
                     size={20}
                     color={c.primary}
                   />
@@ -514,9 +515,9 @@ export default function ImportTransactionsScreen() {
                         >
                           {w.name}
                         </Text>
-                        <Ionicons
+                        <MaterialCommunityIcons
                           name={
-                            selected ? "checkmark-circle" : "ellipse-outline"
+                            selected ? "check-circle" : "circle-outline"
                           }
                           size={20}
                           color={selected ? c.primary : c.line}

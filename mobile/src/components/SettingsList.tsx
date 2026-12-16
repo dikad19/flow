@@ -1,6 +1,6 @@
 import { Children, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 
 // Sama dengan layar lain
@@ -28,7 +28,7 @@ export function SettingsSection({
 }
 
 type RowProps = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof MaterialCommunityIcons.glyphMap;
   /** pengganti ikon (mis. emoji space) */
   leading?: ReactNode;
   title: string;
@@ -60,7 +60,7 @@ export function SettingsRow({
       {leading ??
         (icon ? (
           <View style={[s.iconBox, danger && s.iconBoxDanger]}>
-            <Ionicons
+            <MaterialCommunityIcons
               name={icon}
               size={16}
               color={danger ? c.error : c.primary}
@@ -94,7 +94,11 @@ export function SettingsRow({
     <>
       {right}
       {onPress && !right ? (
-        <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
+        <MaterialCommunityIcons
+          name="chevron-right"
+          size={16}
+          color={c.placeholder}
+        />
       ) : null}
     </>
   );

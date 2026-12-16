@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
   Platform,
@@ -77,7 +77,7 @@ const webNoOutline = Platform.select({
   web: { outlineStyle: "none" } as object,
 });
 
-type IconName = keyof typeof Ionicons.glyphMap;
+type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 type DayChoice = "0" | "1" | "2" | "custom";
 type Visibility = "SHARED" | "PRIVATE";
 type SplitMode = "EQUAL" | "AMOUNT" | "PERCENT";
@@ -93,9 +93,9 @@ type Errors = {
 
 // Label jenis diambil dari i18n: addTx.types.<key>
 const TYPE_TABS: { key: TxType; icon: IconName }[] = [
-  { key: "EXPENSE", icon: "arrow-up-outline" },
-  { key: "INCOME", icon: "arrow-down-outline" },
-  { key: "TRANSFER", icon: "swap-horizontal-outline" },
+  { key: "EXPENSE", icon: "arrow-up" },
+  { key: "INCOME", icon: "arrow-down" },
+  { key: "TRANSFER", icon: "swap-horizontal" },
 ];
 
 const DAY_KEYS: DayChoice[] = ["0", "1", "2", "custom"];
@@ -141,7 +141,7 @@ function TypeTabs({
               pressed && !selected && { opacity: 0.7 },
             ]}
           >
-            <Ionicons
+            <MaterialCommunityIcons
               name={tab.icon}
               size={16}
               color={selected ? "#FFFFFF" : colors.muted}
@@ -284,7 +284,11 @@ function SelectField<T extends string>({
         <Text style={styles.selectValue} numberOfLines={1}>
           {current?.label ?? t("addTx.select.choose")}
         </Text>
-        <Ionicons name="chevron-down" size={16} color={colors.muted} />
+        <MaterialCommunityIcons
+          name="chevron-down"
+          size={16}
+          color={colors.muted}
+        />
       </Pressable>
       {error ? <Text style={styles.fieldError}>{error}</Text> : null}
 
@@ -324,8 +328,8 @@ function SelectField<T extends string>({
                 >
                   {o.label}
                 </Text>
-                <Ionicons
-                  name={selected ? "checkmark-circle" : "ellipse-outline"}
+                <MaterialCommunityIcons
+                  name={selected ? "check-circle" : "circle-outline"}
                   size={22}
                   color={selected ? colors.primary : colors.line}
                 />
@@ -390,7 +394,11 @@ function CategoryPicker({
         <View
           style={[styles.fieldBox, focused && { borderColor: colors.primary }]}
         >
-          <Ionicons name="search" size={16} color={colors.muted} />
+          <MaterialCommunityIcons
+            name="magnify"
+            size={16}
+            color={colors.muted}
+          />
           <TextInput
             style={styles.fieldInput}
             value={query}
@@ -410,7 +418,11 @@ function CategoryPicker({
               accessibilityRole="button"
               accessibilityLabel={t("addTx.categories.clearSearch")}
             >
-              <Ionicons name="close-circle" size={16} color={colors.muted} />
+              <MaterialCommunityIcons
+                name="close-circle"
+                size={16}
+                color={colors.muted}
+              />
             </Pressable>
           ) : null}
         </View>
@@ -490,7 +502,7 @@ function ToggleRow({
   description,
   value,
   onValueChange,
-  icon = "lock-closed-outline",
+  icon = "lock-outline",
 }: {
   title: string;
   description: string;
@@ -502,7 +514,7 @@ function ToggleRow({
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.toggleRow}>
-      <Ionicons name={icon} size={18} color={colors.ink} />
+      <MaterialCommunityIcons name={icon} size={18} color={colors.ink} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.toggleTitle}>{title}</Text>
         <Text style={styles.hint}>{description}</Text>
@@ -513,6 +525,7 @@ function ToggleRow({
         trackColor={{ false: colors.line, true: colors.primary }}
         thumbColor="#FFFFFF"
         accessibilityLabel={title}
+        {...{ activeThumbColor: "#FFFFFF" }}
       />
     </View>
   );
@@ -1080,8 +1093,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                 {scanning ? (
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <Ionicons
-                    name="scan-outline"
+                  <MaterialCommunityIcons
+                    name="line-scan"
                     size={16}
                     color={colors.primary}
                   />
@@ -1094,7 +1107,11 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
       {unmatched ? (
         <View style={styles.walletHint}>
-          <Ionicons name="wallet-outline" size={18} color={colors.primary} />
+          <MaterialCommunityIcons
+            name="wallet-outline"
+            size={18}
+            color={colors.primary}
+          />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.toggleTitle} numberOfLines={1}>
               {t("addTx.scan.noWallet", {
@@ -1237,7 +1254,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       {canSplit ? (
         <View style={styles.section}>
           <ToggleRow
-            icon="people-outline"
+            icon="account-group-outline"
             title={t("addTx.split.title")}
             description={t("addTx.split.description")}
             value={splitOn}
@@ -1260,8 +1277,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
                       accessibilityState={{ checked: on }}
                       style={styles.memberPick}
                     >
-                      <Ionicons
-                        name={on ? "checkbox" : "square-outline"}
+                      <MaterialCommunityIcons
+                        name={on ? "checkbox-marked" : "checkbox-blank-outline"}
                         size={22}
                         color={on ? colors.primary : colors.line}
                       />

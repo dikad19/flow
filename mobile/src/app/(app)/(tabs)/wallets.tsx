@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -32,6 +32,8 @@ import {
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
 import { BottomSheet } from "../../../components/BottomSheet";
+import { usePrivacy } from "../../../lib/privacy";
+import { PrivacyToggle } from "../../../components/PrivacyToggle";
 
 const R = 4;
 const BTN_H = 28;
@@ -48,7 +50,7 @@ function AddButton({ onPress }: { onPress: () => void }) {
       hitSlop={6}
       style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="add" size={18} color={c.onPrimary} />
+      <MaterialCommunityIcons name="plus" size={18} color={c.onPrimary} />
     </Pressable>
   );
 }
@@ -65,7 +67,11 @@ function MoreButton({ onPress }: { onPress: () => void }) {
       hitSlop={6}
       style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="ellipsis-horizontal" size={18} color={c.primary} />
+      <MaterialCommunityIcons
+        name="dots-horizontal"
+        size={18}
+        color={c.primary}
+      />
     </Pressable>
   );
 }
@@ -76,7 +82,7 @@ function MenuRow({
   subtitle,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -90,7 +96,7 @@ function MenuRow({
       style={({ pressed }) => [styles.menuRow, pressed && { opacity: 0.8 }]}
     >
       <View style={styles.menuIcon}>
-        <Ionicons name={icon} size={18} color={c.primary} />
+        <MaterialCommunityIcons name={icon} size={18} color={c.primary} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.menuTitle}>{title}</Text>
@@ -98,7 +104,11 @@ function MenuRow({
           {subtitle}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
+      <MaterialCommunityIcons
+        name="chevron-right"
+        size={16}
+        color={c.placeholder}
+      />
     </Pressable>
   );
 }
@@ -143,8 +153,9 @@ export default function WalletsScreen() {
   const spaceId = active?.id ?? null;
   const [archiving, setArchiving] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { money } = usePrivacy();
 
-  function go(path: "/budgets" | "/goals" | "/debts") {
+  function go(path: "/budgets" | "/goals" | "/debts" | "/wishlist") {
     setMenuOpen(false);
     router.push(path);
   }
@@ -196,6 +207,7 @@ export default function WalletsScreen() {
           </Text>
           <View style={styles.headerActions}>
             <SpaceSwitcher variant="pill" />
+            <PrivacyToggle size={BTN_H} />
             <MoreButton onPress={() => setMenuOpen(true)} />
             {canCreate ? (
               <AddButton onPress={() => router.push("/wallets/new")} />
@@ -208,7 +220,7 @@ export default function WalletsScreen() {
         <Loading />
       ) : error && !data ? (
         <InlineState
-          icon="cloud-offline-outline"
+          icon="cloud-off-outline"
           title={t("wallets.loadError")}
           body={error.message}
           action={{
@@ -236,7 +248,7 @@ export default function WalletsScreen() {
           <View style={styles.summary}>
             <Stat
               label={t("wallets.stats.totalBalance")}
-              value={formatMoney(total)}
+              value={money(total)}
               sub={t("wallets.stats.totalSub", { count: counted.length })}
               tone={total < 0 ? c.error : undefined}
             />
@@ -255,7 +267,7 @@ export default function WalletsScreen() {
             <View style={styles.statLine} />
             <Stat
               label={t("wallets.stats.biggest")}
-              value={biggest ? formatMoney(biggest.balance) : "-"}
+              value={biggest ? money(biggest.balance) : "-"}
               sub={biggest?.name ?? "-"}
             />
           </View>
@@ -313,7 +325,7 @@ export default function WalletsScreen() {
                       numberOfLines={1}
                       adjustsFontSizeToFit
                     >
-                      {formatMoney(w.balance)}
+                      {money(w.balance)}
                     </Text>
 
                     {canManage ? (
@@ -334,7 +346,7 @@ export default function WalletsScreen() {
                         {isArchiving ? (
                           <ActivityIndicator size="small" color={c.muted} />
                         ) : (
-                          <Ionicons
+                          <MaterialCommunityIcons
                             name="archive-outline"
                             size={16}
                             color={c.muted}
@@ -372,10 +384,20 @@ export default function WalletsScreen() {
       >
         <View style={styles.menuList}>
           <MenuRow
-            icon="pie-chart-outline"
+            icon="chart-pie"
             title={t("wallets.menu.budgets.title")}
             subtitle={t("wallets.menu.budgets.subtitle")}
             onPress={() => go("/budgets")}
+          />
+          <MenuRow
+            icon="heart-outline"
+            title={t("wallets.menu.wishlist.title", {
+              defaultValue: "Wishlist",
+            })}
+            subtitle={t("wallets.menu.wishlist.subtitle", {
+              defaultValue: "Tunda dulu sebelum membeli",
+            })}
+            onPress={() => go("/wishlist")}
           />
           <MenuRow
             icon="flag-outline"
@@ -384,7 +406,7 @@ export default function WalletsScreen() {
             onPress={() => go("/goals")}
           />
           <MenuRow
-            icon="swap-horizontal-outline"
+            icon="swap-horizontal"
             title={t("wallets.menu.debts.title")}
             subtitle={t("wallets.menu.debts.subtitle")}
             onPress={() => go("/debts")}

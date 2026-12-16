@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { forwardRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -80,7 +80,7 @@ export const InputField = forwardRef<TextInput, FieldProps>(function InputField(
               hidden ? "Tampilkan password" : "Sembunyikan password"
             }
           >
-            <Ionicons
+            <MaterialCommunityIcons
               name={hidden ? "eye-outline" : "eye-off-outline"}
               size={18}
               color={colors.muted}

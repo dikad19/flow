@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router"; // BARU: useLocalSea
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { BottomSheet } from "../../../components/BottomSheet";
 import { InputField, SaveButton } from "../../../components/FormKit";
@@ -89,7 +89,7 @@ function TypeField({
         <Text style={styles.typeFieldValue} numberOfLines={1}>
           {typeLabel(type)}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.muted} />
+        <MaterialCommunityIcons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
     </View>
   );
@@ -130,8 +130,8 @@ function TypeRow({
       >
         {typeLabel(type)}
       </Text>
-      <Ionicons
-        name={selected ? "checkmark-circle" : "ellipse-outline"}
+      <MaterialCommunityIcons
+        name={selected ? "check-circle" : "circle-outline"}
         size={22}
         color={selected ? colors.primary : colors.line}
       />

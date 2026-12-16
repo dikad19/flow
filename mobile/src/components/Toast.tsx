@@ -9,12 +9,12 @@ import {
   type ReactNode,
 } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 
 type Options = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof MaterialCommunityIcons.glyphMap;
   duration?: number;
 };
 
@@ -105,7 +105,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             <View style={s.toast}>
               {toast.icon ? (
-                <Ionicons name={toast.icon} size={14} color={c.paper} />
+                <MaterialCommunityIcons name={toast.icon} size={14} color={c.paper} />
               ) : null}
               <Text style={s.text}>{toast.message}</Text>
             </View>

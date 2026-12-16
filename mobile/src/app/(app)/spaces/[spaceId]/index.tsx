@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
@@ -53,7 +53,7 @@ import { AVATAR_KEYS } from "../../../../lib/avatars";
 const R = 6;
 const SMALL_H = 32;
 
-type IconName = keyof typeof Ionicons.glyphMap;
+type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 type FinancePath =
   | "/goals"
@@ -63,10 +63,10 @@ type FinancePath =
   | "/leaderboard";
 
 const TYPE_ICON: Record<string, IconName> = {
-  PERSONAL: "person-outline",
+  PERSONAL: "account-outline",
   COUPLE: "heart-outline",
   FAMILY: "home-outline",
-  CUSTOM: "people-outline",
+  CUSTOM: "account-group-outline",
 };
 
 function useSpaceLabels() {
@@ -143,7 +143,7 @@ function SmallBtn({
         <ActivityIndicator size="small" color={fg} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={14} color={fg} /> : null}
+          {icon ? <MaterialCommunityIcons name={icon} size={14} color={fg} /> : null}
           <Text style={[styles.smallText, { color: fg }]}>{title}</Text>
         </>
       )}
@@ -165,8 +165,8 @@ function SpaceGlyph({ type, size }: { type: string; size: number }) {
         backgroundColor: colors.primarySoft,
       }}
     >
-      <Ionicons
-        name={TYPE_ICON[type] ?? "people-outline"}
+      <MaterialCommunityIcons
+        name={TYPE_ICON[type] ?? "account-group-outline"}
         size={Math.round(size * 0.5)}
         color={colors.primary}
       />
@@ -330,13 +330,13 @@ export default function SpaceDetailScreen() {
           onPress={() => openFinance("/goals")}
         />
         <SettingsRow
-          icon="pie-chart-outline"
+          icon="chart-pie-outline"
           title={t("spaceDetail.finance.budgets.title")}
           subtitle={t("spaceDetail.finance.budgets.subtitle")}
           onPress={() => openFinance("/budgets")}
         />
         <SettingsRow
-          icon="swap-horizontal-outline"
+          icon="swap-horizontal"
           title={t("spaceDetail.finance.debts.title")}
           subtitle={t("spaceDetail.finance.debts.subtitle")}
           onPress={() => openFinance("/debts")}
@@ -484,8 +484,8 @@ function MemberCard({
         </View>
         <RoleChip role={m.role} />
         {!isSelf ? (
-          <Ionicons
-            name="chevron-forward"
+          <MaterialCommunityIcons
+            name="chevron-right"
             size={16}
             color={colors.placeholder}
           />
@@ -503,14 +503,14 @@ function MemberCard({
           {canChangeRole ? (
             <SmallBtn
               title={t("spaceDetail.member.role")}
-              icon="shield-checkmark-outline"
+              icon="shield-check-outline"
               onPress={() => setMode("role")}
             />
           ) : null}
           {canRemove ? (
             <SmallBtn
               title={t("spaceDetail.member.remove")}
-              icon="person-remove-outline"
+              icon="account-minus-outline"
               tone="danger"
               onPress={remove}
               loading={removing}
@@ -566,8 +566,8 @@ function MemberCard({
                     </Text>
                     <Text style={styles.hint}>{roleHint(r)}</Text>
                   </View>
-                  <Ionicons
-                    name={selected ? "checkmark-circle" : "ellipse-outline"}
+                  <MaterialCommunityIcons
+                    name={selected ? "check-circle" : "circle-outline"}
                     size={20}
                     color={selected ? colors.primary : colors.line}
                   />
@@ -604,7 +604,7 @@ function EditButtons({
     <View style={styles.memberActions}>
       <SmallBtn
         title={t("common.save")}
-        icon="checkmark"
+        icon="check"
         tone="primary"
         onPress={onSave}
         loading={saving}

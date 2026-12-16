@@ -31,7 +31,6 @@ import {
   isPaid,
   occurrencesInMonth,
 } from "../lib/bills";
-import { digitsOnly, formatMoney, groupThousands } from "../lib/format";
 import {
   space,
   useColors,
@@ -41,7 +40,8 @@ import {
 } from "../lib/theme";
 import { BottomSheet } from "./BottomSheet";
 import { useLayout } from "../lib/layout";
-
+import { usePrivacy } from "../lib/privacy";
+import { digitsOnly, groupThousands } from "../lib/format";
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 // Sama dengan /wallets/new
@@ -170,8 +170,7 @@ export function BillCalendar({
   const today = new Date();
   const isThisMonth = today.getFullYear() === year && today.getMonth() === m;
   const daysInMonth = new Date(year, m + 1, 0).getDate();
-
-  // Semua minggu yang menyentuh bulan ini
+  const { money } = usePrivacy();
   const weeks = useMemo(() => {
     const out: Date[][] = [];
     const last = new Date(year, m, daysInMonth);
@@ -460,7 +459,7 @@ export function BillCalendar({
             ) : null}
           </View>
         </View>
-        <Text style={s.billAmount}>{formatMoney(b.amount, currency)}</Text>
+        <Text style={s.billAmount}>{money(b.amount, currency)}</Text>
         {canEdit ? (
           <Pressable
             hitSlop={8}
@@ -489,7 +488,7 @@ export function BillCalendar({
           <Text style={s.sub} numberOfLines={1}>
             {t("billCal.summary", {
               n: monthBills.count,
-              total: formatMoney(monthBills.total, currency),
+              total: money(monthBills.total, currency),
             })}
           </Text>
         </View>
@@ -587,14 +586,14 @@ export function BillCalendar({
                   icon="arrow-up"
                   tint={c.error}
                   label={t("billCal.out")}
-                  value={formatMoney(selExpense, currency)}
+                  value={money(selExpense, currency)}
                 />
                 <View style={s.flowLine} />
                 <FlowStat
                   icon="arrow-down"
                   tint={c.positive}
                   label={t("billCal.in")}
-                  value={formatMoney(selIncome, currency)}
+                  value={money(selIncome, currency)}
                 />
               </View>
             ) : null}
@@ -631,7 +630,7 @@ export function BillCalendar({
           visible={!!menu}
           onClose={() => setMenu(null)}
           title={shownMenu.bill.title}
-          subtitle={formatMoney(shownMenu.bill.amount, currency)}
+          subtitle={money(shownMenu.bill.amount, currency)}
         >
           <View style={s.menuList}>
             {!isPaid(shownMenu.bill, shownMenu.due) ? (
@@ -1089,7 +1088,7 @@ function PayForm({
       setSaving(false);
     }
   };
-
+  const { money } = usePrivacy();
   const dueLabel = due.toLocaleDateString(locale, {
     day: "numeric",
     month: "long",
@@ -1140,9 +1139,7 @@ function PayForm({
               />
             </View>
             <Text style={s.payHint}>
-              {t("billCal.pay.hint", {
-                amount: formatMoney(bill.amount, currency),
-              })}
+              {t("billCal.pay.hint", { amount: money(bill.amount, currency) })}
             </Text>
             {isEarly ? (
               <View style={s.earlyHint}>

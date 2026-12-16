@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -154,7 +154,7 @@ export function BottomSheet({
                 accessibilityLabel="Tutup"
                 style={styles.closeBtn}
               >
-                <Ionicons name="close" size={18} color={c.muted} />
+                <MaterialCommunityIcons name="close" size={18} color={c.muted} />
               </Pressable>
             </View>
           </View>

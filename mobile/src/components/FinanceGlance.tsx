@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Budget, DebtList, Goal } from "../lib/finance";
 import { formatMoney } from "../lib/format";
@@ -9,7 +9,7 @@ const R = 6;
 const WARN = "#F79009";
 
 type RowProps = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   title: string;
   sub: string;
   subColor?: string;
@@ -37,7 +37,7 @@ function Row({
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
     >
       <View style={styles.icon}>
-        <Ionicons name={icon} size={16} color={c.primary} />
+        <MaterialCommunityIcons name={icon} size={16} color={c.primary} />
       </View>
       <View style={styles.texts}>
         <Text style={styles.title} numberOfLines={1}>
@@ -63,7 +63,7 @@ function Row({
           </View>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
+      <MaterialCommunityIcons name="chevron-right" size={16} color={c.placeholder} />
     </Pressable>
   );
 }
@@ -119,7 +119,7 @@ export function FinanceGlance({
     <View style={styles.card}>
       {worst ? (
         <Row
-          icon="pie-chart-outline"
+          icon="chart-pie-outline"
           title={`Anggaran ${worst.category ? categoryLabel(worst.category.name) : "total"}`}
           sub={
             worst.status === "OVER"
@@ -141,7 +141,7 @@ export function FinanceGlance({
 
       {activeDebts.length > 0 ? (
         <Row
-          icon="swap-horizontal-outline"
+          icon="swap-horizontal"
           title={
             hasDebt
               ? `Sisa utang ${formatMoney(debts?.summary.totalDebt ?? 0)}`

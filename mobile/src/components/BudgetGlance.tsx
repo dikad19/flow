@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Budget } from "../lib/finance";
 import { formatMoney } from "../lib/format";
@@ -48,7 +48,7 @@ export function BudgetGlance({
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
     >
       <View style={styles.icon}>
-        <Ionicons name="pie-chart-outline" size={16} color={c.primary} />
+        <MaterialCommunityIcons name="chart-pie-outline" size={16} color={c.primary} />
       </View>
       <View style={styles.texts}>
         <View style={styles.titleRow}>
@@ -77,7 +77,7 @@ export function BudgetGlance({
           />
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
+      <MaterialCommunityIcons name="chevron-right" size={16} color={c.placeholder} />
     </Pressable>
   );
 }

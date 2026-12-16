@@ -21,7 +21,7 @@ type Ctx = {
   hidden: boolean;
   toggle: () => void;
   /** Ganti formatMoney(): otomatis disensor kalau hidden. */
-  money: (amount: number, currency: string) => string;
+  money: (amount: number, currency?: string) => string;
   /** Untuk teks angka yang sudah diformat (mis. formatCompact). */
   mask: (text: string) => string;
 };
@@ -89,7 +89,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
     () => ({
       hidden: effectiveHidden,
       toggle,
-      money: (n, cur) =>
+      money: (n, cur = "IDR") =>
         effectiveHidden ? `${PREFIX[cur] ?? cur} ${MASK}` : formatMoney(n, cur),
       mask: (text) => (effectiveHidden ? MASK : text),
     }),

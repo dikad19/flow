@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AnimatedLogo } from "../components/AnimatedLogo";
@@ -259,8 +259,8 @@ export default function AuthScreen() {
                     style={[styles.checkbox, remember && styles.checkboxOn]}
                   >
                     {remember && (
-                      <Ionicons
-                        name="checkmark"
+                      <MaterialCommunityIcons
+                        name="check"
                         size={12}
                         color={c.onPrimary}
                       />

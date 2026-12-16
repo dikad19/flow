@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
@@ -7,7 +7,7 @@ import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
 const R = 6;
 const BTN_H = 32;
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
+type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 /** State kosong / error yang kompak. Props sama dengan StateMessage. */
 export function InlineState({
@@ -27,7 +27,7 @@ export function InlineState({
   return (
     <View style={styles.state}>
       <View style={styles.icon}>
-        <Ionicons name={icon} size={20} color={c.muted} />
+        <MaterialCommunityIcons name={icon} size={20} color={c.muted} />
       </View>
       <Text style={styles.title}>{title}</Text>
       {body ? <Text style={styles.body}>{body}</Text> : null}

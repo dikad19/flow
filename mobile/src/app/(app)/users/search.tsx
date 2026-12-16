@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "../../../components/Avatar";
@@ -85,8 +85,8 @@ export default function SearchUsersScreen() {
   const emptyIcon = error
     ? "alert-circle-outline"
     : tooShort
-      ? "search-outline"
-      : "person-outline";
+      ? "magnify"
+      : "account-outline";
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -96,7 +96,7 @@ export default function SearchUsersScreen() {
           <ScreenHeader title={t("searchUsers.title", "Cari pengguna")} />
 
           <View style={styles.inputWrap}>
-            <Ionicons name="search" size={16} color={colors.placeholder} />
+            <MaterialCommunityIcons name="magnify" size={16} color={colors.placeholder} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -120,7 +120,7 @@ export default function SearchUsersScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Hapus"
               >
-                <Ionicons
+                <MaterialCommunityIcons
                   name="close-circle"
                   size={18}
                   color={colors.placeholder}
@@ -171,7 +171,7 @@ export default function SearchUsersScreen() {
         ListEmptyComponent={
           loading && !tooShort ? null : (
             <View style={styles.emptyWrap}>
-              <Ionicons name={emptyIcon} size={36} color={colors.muted} />
+              <MaterialCommunityIcons name={emptyIcon} size={36} color={colors.muted} />
               <Text style={styles.empty}>
                 {error
                   ? error

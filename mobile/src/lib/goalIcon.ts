@@ -135,7 +135,7 @@ const RULES: { icon: GoalIconName; words: string[] }[] = [
     icon: "motorbike",
     words: ["motor", "motorcycle", "vespa", "scooter"],
   },
-  { icon: "bicycle", words: ["sepeda", "bike", "bicycle"] },
+  { icon: "bike", words: ["sepeda", "bike", "bicycle"] },
   {
     icon: "cellphone",
     words: [

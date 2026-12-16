@@ -21,7 +21,7 @@ import {
   useThemedStyles,
   type Colors,
 } from "../lib/theme";
-import { categoryLabel, CategoryGlyph, TransferGlyph } from "./CategoryGlyph";
+import { categoryLabel, CategoryIconName, Glyph } from "./CategoryGlyph";
 import {
   AccessibilityInfo,
   Image,
@@ -35,6 +35,7 @@ import {
 } from "react-native";
 import { BottomSheet } from "./BottomSheet";
 import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
+import { usePrivacy } from "../lib/privacy";
 import { useResolvedScheme } from "../lib/themeMode";
 /** @deprecated Statis (selalu light). Di komponen pakai `useColors().positive`. */
 export const POSITIVE = colors.positive;
@@ -95,6 +96,7 @@ export function TxRow({
   const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
+  const { money } = usePrivacy();
 
   const sign = tx.type === "EXPENSE" ? "-" : tx.type === "INCOME" ? "+" : "";
   const color =
@@ -117,11 +119,18 @@ export function TxRow({
       accessibilityRole="button"
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
-      {tx.type === "TRANSFER" ? (
-        <TransferGlyph size={32} />
-      ) : (
-        <CategoryGlyph icon={tx.category?.icon} size={32} />
-      )}
+      <View style={styles.txIcon}>
+        <Glyph
+          name={
+            tx.type === "TRANSFER"
+              ? "swap-horizontal"
+              : CategoryIconName(tx.category?.icon ?? "")
+          }
+          size={25}
+          tint={c.primary}
+          bg="transparent"
+        />
+      </View>
       <View style={styles.rowText}>
         <View style={styles.rowTitleLine}>
           <Text style={styles.rowTitle} numberOfLines={1}>
@@ -168,7 +177,7 @@ export function TxRow({
       </View>
       <Text style={[styles.rowAmount, { color }]}>
         {sign}
-        {formatMoney(tx.amount, currency)}
+        {money(tx.amount, currency)}
       </Text>
     </Pressable>
   );
@@ -535,8 +544,8 @@ const createStyles = (c: Colors) =>
     row: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 15,
-      paddingVertical: 10,
+      gap: 12,
+      paddingVertical: 8,
     },
     rowText: { flex: 1, gap: 2 },
     rowTitleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -652,6 +661,14 @@ const createStyles = (c: Colors) =>
     },
     optionActive: {
       borderColor: c.primary,
+      backgroundColor: c.primarySoft,
+    },
+    txIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R - 2,
+      alignItems: "center",
+      justifyContent: "center",
       backgroundColor: c.primarySoft,
     },
     optionName: {

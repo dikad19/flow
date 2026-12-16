@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
 import {
@@ -116,7 +116,7 @@ export function QuestWidget({
             {image ? (
               <Image source={image} style={s.badgeImg} resizeMode="contain" />
             ) : (
-              <Ionicons name="ribbon" size={24} color={color} />
+              <MaterialCommunityIcons name="ribbon" size={24} color={color} />
             )}
           </View>
 
@@ -160,7 +160,7 @@ export function QuestWidget({
             </View>
           </View>
 
-          <Ionicons name="chevron-forward" size={16} color={c.placeholder} />
+          <MaterialCommunityIcons name="chevron-right" size={16} color={c.placeholder} />
         </View>
       ) : null}
 

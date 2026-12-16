@@ -10,7 +10,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { BottomSheet } from "./BottomSheet";
 import { authColors } from "./authTheme";
 
@@ -63,7 +63,7 @@ export function SelectField<T extends string>({
         <Text style={[s.value, !active && s.placeholder]} numberOfLines={1}>
           {active?.label ?? "Pilih"}
         </Text>
-        <Ionicons
+        <MaterialCommunityIcons
           name="chevron-down"
           size={18}
           color={authColors.placeholder}
@@ -108,8 +108,8 @@ export function SelectField<T extends string>({
                   </Text>
                   {o.hint ? <Text style={s.optionHint}>{o.hint}</Text> : null}
                 </View>
-                <Ionicons
-                  name={selected ? "checkmark-circle" : "ellipse-outline"}
+                <MaterialCommunityIcons
+                  name={selected ? "check-circle" : "circle-outline"}
                   size={22}
                   color={selected ? authColors.primary : authColors.border}
                 />

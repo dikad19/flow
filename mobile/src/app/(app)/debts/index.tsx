@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -105,8 +105,8 @@ function DebtCard({
     >
       <View style={styles.top}>
         <View style={styles.iconBox}>
-          <Ionicons
-            name={isDebt ? "arrow-up-outline" : "arrow-down-outline"}
+          <MaterialCommunityIcons
+            name={isDebt ? "arrow-up" : "arrow-down"}
             size={18}
             color={c.primary}
           />
@@ -137,7 +137,7 @@ function DebtCard({
             {deleting ? (
               <ActivityIndicator size="small" color={c.muted} />
             ) : (
-              <Ionicons name="trash-outline" size={18} color={c.muted} />
+              <MaterialCommunityIcons name="trash-can-outline" size={18} color={c.muted} />
             )}
           </Pressable>
         ) : null}
@@ -190,7 +190,7 @@ function DebtCard({
             pressed && { opacity: 0.8 },
           ]}
         >
-          <Ionicons name="cash-outline" size={16} color={c.primary} />
+          <MaterialCommunityIcons name="cash" size={16} color={c.primary} />
           <Text style={styles.actionText}>
             {isDebt ? t("debts.payButton") : t("debts.receiveButton")}
           </Text>
@@ -323,7 +323,7 @@ export default function DebtsScreen() {
         <Loading />
       ) : error && !data ? (
         <InlineState
-          icon="cloud-offline-outline"
+          icon="cloud-off-outline"
           title={t("debts.loadError")}
           body={error.message}
           action={{
@@ -334,7 +334,7 @@ export default function DebtsScreen() {
         />
       ) : items.length === 0 ? (
         <InlineState
-          icon="swap-horizontal-outline"
+          icon="swap-horizontal"
           title={t("debts.empty.title")}
           body={t("debts.empty.body")}
         />
@@ -429,8 +429,8 @@ export default function DebtsScreen() {
                     {formatMoney(w.balance)}
                   </Text>
                 </View>
-                <Ionicons
-                  name={selected ? "checkmark-circle" : "ellipse-outline"}
+                <MaterialCommunityIcons
+                  name={selected ? "check-circle" : "circle-outline"}
                   size={22}
                   color={selected ? c.primary : c.line}
                 />

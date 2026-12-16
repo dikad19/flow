@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../lib/auth";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
@@ -11,7 +11,7 @@ import {
   type ChecklistState,
 } from "../lib/welcome";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 const R = 6;
 
@@ -68,7 +68,7 @@ export function GettingStarted({
     },
     {
       key: "tx",
-      icon: "receipt-outline",
+      icon: "receipt-text-outline",
       done: hasTx,
       // transaksi dicatat ke dompet, jadi dompet harus ada dulu
       disabled: walletCount === 0,
@@ -76,7 +76,7 @@ export function GettingStarted({
     },
     {
       key: "budget",
-      icon: "pie-chart-outline",
+      icon: "chart-pie",
       done: hasBudget,
       onPress: () => router.push("/budgets/new"),
     },
@@ -95,19 +95,30 @@ export function GettingStarted({
       <View style={styles.card}>
         <View style={styles.headRow}>
           <View style={[styles.iconWrap, styles.iconDone]}>
-            <Ionicons name="checkmark" size={18} color={colors.positive} />
+            <MaterialCommunityIcons
+              name="check"
+              size={18}
+              color={colors.positive}
+            />
           </View>
           <View style={styles.texts}>
-            <Text style={styles.title}>{t("gettingStarted.allDone.title")}</Text>
+            <Text style={styles.title}>
+              {t("gettingStarted.allDone.title")}
+            </Text>
             <Text style={styles.desc}>{t("gettingStarted.allDone.body")}</Text>
           </View>
         </View>
         <Pressable
           onPress={close}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [
+            styles.closeBtn,
+            pressed && { opacity: 0.7 },
+          ]}
         >
-          <Text style={styles.closeText}>{t("gettingStarted.allDone.close")}</Text>
+          <Text style={styles.closeText}>
+            {t("gettingStarted.allDone.close")}
+          </Text>
         </Pressable>
       </View>
     );
@@ -133,7 +144,7 @@ export function GettingStarted({
           accessibilityRole="button"
           accessibilityLabel={t("gettingStarted.dismiss")}
         >
-          <Ionicons name="close" size={18} color={colors.muted} />
+          <MaterialCommunityIcons name="close" size={18} color={colors.muted} />
         </Pressable>
       </View>
 
@@ -167,8 +178,8 @@ export function GettingStarted({
               ]}
             >
               <View style={[styles.iconWrap, s.done && styles.iconDone]}>
-                <Ionicons
-                  name={s.done ? "checkmark" : s.icon}
+                <MaterialCommunityIcons
+                  name={s.done ? "check" : s.icon}
                   size={18}
                   color={s.done ? colors.positive : colors.primary}
                 />
@@ -184,8 +195,8 @@ export function GettingStarted({
                 )}
               </View>
               {!inactive && (
-                <Ionicons
-                  name="chevron-forward"
+                <MaterialCommunityIcons
+                  name="chevron-right"
                   size={16}
                   color={colors.muted}
                 />

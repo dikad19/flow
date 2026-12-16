@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
@@ -182,7 +182,7 @@ export default function CategoriesScreen() {
         <Loading />
       ) : error && !data ? (
         <InlineState
-          icon="cloud-offline-outline"
+          icon="cloud-off-outline"
           title={tr("categories.loadError", "Gagal memuat kategori")}
           body={error.message}
           action={{
@@ -193,7 +193,7 @@ export default function CategoriesScreen() {
         />
       ) : items.length === 0 ? (
         <InlineState
-          icon="pricetags-outline"
+          icon="tag-multiple-outline"
           title={tr("categories.empty", "Belum ada kategori")}
           body={
             canAdd
@@ -226,8 +226,8 @@ export default function CategoriesScreen() {
                 )}
               </View>
               {canManage && (
-                <Ionicons
-                  name="chevron-forward"
+                <MaterialCommunityIcons
+                  name="chevron-right"
                   size={14}
                   color={colors.muted}
                 />
@@ -271,6 +271,9 @@ export default function CategoriesScreen() {
               <Switch
                 value={form.essential}
                 onValueChange={(essential) => patch({ essential })}
+                trackColor={{ false: colors.line, true: colors.primary }}
+                thumbColor="#FFFFFF"
+                {...{ activeThumbColor: "#FFFFFF" }}
               />
             </View>
           )}
@@ -286,7 +289,7 @@ export default function CategoriesScreen() {
               accessibilityRole="button"
               style={styles.archiveBtn}
             >
-              <Ionicons name="archive-outline" size={14} color={colors.error} />
+              <MaterialCommunityIcons name="archive-outline" size={14} color={colors.error} />
               <Text style={[styles.name, { color: colors.error }]}>
                 {tr("categories.archive", "Arsipkan kategori")}
               </Text>

@@ -1,4 +1,4 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -98,7 +98,7 @@ function GoalCard({
             {deleting ? (
               <ActivityIndicator size="small" color={c.muted} />
             ) : (
-              <Ionicons name="trash-outline" size={18} color={c.muted} />
+              <MaterialCommunityIcons name="trash-can-outline" size={18} color={c.muted} />
             )}
           </Pressable>
         ) : null}
@@ -140,7 +140,7 @@ function GoalCard({
           accessibilityLabel={t("goals.saveA11y", a11yOpts)}
           style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.8 }]}
         >
-          <Ionicons name="add" size={16} color={c.primary} />
+          <MaterialCommunityIcons name="plus" size={16} color={c.primary} />
           <Text style={styles.saveBtnText}>{t("goals.saveButton")}</Text>
         </Pressable>
       ) : null}
@@ -233,7 +233,7 @@ export default function GoalsScreen() {
         <Loading />
       ) : error && !data ? (
         <InlineState
-          icon="cloud-offline-outline"
+          icon="cloud-off-outline"
           title={t("goals.loadError")}
           body={error.message}
           action={{

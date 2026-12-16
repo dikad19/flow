@@ -266,6 +266,43 @@ export type Person = {
   avatarKey: string | null;
 };
 
+export type WishStatus = "WAITING" | "READY" | "PURCHASED" | "CANCELLED";
+
+export type WishItem = {
+  id: string;
+  name: string;
+  estimatedPrice: number;
+  reason: string | null;
+  url: string | null;
+  source: "MANUAL" | "PAUSE";
+  status: WishStatus;
+  coolingDays: number;
+  remindAt: string;
+  extendedCount: number;
+  decidedAt: string | null;
+  transactionId: string | null;
+  category: { id: string; name: string; icon: string | null } | null;
+};
+
+export type WishList = {
+  summary: {
+    saved: number;
+    cancelledCount: number;
+    waiting: number;
+    ready: number;
+  };
+  items: WishItem[];
+};
+
+export type CreateWishInput = {
+  name: string;
+  estimatedPrice: number;
+  categoryId?: string | null;
+  reason?: string;
+  coolingDays?: number;
+  source?: "MANUAL" | "PAUSE";
+};
+
 export type SettlementOverview = {
   youOwe: { user: Person; amount: number }[];
   owedToYou: { user: Person; amount: number }[];
@@ -306,10 +343,8 @@ export const financeApi = {
       from: Date;
       to: Date;
       type?: TxType;
-      /** hanya transaksi yang menyentuh dompet ini (asal atau tujuan transfer) */
       walletId?: string;
       categoryId?: string;
-      /** cari di judul, catatan, merchant, dan nama kategori */
       q?: string;
       cursor?: string | null;
       limit?: number;
@@ -351,6 +386,30 @@ export const financeApi = {
     }),
   archiveCategory: (spaceId: string, id: string) =>
     api(`/spaces/${spaceId}/categories/${id}`, { method: "DELETE" }),
+
+  wishlist: (spaceId: string) => api<WishList>(`/spaces/${spaceId}/wishlist`),
+  createWish: (spaceId: string, body: CreateWishInput) =>
+    api<WishItem>(`/spaces/${spaceId}/wishlist`, { method: "POST", body }),
+  extendWish: (spaceId: string, id: string, days: number) =>
+    api<WishItem>(`/spaces/${spaceId}/wishlist/${id}/extend`, {
+      method: "POST",
+      body: { days },
+    }),
+  cancelWish: (spaceId: string, id: string) =>
+    api<WishItem>(`/spaces/${spaceId}/wishlist/${id}/cancel`, {
+      method: "POST",
+    }),
+  purchaseWish: (
+    spaceId: string,
+    id: string,
+    body: { walletId: string; amount?: number; categoryId?: string },
+  ) =>
+    api<{ transactionId: string }>(
+      `/spaces/${spaceId}/wishlist/${id}/purchase`,
+      { method: "POST", body },
+    ),
+  deleteWish: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/wishlist/${id}`, { method: "DELETE" }),
 
   budgets: (spaceId: string) => api<Budget[]>(`/spaces/${spaceId}/budgets`),
   createBudget: (spaceId: string, body: CreateBudgetInput) =>

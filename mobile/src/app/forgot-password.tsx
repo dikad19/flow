@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AuthField } from "../components/AuthField";
@@ -259,8 +259,8 @@ export default function ForgotPasswordScreen() {
       />
 
       <View style={styles.done}>
-        <Ionicons
-          name="checkmark-circle-outline"
+        <MaterialCommunityIcons
+          name="check-circle-outline"
           size={64}
           color={colors.positive}
         />

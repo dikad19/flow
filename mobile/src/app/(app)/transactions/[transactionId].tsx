@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { categoryLabel } from "../../../components/CategoryGlyph";
 import {
   confirmAction,
@@ -28,7 +28,7 @@ import {
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 // Sama dengan layar lain
 const R = 6;
 const TYPE_ICON: Record<string, IconName> = {
@@ -146,7 +146,7 @@ export default function TransactionDetailScreen() {
         <View
           style={[styles.iconWrap, { backgroundColor: withAlpha(color, 0.1) }]}
         >
-          <Ionicons
+          <MaterialCommunityIcons
             name={TYPE_ICON[tx.type] ?? "swap-horizontal"}
             size={20}
             color={color}
@@ -171,7 +171,7 @@ export default function TransactionDetailScreen() {
               <Text style={styles.walletName} numberOfLines={1}>
                 {tx.wallet.name}
               </Text>
-              <Ionicons name="arrow-forward" size={12} color={colors.muted} />
+              <MaterialCommunityIcons name="arrow-right" size={12} color={colors.muted} />
               <Text style={styles.walletName} numberOfLines={1}>
                 {tx.toWallet?.name ?? "?"}
               </Text>

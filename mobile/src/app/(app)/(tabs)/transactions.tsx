@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import type { ComponentProps } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,11 +13,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import {
-  MonthStepper,
-  SpaceSwitcher,
-  TxRow,
-} from "../../../components/FinanceUI";
+import { SpaceSwitcher, TxRow } from "../../../components/FinanceUI";
+import { MonthPicker } from "../../../components/MonthPicker";
 import { InlineState } from "../../../components/InlineState";
 import { MonthSummary } from "../../../components/MonthSummary";
 import { Screen } from "../../../components/SpaceUI";
@@ -35,20 +32,22 @@ import {
 import { useDebounced } from "../../../lib/useDebounced";
 import { useLoad } from "../../../lib/useLoad";
 import { BottomSheet } from "../../../components/BottomSheet";
+import { usePrivacy } from "../../../lib/privacy";
+import { PrivacyToggle } from "../../../components/PrivacyToggle";
 
 const R = 6;
 const BTN_H = 32;
 const RETRY_H = 36;
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
+type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 type Filter = "ALL" | TxType;
 
 // Label diambil dari i18n: transactions.filters.<key>
 const FILTERS: { key: Filter; icon: IconName }[] = [
-  { key: "ALL", icon: "apps-outline" },
-  { key: "EXPENSE", icon: "arrow-up-outline" },
-  { key: "INCOME", icon: "arrow-down-outline" },
-  { key: "TRANSFER", icon: "swap-horizontal-outline" },
+  { key: "ALL", icon: "apps" },
+  { key: "EXPENSE", icon: "arrow-up" },
+  { key: "INCOME", icon: "arrow-down" },
+  { key: "TRANSFER", icon: "swap-horizontal" },
 ];
 
 function FilterBar({
@@ -83,7 +82,7 @@ function FilterBar({
               pressed && !selected && { opacity: 0.7 },
             ]}
           >
-            <Ionicons
+            <MaterialCommunityIcons
               name={f.icon}
               size={14}
               color={selected ? c.onPrimary : c.muted}
@@ -144,7 +143,7 @@ function AddButton({ onPress }: { onPress: () => void }) {
       hitSlop={6}
       style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="add" size={18} color={c.onPrimary} />
+      <MaterialCommunityIcons name="plus" size={18} color={c.onPrimary} />
     </Pressable>
   );
 }
@@ -161,7 +160,7 @@ function MoreButton({ onPress }: { onPress: () => void }) {
       hitSlop={6}
       style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name="ellipsis-horizontal" size={18} color={c.ink} />
+      <MaterialCommunityIcons name="dots-horizontal" size={18} color={c.ink} />
     </Pressable>
   );
 }
@@ -169,7 +168,7 @@ function MoreButton({ onPress }: { onPress: () => void }) {
 function RetryButton({
   title,
   onPress,
-  icon = "refresh-outline",
+  icon = "refresh",
 }: {
   title: string;
   onPress: () => void;
@@ -183,7 +182,7 @@ function RetryButton({
       accessibilityRole="button"
       style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.7 }]}
     >
-      <Ionicons name={icon} size={16} color={c.ink} />
+      <MaterialCommunityIcons name={icon} size={16} color={c.ink} />
       <Text style={styles.retryText}>{title}</Text>
     </Pressable>
   );
@@ -193,7 +192,7 @@ export default function TransactionsScreen() {
   const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
-
+  const { money } = usePrivacy();
   const { active } = useSpaces();
   const [menuOpen, setMenuOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -364,19 +363,25 @@ export default function TransactionsScreen() {
           </Text>
           <View style={styles.headerActions}>
             <SpaceSwitcher variant="pill" />
+            <PrivacyToggle />
             <MoreButton onPress={() => setMenuOpen(true)} />
             {canAdd ? <AddButton onPress={() => router.push("/add")} /> : null}
           </View>
         </View>
       }
     >
-      <MonthStepper from={from} offset={offset} onChange={setOffset} />
+      <MonthPicker
+        from={from}
+        offset={offset}
+        onChange={setOffset}
+        variant="soft"
+      />
       <MonthSummary data={summary.data} loading={summary.loading} />
 
       <View style={styles.list}>
         <View style={styles.searchRow}>
           <View style={styles.searchBox}>
-            <Ionicons name="search-outline" size={16} color={c.muted} />
+            <MaterialCommunityIcons name="magnify" size={16} color={c.muted} />
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -394,7 +399,11 @@ export default function TransactionsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t("common.clear")}
               >
-                <Ionicons name="close-circle" size={16} color={c.muted} />
+                <MaterialCommunityIcons
+                  name="close-circle"
+                  size={16}
+                  color={c.muted}
+                />
               </Pressable>
             ) : null}
           </View>
@@ -408,8 +417,8 @@ export default function TransactionsScreen() {
               pressed && { opacity: 0.7 },
             ]}
           >
-            <Ionicons
-              name={activeFilterCount > 0 ? "funnel" : "funnel-outline"}
+            <MaterialCommunityIcons
+              name={activeFilterCount > 0 ? "filter" : "filter-outline"}
               size={15}
               color={activeFilterCount > 0 ? c.onPrimary : c.ink}
             />
@@ -439,7 +448,7 @@ export default function TransactionsScreen() {
           <TxSkeleton />
         ) : error && !data ? (
           <InlineState
-            icon="cloud-offline-outline"
+            icon="cloud-off-outline"
             title={t("transactions.loadError")}
             body={error.message}
             action={{
@@ -498,7 +507,7 @@ export default function TransactionsScreen() {
                         ]}
                       >
                         {sign}
-                        {formatMoney(Math.abs(g.net), currency)}
+                        {money(Math.abs(g.net), currency)}
                       </Text>
                     ) : null}
                   </View>
@@ -534,7 +543,7 @@ export default function TransactionsScreen() {
               />
             ) : cursor ? (
               <RetryButton
-                icon="chevron-down-outline"
+                icon="chevron-down"
                 title={t("transactions.loadMore")}
                 onPress={loadMore}
               />
@@ -642,7 +651,11 @@ export default function TransactionsScreen() {
                 router.push("/transactions/import");
               }}
             >
-              <Ionicons name="download-outline" size={20} color={c.primary} />
+              <MaterialCommunityIcons
+                name="download-outline"
+                size={20}
+                color={c.primary}
+              />
               <Text style={styles.menuText}>
                 {t("transactions.import", {
                   defaultValue: t("transactions.csv.import"),
@@ -661,7 +674,11 @@ export default function TransactionsScreen() {
               router.push("/transactions/export");
             }}
           >
-            <Ionicons name="share-outline" size={20} color={c.primary} />
+            <MaterialCommunityIcons
+              name="share-variant-outline"
+              size={20}
+              color={c.primary}
+            />
             <Text style={styles.menuText}>
               {t("transactions.export", {
                 defaultValue: t("transactions.csv.export"),
@@ -773,13 +790,11 @@ const createStyles = (c: Colors) =>
       borderColor: c.line,
       backgroundColor: c.surface,
     },
-    txList: { gap: 6 },
+    txList: { gap: 4 },
     txCard: {
-      paddingHorizontal: space.md,
+      paddingHorizontal: 8,
       borderRadius: R,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
+      backgroundColor: c.paper,
       overflow: "hidden",
     },
     filterItem: {

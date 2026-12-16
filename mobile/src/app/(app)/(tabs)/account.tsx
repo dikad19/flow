@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   authenticateBiometric,
   BiometricInfo,
@@ -49,10 +49,10 @@ const LANGS: { key: Lang; label: string }[] = [
 // Label tema diambil dari i18n: account.theme.<key>
 const THEME_MODES: {
   key: ThemeMode;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
 }[] = [
-  { key: "light", icon: "sunny-outline" },
-  { key: "dark", icon: "moon-outline" },
+  { key: "light", icon: "weather-sunny" },
+  { key: "dark", icon: "weather-night" },
 ];
 
 function useBiometricSetting() {
@@ -119,6 +119,7 @@ function SpaceSkeleton() {
     </Pulse>
   );
 }
+
 const TOGGLE_W = 36;
 const TOGGLE_H = 28;
 const TOGGLE_PAD = 2;
@@ -164,7 +165,7 @@ function ThemeToggle({
             accessibilityLabel={t(`account.theme.${m.key}`)}
             style={styles.themeBtn}
           >
-            <Ionicons
+            <MaterialCommunityIcons
               name={m.icon}
               size={16}
               color={selected ? colors.onPrimary : colors.muted}
@@ -175,6 +176,7 @@ function ThemeToggle({
     </View>
   );
 }
+
 export default function AccountScreen() {
   const { t, i18n } = useTranslation();
   const colors = useColors();
@@ -256,7 +258,11 @@ export default function AccountScreen() {
                 size={88}
               />
               <View style={styles.editBadge}>
-                <Ionicons name="pencil" size={12} color={colors.onPrimary} />
+                <MaterialCommunityIcons
+                  name="pencil"
+                  size={12}
+                  color={colors.onPrimary}
+                />
               </View>
             </Pressable>
             <Text style={styles.name} numberOfLines={1}>
@@ -298,7 +304,7 @@ export default function AccountScreen() {
               ]}
             >
               <View style={styles.darkIcon}>
-                <Ionicons
+                <MaterialCommunityIcons
                   name="wallet-outline"
                   size={18}
                   color={colors.onPrimary}
@@ -314,8 +320,8 @@ export default function AccountScreen() {
                   })}
                 </Text>
               </View>
-              <Ionicons
-                name="chevron-forward"
+              <MaterialCommunityIcons
+                name="chevron-right"
                 size={16}
                 color={withAlpha(colors.onPrimary, 0.7)}
               />
@@ -331,8 +337,8 @@ export default function AccountScreen() {
           style={({ pressed }) => [styles.banner, pressed && { opacity: 0.85 }]}
         >
           <View style={styles.bannerIcon}>
-            <Ionicons
-              name="notifications-outline"
+            <MaterialCommunityIcons
+              name="bell-outline"
               size={20}
               color={colors.primary}
             />
@@ -345,8 +351,8 @@ export default function AccountScreen() {
               {t("account.pendingInvitesHint")}
             </Text>
           </View>
-          <Ionicons
-            name="chevron-forward"
+          <MaterialCommunityIcons
+            name="chevron-right"
             size={18}
             color={colors.placeholder}
           />
@@ -358,14 +364,14 @@ export default function AccountScreen() {
           <SpaceSkeleton />
         ) : error && spaces.length === 0 ? (
           <SettingsRow
-            icon="cloud-offline-outline"
+            icon="cloud-off-outline"
             title={t("account.loadSpacesFailed")}
             subtitle={error}
             onPress={reload}
           />
         ) : spaces.length === 0 ? (
           <SettingsRow
-            icon="albums-outline"
+            icon="layers-outline"
             title={t("account.noSpacesTitle")}
             subtitle={t("account.noSpacesBody")}
             onPress={() => router.push("/spaces/new")}
@@ -375,7 +381,7 @@ export default function AccountScreen() {
             leading={
               active ? <SpaceEmoji type={active.type} size={32} /> : undefined
             }
-            icon={active ? undefined : "albums-outline"}
+            icon={active ? undefined : "layers-outline"}
             title={
               active
                 ? active.name
@@ -399,8 +405,8 @@ export default function AccountScreen() {
                     })}
                   </Text>
                 </View>
-                <Ionicons
-                  name="chevron-forward"
+                <MaterialCommunityIcons
+                  name="chevron-right"
                   size={16}
                   color={colors.placeholder}
                 />
@@ -409,17 +415,17 @@ export default function AccountScreen() {
           />
         )}
         <SettingsRow
-          icon="search-outline"
+          icon="account-search-outline"
           title={t("searchUsers.title")}
           onPress={() => router.push("/users/search")}
         />
         <SettingsRow
-          icon="add-circle-outline"
+          icon="plus-circle-outline"
           title={t("account.createSpace")}
           onPress={() => router.push("/spaces/new")}
         />
         <SettingsRow
-          icon="notifications-outline"
+          icon="bell-outline"
           title={t("notifications.title")}
           badge={unread}
           onPress={() => router.push("/notifications")}
@@ -436,7 +442,7 @@ export default function AccountScreen() {
           user?.hasPin ? (
             <>
               <SettingsRow
-                icon="keypad-outline"
+                icon="dialpad"
                 title={t("account.changePin")}
                 onPress={onChangePin}
               />
@@ -447,7 +453,11 @@ export default function AccountScreen() {
               />
               {bio.info?.available ? (
                 <SettingsRow
-                  icon={bio.info.icon}
+                  icon={
+                    String(bio.info.icon).includes("finger")
+                      ? "fingerprint"
+                      : "face-recognition"
+                  }
                   title={t("account.biometricUnlock", {
                     label: bio.info.label,
                     interpolation: { escapeValue: false },
@@ -459,6 +469,7 @@ export default function AccountScreen() {
                       trackColor={{ false: colors.line, true: colors.primary }}
                       thumbColor="#FFFFFF"
                       ios_backgroundColor={colors.line}
+                      {...{ activeThumbColor: "#FFFFFF" }}
                     />
                   }
                 />
@@ -466,7 +477,7 @@ export default function AccountScreen() {
             </>
           ) : (
             <SettingsRow
-              icon="lock-closed-outline"
+              icon="lock-outline"
               title={t("account.enablePin")}
               subtitle={t("account.enablePinHint")}
               onPress={() => router.push("/pin/setup")}
@@ -478,14 +489,14 @@ export default function AccountScreen() {
       <SettingsSection title={t("account.preferences")}>
         {active ? (
           <SettingsRow
-            icon="pricetags-outline"
+            icon="tag-multiple-outline"
             title={t("categories.title", { defaultValue: "Kategori" })}
             subtitle={active.name}
             onPress={() => router.push("/categories")}
           />
         ) : null}
         <SettingsRow
-          icon="language-outline"
+          icon="translate"
           title={t("account.language")}
           right={
             <View style={styles.langTabs}>
@@ -509,11 +520,12 @@ export default function AccountScreen() {
               trackColor={{ false: colors.line, true: colors.primary }}
               thumbColor="#FFFFFF"
               ios_backgroundColor={colors.line}
+              {...{ activeThumbColor: "#FFFFFF" }}
             />
           }
         />
         <SettingsRow
-          icon="contrast-outline"
+          icon="theme-light-dark"
           title={t("account.appearance")}
           right={<ThemeToggle value={theme.mode} onChange={theme.setMode} />}
         />
@@ -521,13 +533,13 @@ export default function AccountScreen() {
 
       <SettingsSection>
         <SettingsRow
-          icon="log-out-outline"
+          icon="logout"
           title={t("account.logout")}
           danger
           onPress={onLogout}
         />
         <SettingsRow
-          icon="trash-outline"
+          icon="trash-can-outline"
           title={t("account.deleteAccount")}
           danger
           onPress={() => router.push("/profile/delete")}

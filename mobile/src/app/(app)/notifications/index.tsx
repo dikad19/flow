@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -22,17 +22,20 @@ import { useLoad } from "../../../lib/useLoad";
 
 const R = 6;
 
-const ICON: Record<NotificationType, keyof typeof Ionicons.glyphMap> = {
-  INVITATION_RECEIVED: "mail-unread-outline",
-  INVITATION_ACCEPTED: "person-add-outline",
-  INVITATION_DECLINED: "person-remove-outline",
-  BUDGET_ALERT: "pie-chart-outline",
+const ICON: Record<
+  NotificationType,
+  keyof typeof MaterialCommunityIcons.glyphMap
+> = {
+  INVITATION_RECEIVED: "email-alert-outline",
+  INVITATION_ACCEPTED: "account-plus-outline",
+  INVITATION_DECLINED: "account-minus-outline",
+  BUDGET_ALERT: "chart-pie",
   BILL_DUE: "calendar-outline",
-  DEBT_DUE: "swap-horizontal-outline",
+  DEBT_DUE: "swap-horizontal",
   GOAL_ACHIEVED: "flag-outline",
-  SETTLEMENT_REQUEST: "cash-outline",
-  SETTLEMENT_CONFIRMED: "checkmark-done-outline",
-  SYSTEM: "notifications-outline",
+  SETTLEMENT_REQUEST: "cash",
+  SETTLEMENT_CONFIRMED: "check-all",
+  SYSTEM: "bell-outline",
 };
 
 function timeAgo(iso: string, t: TFunction, locale: string) {
@@ -203,7 +206,7 @@ export default function NotificationsScreen() {
         <ErrorState message={error.message} onRetry={retry} />
       ) : items.length === 0 ? (
         <InlineState
-          icon="notifications-outline"
+          icon="bell-outline"
           title={t("notifications.emptyTitle")}
           body={t("notifications.emptyBody")}
         />
@@ -223,7 +226,11 @@ export default function NotificationsScreen() {
                 ]}
               >
                 <View style={styles.icon}>
-                  <Ionicons name={ICON[n.type]} size={16} color={c.primary} />
+                  <MaterialCommunityIcons
+                    name={ICON[n.type]}
+                    size={16}
+                    color={c.primary}
+                  />
                 </View>
                 <View style={styles.texts}>
                   <Text style={styles.title} numberOfLines={1}>

@@ -1313,5 +1313,9 @@
     "loadError": "Failed to load categories",
     "empty": "No categories yet",
     "emptyBody": "Add one with the button below."
+  },
+  "WISHLIST_READY": {
+    "title": "Still want it?",
+    "body": "{{name}} - cooling-off period is over"
   }
 }

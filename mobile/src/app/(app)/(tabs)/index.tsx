@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { categoryLabel, WalletGlyph } from "../../../components/CategoryGlyph";
 import {
@@ -63,6 +63,7 @@ import { BudgetGlance } from "../../../components/BudgetGlance";
 import { SpaceCarousel } from "../../../components/SpaceCarousel";
 import { SpaceWidget } from "../../../components/SpaceWidget";
 import { notificationsApi } from "../../../lib/notifications";
+import { usePrivacy } from "../../../lib/privacy";
 
 const RECENT_LIMIT = 5;
 const R = 6;
@@ -349,7 +350,7 @@ export default function DashboardScreen() {
           <DashboardSkeleton />
         ) : spacesError && !active ? (
           <InlineState
-            icon="cloud-offline-outline"
+            icon="cloud-off-outline"
             title={t("dashboard.spacesError")}
             body={spacesError}
             action={{
@@ -360,7 +361,7 @@ export default function DashboardScreen() {
           />
         ) : !active ? (
           <InlineState
-            icon="albums-outline"
+            icon="layers-outline"
             title={t("dashboard.noSpace.title")}
             body={t("dashboard.noSpace.body")}
             action={{
@@ -370,7 +371,7 @@ export default function DashboardScreen() {
           />
         ) : error && !data ? (
           <InlineState
-            icon="cloud-offline-outline"
+            icon="cloud-off-outline"
             title={t("dashboard.loadError")}
             body={error.message}
             action={{
@@ -604,12 +605,14 @@ function WalletCard({
   const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { money } = usePrivacy();
   const negative = wallet.balance < 0;
+  const balanceText = money(wallet.balance, currency);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${wallet.name}, ${formatMoney(wallet.balance, currency)}`}
+      accessibilityLabel={`${wallet.name}, ${balanceText}`}
       style={({ pressed }) => [styles.walletCard, pressed && { opacity: 0.85 }]}
     >
       <WalletGlyph type={wallet.type} size={32} />
@@ -628,7 +631,7 @@ function WalletCard({
         numberOfLines={1}
         adjustsFontSizeToFit
       >
-        {formatMoney(wallet.balance, currency)}
+        {balanceText}
       </Text>
     </Pressable>
   );
@@ -646,7 +649,7 @@ function AddWalletCard({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => [styles.addCard, pressed && { opacity: 0.7 }]}
     >
       <View style={styles.addIcon}>
-        <Ionicons name="add" size={18} color={colors.primary} />
+        <MaterialCommunityIcons name="plus" size={18} color={colors.primary} />
       </View>
       <Text style={styles.addText}>{t("dashboard.addWallet")}</Text>
     </Pressable>
@@ -694,13 +697,11 @@ const makeStyles = (c: Colors) =>
     },
     addText: { fontSize: 12, fontWeight: "500", color: c.primary },
 
-    txList: { gap: 6 },
+    txList: { gap: 4 },
     txCard: {
-      paddingHorizontal: 14,
+      paddingHorizontal: 8,
       borderRadius: R,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
+      backgroundColor: c.paper,
       overflow: "hidden",
     },
   });

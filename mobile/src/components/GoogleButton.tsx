@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useThemedStyles, type Colors } from "../lib/theme";
 
 // Sama dengan /wallets/new
@@ -30,7 +30,7 @@ export function GoogleButton({
       ]}
     >
       {/* Warna brand Google, sengaja tetap di kedua tema */}
-      <Ionicons name="logo-google" size={18} color="#4285F4" />
+      <MaterialCommunityIcons name="google" size={18} color="#4285F4" />
       <Text style={styles.text}>{label}</Text>
     </Pressable>
   );

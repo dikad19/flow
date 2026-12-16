@@ -75,7 +75,7 @@ export default function SpacesListScreen() {
         <ErrorState message={error} onRetry={reload} />
       ) : spaces.length === 0 ? (
         <InlineState
-          icon="albums-outline"
+          icon="layers-outline"
           title={t("account.noSpacesTitle")}
           body={t("account.noSpacesBody")}
           action={{

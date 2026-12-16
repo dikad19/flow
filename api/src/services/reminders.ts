@@ -310,6 +310,10 @@ export async function runReminders(now = new Date()) {
 
   const bills = await remindBills(now);
   if (bills > 0) console.log(`[reminders] bill: ${bills} notifikasi dibuat`);
+
+  const wishes = await remindWishlist(now);
+  if (wishes > 0)
+    console.log(`[reminders] wishlist: ${wishes} notifikasi dibuat`);
 }
 
 /** Panggil sekali dari server.ts. Matikan dengan DISABLE_REMINDERS=true. */
@@ -331,4 +335,35 @@ export function startReminders() {
 
   setTimeout(tick, 30_000).unref(); // jalan sekali setelah server siap
   setInterval(tick, 60 * 60_000).unref(); // lalu tiap jam
+}
+
+export async function remindWishlist(now = new Date()): Promise<number> {
+  const due = await prisma.wishlistItem.findMany({
+    where: { status: { in: ["WAITING", "READY"] }, remindAt: { lte: now } },
+    select: {
+      id: true,
+      userId: true,
+      spaceId: true,
+      name: true,
+      extendedCount: true,
+    },
+    take: 500,
+  });
+  if (due.length === 0) return 0;
+
+  await prisma.wishlistItem.updateMany({
+    where: { id: { in: due.map((d) => d.id) }, status: "WAITING" },
+    data: { status: "READY" },
+  });
+
+  return notifyMany(
+    due.map((d) => ({
+      userId: d.userId,
+      type: "WISHLIST_READY" as const,
+      title: "Masih mau beli?",
+      body: `${d.name} · masa tunggu selesai`,
+      data: { wishId: d.id, spaceId: d.spaceId, name: d.name },
+      dedupeKey: `wish:${d.id}:${d.extendedCount}:ready`,
+    })),
+  );
 }

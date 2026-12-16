@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -120,7 +120,7 @@ function BudgetCard({
             {deleting ? (
               <ActivityIndicator size="small" color={c.muted} />
             ) : (
-              <Ionicons name="trash-outline" size={18} color={c.muted} />
+              <MaterialCommunityIcons name="trash-can-outline" size={18} color={c.muted} />
             )}
           </Pressable>
         ) : null}
@@ -219,7 +219,7 @@ export default function BudgetsScreen() {
         <Loading />
       ) : error && !data ? (
         <InlineState
-          icon="cloud-offline-outline"
+          icon="cloud-off-outline"
           title={t("budgets.loadError")}
           body={error.message}
           action={{
@@ -230,7 +230,7 @@ export default function BudgetsScreen() {
         />
       ) : budgets.length === 0 ? (
         <InlineState
-          icon="pie-chart-outline"
+          icon="chart-pie-outline"
           title={t("budgets.empty.title")}
           body={
             canManage

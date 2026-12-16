@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -169,7 +169,7 @@ function Row({ row, kind }: { row: LeaderboardRow; kind: Kind }) {
 
         {medal ? (
           <View style={[styles.medal, { backgroundColor: medal }]}>
-            <Ionicons name="trophy" size={10} color="#FFFFFF" />
+            <MaterialCommunityIcons name="trophy" size={10} color="#FFFFFF" />
           </View>
         ) : null}
       </View>

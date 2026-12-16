@@ -1,9 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
-  radius,
   space,
   useColors,
   useThemedStyles,
@@ -14,21 +13,34 @@ import { BottomSheet } from "./BottomSheet";
 
 const MIN_YEAR_SPAN = 10; // batas mundur (tahun)
 
+/**
+ * solid: biru penuh, untuk di atas hero (dashboard).
+ * soft : putih dengan border, untuk halaman biasa tanpa hero (transaksi).
+ * Bentuk, ukuran, dan perilaku sama persis; hanya warnanya yang berbeda.
+ */
+export type MonthPickerVariant = "solid" | "soft";
+
 export function MonthPicker({
   from,
   offset,
   onChange,
+  variant = "solid",
 }: {
   /** Tanggal di bulan yang sedang dipilih */
   from: Date;
   /** 0 = bulan ini, -1 = bulan lalu, dst. */
   offset: number;
   onChange: (offset: number) => void;
+  variant?: MonthPickerVariant;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
+
+  const soft = variant === "soft";
+  const arrowColor = soft ? colors.ink : colors.onPrimary;
+  const chevronColor = soft ? colors.muted : withAlpha(colors.onPrimary, 0.8);
 
   const monthsShort = t("month.short", { returnObjects: true }) as string[];
   const monthsLong = t("month.long", { returnObjects: true }) as string[];
@@ -64,9 +76,9 @@ export function MonthPicker({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t("monthPicker.prevMonth")}
-          style={styles.arrow}
+          style={[styles.arrow, soft && styles.arrowSoft]}
         >
-          <Ionicons name="chevron-back" size={16} color={colors.onPrimary} />
+          <MaterialCommunityIcons name="chevron-left" size={16} color={arrowColor} />
         </Pressable>
 
         <Pressable
@@ -75,14 +87,12 @@ export function MonthPicker({
           accessibilityLabel={t("monthPicker.selectedA11y", {
             month: selectedLabel,
           })}
-          style={styles.pill}
+          style={[styles.pill, soft && styles.pillSoft]}
         >
-          <Text style={styles.pillText}>{selectedLabel}</Text>
-          <Ionicons
-            name="chevron-down"
-            size={14}
-            color={withAlpha(colors.onPrimary, 0.8)}
-          />
+          <Text style={[styles.pillText, soft && styles.pillTextSoft]}>
+            {selectedLabel}
+          </Text>
+          <MaterialCommunityIcons name="chevron-down" size={14} color={chevronColor} />
         </Pressable>
 
         <Pressable
@@ -91,9 +101,13 @@ export function MonthPicker({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t("monthPicker.nextMonth")}
-          style={[styles.arrow, !canNext && { opacity: 0.3 }]}
+          style={[
+            styles.arrow,
+            soft && styles.arrowSoft,
+            !canNext && { opacity: 0.3 },
+          ]}
         >
-          <Ionicons name="chevron-forward" size={16} color={colors.onPrimary} />
+          <MaterialCommunityIcons name="chevron-right" size={16} color={arrowColor} />
         </Pressable>
       </View>
 
@@ -112,7 +126,7 @@ export function MonthPicker({
             accessibilityLabel={t("monthPicker.prevYear")}
             style={[styles.yearBtn, !canYearPrev && { opacity: 0.3 }]}
           >
-            <Ionicons name="chevron-back" size={16} color={colors.primary} />
+            <MaterialCommunityIcons name="chevron-left" size={16} color={colors.primary} />
           </Pressable>
           <Text style={styles.yearText}>{year}</Text>
           <Pressable
@@ -123,7 +137,7 @@ export function MonthPicker({
             accessibilityLabel={t("monthPicker.nextYear")}
             style={[styles.yearBtn, !canYearNext && { opacity: 0.3 }]}
           >
-            <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+            <MaterialCommunityIcons name="chevron-right" size={16} color={colors.primary} />
           </Pressable>
         </View>
 
@@ -191,7 +205,10 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: c.primary,
+      borderWidth: 1,
+      borderColor: c.primary,
     },
+    arrowSoft: { backgroundColor: c.surface, borderColor: c.line },
     pill: {
       flexDirection: "row",
       alignItems: "center",
@@ -200,30 +217,40 @@ const createStyles = (c: Colors) =>
       paddingHorizontal: 14,
       borderRadius: 17,
       backgroundColor: c.primary,
+      borderWidth: 1,
+      borderColor: c.primary,
     },
+    pillSoft: { backgroundColor: c.surface, borderColor: c.line },
     pillText: { fontSize: 14, fontWeight: "700", color: c.onPrimary },
+    pillTextSoft: { color: c.ink },
 
     yearRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      marginTop: 10,
+      marginBottom: 10,
     },
     yearBtn: {
-      width: 40,
-      height: 40,
+      width: 11,
+      height: 20,
       borderRadius: 20,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: c.paper,
     },
-    yearText: { fontSize: 20, fontWeight: "700", color: c.ink },
+    yearText: { fontSize: 18, fontWeight: "700", color: c.ink },
 
-    grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+    grid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      marginTop: 15,
+      gap: space.sm,
+    },
     cell: {
       flexBasis: "31%",
       flexGrow: 1,
-      height: 52,
-      borderRadius: 6,
+      height: 40,
+      borderRadius: 5,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: c.paper,
@@ -235,7 +262,7 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.primary,
       borderColor: c.primary,
     },
-    cellText: { fontSize: 15, fontWeight: "600", color: c.ink },
+    cellText: { fontSize: 13, fontWeight: "500", color: c.ink },
 
     todayBtn: {
       flexDirection: "row",
@@ -247,5 +274,5 @@ const createStyles = (c: Colors) =>
       justifyContent: "center",
       backgroundColor: c.paper,
     },
-    todayText: { fontSize: 15, fontWeight: "600", color: c.primary },
+    todayText: { fontSize: 13, fontWeight: "500", color: c.primary },
   });

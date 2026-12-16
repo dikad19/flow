@@ -1304,5 +1304,9 @@
     "loadError": "Gagal memuat kategori",
     "empty": "Belum ada kategori",
     "emptyBody": "Tambah kategori lewat tombol di bawah."
+  },
+  "WISHLIST_READY": {
+    "title": "Masih mau beli?",
+    "body": "{{name}} - masa tunggu selesai"
   }
 }

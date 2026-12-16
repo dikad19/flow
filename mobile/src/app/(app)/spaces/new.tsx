@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -24,7 +24,7 @@ const R = 6;
 
 type Errors = { name?: string; form?: string };
 type NewType = CreateSpaceInput["type"];
-type IconName = keyof typeof Ionicons.glyphMap;
+type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
 const TYPES: { value: NewType; label: string; hint: string; icon: IconName }[] =
   [
@@ -44,7 +44,7 @@ const TYPES: { value: NewType; label: string; hint: string; icon: IconName }[] =
       value: "CUSTOM",
       label: "Lainnya",
       hint: "Kelompok atau kebutuhan lain",
-      icon: "people-outline",
+      icon: "account-group-outline",
     },
   ];
 
@@ -72,7 +72,7 @@ function TypeRow({
       ]}
     >
       <View style={[styles.typeIcon, selected && styles.typeIconActive]}>
-        <Ionicons
+        <MaterialCommunityIcons
           name={item.icon}
           size={20}
           color={selected ? colors.onPrimary : colors.primary}
@@ -89,8 +89,8 @@ function TypeRow({
           {item.hint}
         </Text>
       </View>
-      <Ionicons
-        name={selected ? "checkmark-circle" : "ellipse-outline"}
+      <MaterialCommunityIcons
+        name={selected ? "check-circle" : "circle-outline"}
         size={22}
         color={selected ? colors.primary : colors.line}
       />

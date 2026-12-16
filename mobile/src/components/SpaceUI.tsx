@@ -30,7 +30,7 @@ import {
 import { Role, ROLE_LABEL } from "../lib/spaces";
 import { Button } from "./Button";
 import type { NativeSyntheticEvent, NativeScrollEvent } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 /** Teks di atas warna coin (kuning) selalu gelap, di light maupun dark. */
@@ -201,7 +201,7 @@ function HeaderView({ title, subtitle, back = true, onBack }: HeaderProps) {
               accessibilityLabel="Kembali"
               style={styles.back}
             >
-              <Ionicons name="chevron-back" size={22} color={c.ink} />
+              <MaterialCommunityIcons name="chevron-left" size={22} color={c.ink} />
             </Pressable>
           ) : null}
         </View>
@@ -318,10 +318,10 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-const SPACE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
-  PERSONAL: "person-outline",
+const SPACE_ICON: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  PERSONAL: "account-outline",
   COUPLE: "heart-outline",
-  FAMILY: "people-outline",
+  FAMILY: "account-group-outline",
 };
 
 export function SpaceEmoji({
@@ -341,7 +341,7 @@ export function SpaceEmoji({
         { width: size, height: size, borderRadius: size <= 32 ? 4 : 6 },
       ]}
     >
-      <Ionicons name={name} size={Math.round(size * 0.5)} color={c.primary} />
+      <MaterialCommunityIcons name={name} size={Math.round(size * 0.5)} color={c.primary} />
     </View>
   );
 }
@@ -478,11 +478,7 @@ export function ChoiceRow<T extends string>({
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: c.surface },
-
-    // 1) isi ScrollView minimal setinggi layar
     scroll: { flexGrow: 1, paddingBottom: space.xl },
-
-    // 2) sheet dan kolom ikut mengisi tinggi tersebut
     sheet: {
       width: "100%",
       flexGrow: 1,
@@ -506,7 +502,6 @@ const createStyles = (c: Colors) =>
       borderTopColor: c.line,
       backgroundColor: c.paper,
     },
-
     header: { gap: 2 },
     headerRow: { flexDirection: "row", alignItems: "center" },
     headerSide: { width: 36 },
@@ -529,11 +524,12 @@ const createStyles = (c: Colors) =>
     subtitle: {
       fontSize: 13,
       lineHeight: 18,
-      marginTop: -4,
+      marginTop: 0,
       color: c.muted,
+      maxWidth: "80%",
+      alignSelf: "center",
       textAlign: "center",
     },
-
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     errorBox: {
       backgroundColor: c.errorBg,
@@ -559,7 +555,6 @@ const createStyles = (c: Colors) =>
     },
     emptyTitle: { fontSize: 17, fontWeight: "600", color: c.ink },
     emptyBody: { fontSize: 15, lineHeight: 22, color: c.muted },
-
     card: {
       backgroundColor: c.surface,
       borderColor: c.line,
@@ -574,7 +569,6 @@ const createStyles = (c: Colors) =>
       color: c.ink,
       marginTop: space.sm,
     },
-
     emoji: {
       backgroundColor: c.primarySoft,
       alignItems: "center",
@@ -592,7 +586,6 @@ const createStyles = (c: Colors) =>
     badgeOwner: { backgroundColor: c.coin, borderColor: c.coin },
     badgeText: { fontSize: 13, color: c.muted, fontWeight: "600" },
     badgeTextOwner: { color: ON_COIN },
-
     small: {
       minHeight: 40,
       paddingHorizontal: space.md,
@@ -612,7 +605,6 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.errorBg,
     },
     smallText: { fontSize: 14, fontWeight: "600", color: c.primary },
-
     danger: {
       minHeight: 40,
       borderRadius: 6,
@@ -624,7 +616,6 @@ const createStyles = (c: Colors) =>
       paddingHorizontal: space.md,
     },
     dangerText: { color: c.error, fontSize: 14, fontWeight: "500" },
-
     fieldLabel: { fontSize: 14, fontWeight: "600", color: c.ink },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
     chip: {

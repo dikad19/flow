@@ -1,4 +1,4 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import type { ComponentProps } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -103,7 +103,7 @@ function Stat({
   label,
   value,
 }: {
-  icon: ComponentProps<typeof Ionicons>["name"];
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
   tint: string;
   label: string;
   value: string;
@@ -114,7 +114,7 @@ function Stat({
       <View
         style={[styles.statIcon, { backgroundColor: withAlpha(tint, 0.12) }]}
       >
-        <Ionicons name={icon} size={14} color={tint} />
+        <MaterialCommunityIcons name={icon} size={14} color={tint} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.statLabel} numberOfLines={1}>
@@ -345,7 +345,7 @@ export default function WalletDetailScreen() {
       <Screen>
         <ScreenHeader title={t("wallets.title")} />
         <InlineState
-          icon="cloud-offline-outline"
+          icon="cloud-off-outline"
           title={t("wallets.loadError")}
           body={wallets.error.message}
           action={{
@@ -569,7 +569,7 @@ export default function WalletDetailScreen() {
               (pressed || txs.loading) && { opacity: 0.6 },
             ]}
           >
-            <Ionicons name="download-outline" size={14} color={colors.ink} />
+            <MaterialCommunityIcons name="download-outline" size={14} color={colors.ink} />
             <Text style={styles.exportText}>
               {t("walletDetail.export.button")}
             </Text>
@@ -597,7 +597,7 @@ export default function WalletDetailScreen() {
           <TxSkeleton />
         ) : txs.error && !txs.data ? (
           <InlineState
-            icon="cloud-offline-outline"
+            icon="cloud-off-outline"
             title={t("transactions.loadError")}
             body={txs.error.message}
             action={{
@@ -673,7 +673,7 @@ export default function WalletDetailScreen() {
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <Ionicons name="refresh-outline" size={16} color={colors.ink} />
+                <MaterialCommunityIcons name="refresh" size={16} color={colors.ink} />
                 <Text style={styles.retryText}>
                   {t("transactions.moreError")}
                 </Text>

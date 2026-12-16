@@ -1,10 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AuthButton } from "./AuthButton";
 import { authColors } from "./authTheme";
 
 type Props = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   title: string;
   body?: string;
   action?: {
@@ -19,7 +19,7 @@ export function StateMessage({ icon, title, body, action }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.iconWrap}>
-        <Ionicons name={icon} size={32} color={authColors.primary} />
+        <MaterialCommunityIcons name={icon} size={32} color={authColors.primary} />
       </View>
       <Text style={s.title}>{title}</Text>
       {body ? <Text style={s.body}>{body}</Text> : null}

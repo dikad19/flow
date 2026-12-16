@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import {
   AVATAR_KEYS,
@@ -69,7 +69,7 @@ export function AvatarChooser({
   const showToast = useCallback(
     (need: number) =>
       show(t("onboardingAvatar.lockedToast", { need, level }), {
-        icon: "lock-closed",
+        icon: "lock",
       }),
     [show, level, t],
   );
@@ -104,7 +104,7 @@ export function AvatarChooser({
               unlocked,
               total: secret.length,
             })}
-            icon="lock-closed"
+            icon="lock"
             active={tab === "secret"}
             onPress={() => changeTab("secret")}
           />
@@ -140,7 +140,7 @@ function TabButton({
   onPress,
 }: {
   label: string;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof MaterialCommunityIcons.glyphMap;
   active: boolean;
   onPress: () => void;
 }) {
@@ -154,7 +154,7 @@ function TabButton({
       style={[s.tab, active && s.tabOn]}
     >
       {icon ? (
-        <Ionicons name={icon} size={13} color={active ? c.primary : c.muted} />
+        <MaterialCommunityIcons name={icon} size={13} color={active ? c.primary : c.muted} />
       ) : null}
       <Text style={[s.tabText, active && s.tabTextOn]}>{label}</Text>
     </Pressable>
@@ -201,7 +201,7 @@ function Option({
 
       {locked && (
         <View style={s.lockOverlay} pointerEvents="none">
-          <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
+          <MaterialCommunityIcons name="lock" size={16} color="#FFFFFF" />
           <Text style={s.lockText}>
             {t("ui.level.short", { level: lockedLevel })}
           </Text>
@@ -210,7 +210,7 @@ function Option({
 
       {selected && !locked && (
         <View style={s.check}>
-          <Ionicons name="checkmark" size={12} color={c.onPrimary} />
+          <MaterialCommunityIcons name="check" size={12} color={c.onPrimary} />
         </View>
       )}
     </Pressable>

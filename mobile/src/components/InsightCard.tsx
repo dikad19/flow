@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -20,11 +20,12 @@ const TAB_H = 32;
 type Tab = "cashflow" | "daily" | "category";
 
 // Teks label & subtitle diambil dari i18n: insight.tabs.<key>.label / .subtitle
-const TABS: { key: Tab; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: "cashflow", icon: "stats-chart-outline" },
-  { key: "daily", icon: "pulse-outline" },
-  { key: "category", icon: "pie-chart-outline" },
-];
+const TABS: { key: Tab; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] =
+  [
+    { key: "cashflow", icon: "chart-bar" },
+    { key: "daily", icon: "pulse" },
+    { key: "category", icon: "chart-pie" },
+  ];
 
 export function InsightCard({
   monthTitle,
@@ -64,7 +65,7 @@ export function InsightCard({
                 pressed && !active && { opacity: 0.7 },
               ]}
             >
-              <Ionicons
+              <MaterialCommunityIcons
                 name={tb.icon}
                 size={14}
                 color={active ? c.onPrimary : c.muted}

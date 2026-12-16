@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -83,7 +83,7 @@ export default function InvitationsScreen() {
         <ErrorState message={error.message} onRetry={retry} />
       ) : data && data.length === 0 ? (
         <InlineState
-          icon="mail-outline"
+          icon="email-outline"
           title="Tidak ada undangan"
           body="Bagikan username Anda ke pasangan atau keluarga agar mereka bisa mengundang Anda."
         />
@@ -109,8 +109,8 @@ export default function InvitationsScreen() {
                 </View>
 
                 <View style={styles.from}>
-                  <Ionicons
-                    name="person-outline"
+                  <MaterialCommunityIcons
+                    name="account-outline"
                     size={13}
                     color={colors.muted}
                   />

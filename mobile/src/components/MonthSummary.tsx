@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { formatMoney } from "../lib/format";
 import {
@@ -9,7 +9,7 @@ import {
   type Colors,
 } from "../lib/theme";
 import { Pulse } from "./Pulse";
-
+import { usePrivacy } from "../lib/privacy";
 // Sama dengan /wallets/new
 const R = 6;
 
@@ -26,6 +26,7 @@ export function MonthSummary({
   const { t } = useTranslation();
   const c = useColors();
   const s = useThemedStyles(createStyles);
+  const { money, hidden } = usePrivacy();
 
   if (!data) {
     if (!loading) return null;
@@ -57,8 +58,8 @@ export function MonthSummary({
         numberOfLines={1}
         adjustsFontSizeToFit
       >
-        {sign}
-        {formatMoney(Math.abs(net), currency)}
+        {hidden ? "" : sign}
+        {money(Math.abs(net), currency)}
       </Text>
 
       <View style={s.divider} />
@@ -68,14 +69,14 @@ export function MonthSummary({
           icon="arrow-down"
           tint={c.positive}
           label={t("monthSummary.income")}
-          value={formatMoney(income, currency)}
+          value={money(income, currency)}
         />
         <View style={s.vline} />
         <Stat
           icon="arrow-up"
           tint={c.error}
           label={t("monthSummary.expense")}
-          value={formatMoney(expense, currency)}
+          value={money(expense, currency)}
         />
       </View>
     </View>
@@ -88,7 +89,7 @@ function Stat({
   label,
   value,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   tint: string;
   label: string;
   value: string;
@@ -97,7 +98,7 @@ function Stat({
   return (
     <View style={s.stat}>
       <View style={[s.statIcon, { backgroundColor: withAlpha(tint, 0.1) }]}>
-        <Ionicons name={icon} size={14} color={tint} />
+        <MaterialCommunityIcons name={icon} size={14} color={tint} />
       </View>
       <View style={s.statTexts}>
         <Text style={s.statLabel}>{label}</Text>

@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
@@ -87,8 +87,8 @@ function RolePicker({
                   {t(`spaces.roleHints.${r}`, { defaultValue: ROLE_HINT[r] })}
                 </Text>
               </View>
-              <Ionicons
-                name={selected ? "checkmark-circle" : "ellipse-outline"}
+              <MaterialCommunityIcons
+                name={selected ? "check-circle" : "circle-outline"}
                 size={20}
                 color={selected ? colors.primary : colors.line}
               />
@@ -232,7 +232,7 @@ export default function InviteScreen() {
 
       {success ? (
         <View style={styles.success} accessibilityLiveRegion="polite">
-          <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+          <MaterialCommunityIcons name="check-circle" size={18} color={colors.primary} />
           <Text style={styles.successText}>{success}</Text>
         </View>
       ) : null}
@@ -270,7 +270,7 @@ export default function InviteScreen() {
           <Loading />
         ) : !pending.data || pending.data.length === 0 ? (
           <InlineState
-            icon="mail-outline"
+            icon="email-outline"
             title={t("invite.emptyTitle")}
             body={t("invite.emptyBody")}
           />
@@ -279,8 +279,8 @@ export default function InviteScreen() {
             {pending.data.map((i) => (
               <View key={i.id} style={styles.inviteRow}>
                 <View style={styles.inviteIcon}>
-                  <Ionicons
-                    name="person-outline"
+                  <MaterialCommunityIcons
+                    name="account-outline"
                     size={16}
                     color={colors.primary}
                   />

@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLayout } from "../lib/layout";
 import { LOCK_SUPPORTED } from "../lib/lockSupport";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
@@ -97,7 +97,7 @@ export function OnboardingLayout({
                   accessibilityRole="button"
                   accessibilityLabel="Kembali"
                 >
-                  <Ionicons name="chevron-back" size={22} color={colors.ink} />
+                  <MaterialCommunityIcons name="chevron-left" size={22} color={colors.ink} />
                 </Pressable>
               ) : (
                 <View style={styles.back} />

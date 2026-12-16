@@ -8,7 +8,7 @@ import {
   TextInputProps,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { useResolvedScheme } from "../lib/themeMode";
 
@@ -69,7 +69,7 @@ export const AuthField = forwardRef<TextInput, Props>(function AuthField(
               hidden ? "Tampilkan password" : "Sembunyikan password"
             }
           >
-            <Ionicons
+            <MaterialCommunityIcons
               name={hidden ? "eye-off-outline" : "eye-outline"}
               size={18}
               color={c.placeholder}

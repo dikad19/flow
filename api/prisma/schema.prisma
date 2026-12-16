@@ -171,6 +171,7 @@ enum NotificationType {
   SETTLEMENT_REQUEST
   SETTLEMENT_CONFIRMED
   SYSTEM
+  WISHLIST_READY
 }
 
 enum WidgetType {
@@ -204,21 +205,21 @@ enum ImportStatus {
 }
 
 model User {
-  id            String     @id @default(cuid())
-  email         String     @unique
+  id            String        @id @default(cuid())
+  email         String        @unique
   emailVerified DateTime?
   passwordHash  String?
-  status        UserStatus @default(ACTIVE)
-  security  UserSecurity?
-  progress  UserProgress?
-  expEvents ExpEvent[]
-  badges    UserBadge[]
-  googleId      String?    @unique
+  status        UserStatus    @default(ACTIVE)
+  security      UserSecurity?
+  progress      UserProgress?
+  expEvents     ExpEvent[]
+  badges        UserBadge[]
+  googleId      String?       @unique
 
   username            String    @unique
   usernameChangeCount Int       @default(0)
   usernameChangedAt   DateTime?
-  
+
   lastLoginAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -231,17 +232,17 @@ model User {
   pinResets           PinResetToken[]
   pushTokens          PushToken[]
   memberships         SpaceMember[]
-  sentInvitations     Invitation[]          @relation("InvitationInviter")
-  receivedInvitations Invitation[]          @relation("InvitationInvitee")
-  createdSpaces       Space[]               @relation("SpaceCreator")
+  sentInvitations     Invitation[]           @relation("InvitationInviter")
+  receivedInvitations Invitation[]           @relation("InvitationInvitee")
+  createdSpaces       Space[]                @relation("SpaceCreator")
   ownedWallets        Wallet[]
   transactions        Transaction[]
   splits              TransactionSplit[]
-  settlementsSent     Settlement[]          @relation("SettlementFrom")
-  settlementsReceived Settlement[]          @relation("SettlementTo")
+  settlementsSent     Settlement[]           @relation("SettlementFrom")
+  settlementsReceived Settlement[]           @relation("SettlementTo")
   goalContributions   GoalContribution[]
-  debtsCreated        Debt[]                @relation("DebtCreator")
-  debtsAsCounterparty Debt[]                @relation("DebtCounterpartyUser")
+  debtsCreated        Debt[]                 @relation("DebtCreator")
+  debtsAsCounterparty Debt[]                 @relation("DebtCounterpartyUser")
   recurrings          RecurringTransaction[]
   challengesCreated   Challenge[]
   challengeCheckIns   ChallengeCheckIn[]
@@ -250,32 +251,33 @@ model User {
   insights            Insight[]
   snapshots           FinancialSnapshot[]
   activityLogs        ActivityLog[]
-  blocksMade          UserBlock[]           @relation("BlocksMade")
-  blocksReceived      UserBlock[]           @relation("BlocksReceived")
+  blocksMade          UserBlock[]            @relation("BlocksMade")
+  blocksReceived      UserBlock[]            @relation("BlocksReceived")
   comments            TransactionComment[]
   importJobs          ImportJob[]
+  wishlist            WishlistItem[]
 
   @@index([status])
   @@map("users")
 }
 
 model UserProfile {
-  id     String @id @default(cuid())
-  hideBalances Boolean @default(false)
-  userId String @unique
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  avatarKey String?
-  fullName    String?
-  displayName String?
-  gender      Gender?
-  avatarUrl   String?
-  bio         String?
-  phone       String?
-  birthDate   DateTime?
-  occupation  String?
-  country     String    @default("ID")
-  timezone    String    @default("Asia/Jakarta")
-  locale      String    @default("id-ID")
+  id           String    @id @default(cuid())
+  hideBalances Boolean   @default(false)
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarKey    String?
+  fullName     String?
+  displayName  String?
+  gender       Gender?
+  avatarUrl    String?
+  bio          String?
+  phone        String?
+  birthDate    DateTime?
+  occupation   String?
+  country      String    @default("ID")
+  timezone     String    @default("Asia/Jakarta")
+  locale       String    @default("id-ID")
 
   defaultCurrency String         @default("IDR")
   paydayDay       Int            @default(1)
@@ -407,6 +409,7 @@ model Space {
   layouts      DashboardLayout[]
   activityLogs ActivityLog[]
   importJobs   ImportJob[]
+  wishlist     WishlistItem[]
 
   @@index([createdById])
   @@map("spaces")
@@ -507,6 +510,7 @@ model Category {
   transactions Transaction[]
   recurrings   RecurringTransaction[]
   budgets      Budget[]
+  wishlist     WishlistItem[]
 
   @@unique([spaceId, name, type])
   @@index([spaceId])
@@ -566,11 +570,12 @@ model Transaction {
   debtPayments      DebtPayment[]
   goalContributions GoalContribution[]
   comments          TransactionComment[]
+  wishlistItem      WishlistItem?
+  recurringId       String?
+  occurrenceKey     String?
+  debtId            String?
 
-  recurringId    String?
-  occurrenceKey  String?
-  debtId         String?
-
+  @@unique([recurringId, occurrenceKey])
   @@index([spaceId, date])
   @@index([walletId, date])
   @@index([categoryId])
@@ -578,7 +583,6 @@ model Transaction {
   @@index([spaceId, visibility])
   @@index([createdById, createdAt])
   @@map("transactions")
-  @@unique([recurringId, occurrenceKey])
 }
 
 model TransactionSplit {
@@ -1015,11 +1019,12 @@ model UserSecurity {
 }
 
 enum ExpSource {
-  DAILY_QUEST     // hemat dari kemarin (yang lama)
+  DAILY_QUEST // hemat dari kemarin (yang lama)
   MONTHLY_QUEST
-  DAILY_LOG_1     // catat minimal 1 transaksi
-  DAILY_LOG_3     // catat minimal 3 transaksi
-  WEEKLY_LOG      // catat transaksi 5 dari 7 hari
+  DAILY_LOG_1 // catat minimal 1 transaksi
+  DAILY_LOG_3 // catat minimal 3 transaksi
+  WEEKLY_LOG // catat transaksi 5 dari 7 hari
+  WISHLIST_CANCEL
 }
 
 model UserProgress {
@@ -1028,9 +1033,10 @@ model UserProgress {
   level          Int      @default(1)
   lastDailyKey   String?
   lastMonthlyKey String?
-  lastWeeklyKey  String?  // "2026-W47"
+  lastWeeklyKey  String? // "2026-W47"
   updatedAt      DateTime @updatedAt
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@map("user_progress")
 }
 
@@ -1040,11 +1046,11 @@ model ExpEvent {
   source        ExpSource
   periodKey     String // "2026-11-25" (daily) atau "2026-10" (monthly)
   exp           Int
-   currentSpend  Decimal   @default(0) @db.Decimal(18, 2)
+  currentSpend  Decimal   @default(0) @db.Decimal(18, 2)
   previousSpend Decimal   @default(0) @db.Decimal(18, 2)
   count         Int       @default(0) // jumlah transaksi (harian) atau hari tercatat (mingguan)
-  
-  createdAt     DateTime  @default(now())
+
+  createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1063,4 +1069,45 @@ model UserBadge {
 
   @@unique([userId, level])
   @@map("user_badges")
+}
+
+enum WishStatus {
+  WAITING
+  READY
+  PURCHASED
+  CANCELLED
+}
+
+enum WishSource {
+  MANUAL
+  PAUSE
+}
+
+model WishlistItem {
+  id             String     @id @default(cuid())
+  userId         String
+  spaceId        String
+  categoryId     String?
+  name           String
+  estimatedPrice Decimal    @db.Decimal(18, 2)
+  reason         String?
+  url            String?
+  source         WishSource @default(MANUAL)
+  status         WishStatus @default(WAITING)
+  coolingDays    Int        @default(7)
+  remindAt       DateTime
+  extendedCount  Int        @default(0)
+  decidedAt      DateTime?
+  transactionId  String?    @unique
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space       Space        @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, remindAt])
+  @@map("wishlist_items")
 }

@@ -49,7 +49,6 @@ function splitTail(text: string): [string, string] {
   return [text.slice(0, i), text.slice(i)];
 }
 
-/* ---------- Daftar tagihan bulan ini (lunas / belum) ---------- */
 function BillsCard({
   items,
   currency,

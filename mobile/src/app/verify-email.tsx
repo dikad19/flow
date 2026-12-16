@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AuthField } from "../components/AuthField";
 import { Button } from "../components/Button";
 import { ErrorState, Screen, ScreenHeader } from "../components/SpaceUI";
 import { useAuth } from "../lib/auth";
-import { space, useColors, useThemedStyles, type Colors } from "../lib/theme";
+import { space, useThemedStyles, type Colors } from "../lib/theme";
 import { formErrorMessage } from "../lib/validation";
 
 const RESEND_SECONDS = 60;
@@ -17,7 +16,6 @@ const RESEND_SECONDS = 60;
 // ulang langsung berjalan.
 export default function VerifyEmailScreen() {
   const { t } = useTranslation();
-  const c = useColors();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { verifyEmail, resendVerification } = useAuth();
@@ -101,22 +99,11 @@ export default function VerifyEmailScreen() {
         </View>
       }
     >
-      <View style={styles.headerWrap}>
-        <Pressable
-          onPress={backToLogin}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Kembali"
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={22} color={c.ink} />
-        </Pressable>
-        <ScreenHeader
-          title={t("verify.title")}
-          subtitle={t("verify.subtitle", { email })}
-          back={false}
-        />
-      </View>
+      <ScreenHeader
+        title={t("verify.title")}
+        subtitle={t("verify.subtitle", { email })}
+        onBack={backToLogin}
+      />
 
       {error ? <ErrorState message={error} /> : null}
 
@@ -146,17 +133,6 @@ export default function VerifyEmailScreen() {
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     footer: { gap: space.sm },
-    headerWrap: { position: "relative" },
-    back: {
-      position: "absolute",
-      left: -4,
-      top: 0,
-      width: 25,
-      height: 25,
-      alignItems: "center",
-      justifyContent: "center",
-      zIndex: 1,
-    },
     sent: {
       alignSelf: "center",
       fontSize: 12,

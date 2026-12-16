@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { AnimatedLogo } from "../components/AnimatedLogo";
 import { AuthButton } from "../components/AuthButton";
@@ -19,17 +19,18 @@ import { useLayout } from "../lib/layout";
 import { finishWelcome } from "../lib/welcome";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+type Page = {
+  key: "hello" | "wallets" | "track" | "plan" | "together";
+  icon: IconName | null;
+};
 
-type Page = { key: "hello" | "wallets" | "track" | "plan" | "together"; icon: IconName | null };
-
-// Halaman pertama = sambutan, sisanya = tur fitur
 const PAGES: Page[] = [
   { key: "hello", icon: null },
   { key: "wallets", icon: "wallet-outline" },
   { key: "track", icon: "receipt-outline" },
-  { key: "plan", icon: "pie-chart-outline" },
-  { key: "together", icon: "people-outline" },
+  { key: "plan", icon: "chart-pie-outline" },
+  { key: "together", icon: "account-group-outline" },
 ];
 
 export default function WelcomeScreen() {
@@ -40,20 +41,16 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { contentMax, padH } = useLayout();
-
   const listRef = useRef<FlatList<Page>>(null);
   const [width, setWidth] = useState(0);
   const [listH, setListH] = useState(0);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
-
   const firstName =
     (user?.name ?? user?.username ?? "").trim().split(/\s+/)[0] ||
     t("welcome.fallbackName");
   const last = index === PAGES.length - 1;
 
-  // Flag langsung dipakai habis begitu halaman ini tampil, jadi welcome tidak
-  // muncul lagi walau app ditutup di tengah tur. Checklist Home ikut aktif.
   useEffect(() => {
     if (user) finishWelcome(user.id);
   }, [user?.id]);
@@ -94,9 +91,7 @@ export default function WelcomeScreen() {
         { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 },
       ]}
     >
-      {/* jangan bisa di-swipe back ke onboarding */}
       <Stack.Screen options={{ gestureEnabled: false }} />
-
       <View
         style={[styles.column, { maxWidth: contentMax }]}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -110,7 +105,7 @@ export default function WelcomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("welcome.back")}
             >
-              <Ionicons name="chevron-back" size={22} color={colors.ink} />
+              <MaterialCommunityIcons name="chevron-left" size={22} color={colors.ink} />
             </Pressable>
           ) : (
             <View style={styles.back} />
@@ -146,7 +141,11 @@ export default function WelcomeScreen() {
               <View
                 style={[
                   styles.page,
-                  { width, height: listH || undefined, paddingHorizontal: padH + 8 },
+                  {
+                    width,
+                    height: listH || undefined,
+                    paddingHorizontal: padH + 8,
+                  },
                 ]}
                 accessible
                 accessibilityLabel={t("welcome.pageA11y", {
@@ -156,7 +155,11 @@ export default function WelcomeScreen() {
               >
                 {item.icon ? (
                   <View style={styles.iconWrap}>
-                    <Ionicons name={item.icon} size={64} color={colors.primary} />
+                    <MaterialCommunityIcons
+                      name={item.icon}
+                      size={64}
+                      color={colors.primary}
+                    />
                   </View>
                 ) : (
                   <AnimatedLogo size={72} />
@@ -196,7 +199,6 @@ const createStyles = (c: Colors) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: c.surface },
     column: { flex: 1, width: "100%", alignSelf: "center" },
-
     topBar: {
       minHeight: 32,
       flexDirection: "row",
@@ -211,7 +213,6 @@ const createStyles = (c: Colors) =>
       justifyContent: "center",
     },
     skip: { fontSize: 14, fontWeight: "500", color: c.muted },
-
     list: { flex: 1 },
     page: {
       alignItems: "center",
@@ -238,7 +239,6 @@ const createStyles = (c: Colors) =>
       textAlign: "center",
       maxWidth: 340,
     },
-
     footer: { gap: 20, paddingTop: 12 },
     dots: {
       flexDirection: "row",
