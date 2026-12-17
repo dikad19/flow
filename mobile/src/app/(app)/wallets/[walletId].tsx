@@ -31,7 +31,6 @@ import {
   WALLET_TYPE_LABEL,
   WalletType,
 } from "../../../lib/finance";
-import { dayKey, dayLabel, formatMoney, monthRange } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
 import {
@@ -49,7 +48,9 @@ import {
   exportTransactions,
   type ExportFormat,
 } from "../../../lib/walletStatement";
-// Sama dengan layar Dompet
+import { dayKey, dayLabel, monthRange } from "../../../lib/format";
+import { usePrivacy } from "../../../lib/privacy";
+
 const R = 4;
 
 type McIcon = ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -135,6 +136,7 @@ export default function WalletDetailScreen() {
   const { walletId } = useLocalSearchParams<{ walletId: string }>();
   const { active } = useSpaces();
   const { user } = useAuth();
+  const { money, hidden, toggle } = usePrivacy();
   const spaceId = active?.id ?? null;
 
   const [offset, setOffset] = useState(0);
@@ -373,7 +375,7 @@ export default function WalletDetailScreen() {
   /* ----- data tampilan ----- */
   const currency = "IDR";
   const isDebt = wallet.type === "CREDIT_CARD" || wallet.type === "PAYLATER";
-  const balanceText = formatMoney(wallet.balance, currency);
+  const balanceText = money(wallet.balance, currency);
 
   // Porsi dompet ini dari total saldo yang dihitung
   const totalCounted = (wallets.data ?? [])
@@ -409,14 +411,11 @@ export default function WalletDetailScreen() {
   if (isDebt && wallet.creditLimit) {
     facts.push({
       label: t("walletDetail.creditLimit"),
-      value: formatMoney(wallet.creditLimit, currency),
+      value: money(wallet.creditLimit, currency),
     });
     facts.push({
       label: t("walletDetail.remainingLimit"),
-      value: formatMoney(
-        Math.max(0, wallet.creditLimit + wallet.balance),
-        currency,
-      ),
+      value: money(Math.max(0, wallet.creditLimit + wallet.balance), currency),
     });
   }
 
@@ -569,7 +568,11 @@ export default function WalletDetailScreen() {
               (pressed || txs.loading) && { opacity: 0.6 },
             ]}
           >
-            <MaterialCommunityIcons name="download-outline" size={14} color={colors.ink} />
+            <MaterialCommunityIcons
+              name="download-outline"
+              size={14}
+              color={colors.ink}
+            />
             <Text style={styles.exportText}>
               {t("walletDetail.export.button")}
             </Text>
@@ -582,14 +585,14 @@ export default function WalletDetailScreen() {
             icon="arrow-down"
             tint={colors.positive}
             label={t("transactions.filters.INCOME")}
-            value={formatMoney(totals.inflow, currency)}
+            value={money(totals.inflow, currency)}
           />
           <View style={styles.statLine} />
           <Stat
             icon="arrow-up"
             tint={colors.error}
             label={t("transactions.filters.EXPENSE")}
-            value={formatMoney(totals.outflow, currency)}
+            value={money(totals.outflow, currency)}
           />
         </View>
 
@@ -632,7 +635,7 @@ export default function WalletDetailScreen() {
                         ]}
                       >
                         {sign}
-                        {formatMoney(Math.abs(g.net), currency)}
+                        {money(Math.abs(g.net), currency)}
                       </Text>
                     ) : null}
                   </View>
@@ -673,7 +676,11 @@ export default function WalletDetailScreen() {
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <MaterialCommunityIcons name="refresh" size={16} color={colors.ink} />
+                <MaterialCommunityIcons
+                  name="refresh"
+                  size={16}
+                  color={colors.ink}
+                />
                 <Text style={styles.retryText}>
                   {t("transactions.moreError")}
                 </Text>
@@ -866,8 +873,6 @@ const createStyles = (c: Colors) =>
       marginHorizontal: 10,
       backgroundColor: c.line,
     },
-
-    /* grup harian */
     group: { gap: 6 },
     groupHeader: {
       flexDirection: "row",
@@ -879,8 +884,6 @@ const createStyles = (c: Colors) =>
     },
     day: { flex: 1, fontSize: 12, fontWeight: "600" },
     dayTotal: { fontSize: 12, fontWeight: "600", color: c.muted },
-
-    /* footer daftar */
     footer: { alignItems: "center", paddingVertical: space.md },
     retryBtn: {
       minHeight: 36,

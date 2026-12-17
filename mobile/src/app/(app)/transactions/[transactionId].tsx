@@ -15,7 +15,6 @@ import {
 } from "../../../components/SpaceUI";
 import { useAuth } from "../../../lib/auth";
 import { financeApi, TX_TYPE_LABEL } from "../../../lib/finance";
-import { formatDateTime, formatMoney } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
 import {
@@ -27,6 +26,8 @@ import {
 } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
+import { formatDateTime } from "../../../lib/format";
+import { usePrivacy } from "../../../lib/privacy";
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 // Sama dengan layar lain
@@ -43,9 +44,10 @@ export default function TransactionDetailScreen() {
   const styles = useThemedStyles(createStyles);
   const { transactionId } = useLocalSearchParams<{ transactionId: string }>();
   const { active } = useSpaces();
-  const { user } = useAuth();
   const spaceId = active?.id ?? null;
   const [deleting, setDeleting] = useState(false);
+  const { user } = useAuth();
+  const { money } = usePrivacy();
 
   const {
     data: tx,
@@ -120,7 +122,7 @@ export default function TransactionDetailScreen() {
     rows.push([t("addTx.category"), categoryLabel(tx.category.name)]);
   }
   rows.push([t("addTx.date"), formatDateTime(tx.date)]);
-  if (tx.fee > 0) rows.push([t("txDetail.fee"), formatMoney(tx.fee)]);
+  if (tx.fee > 0) rows.push([t("txDetail.fee"), money(tx.fee)]);
   rows.push([
     t("txDetail.createdBy"),
     tx.createdBy.name ?? `@${tx.createdBy.username}`,
@@ -162,7 +164,7 @@ export default function TransactionDetailScreen() {
           accessibilityLabel={t("txDetail.amountA11y")}
         >
           {sign}
-          {formatMoney(tx.amount)}
+          {money(tx.amount)}
         </Text>
 
         <View style={styles.walletPill}>
@@ -171,7 +173,11 @@ export default function TransactionDetailScreen() {
               <Text style={styles.walletName} numberOfLines={1}>
                 {tx.wallet.name}
               </Text>
-              <MaterialCommunityIcons name="arrow-right" size={12} color={colors.muted} />
+              <MaterialCommunityIcons
+                name="arrow-right"
+                size={12}
+                color={colors.muted}
+              />
               <Text style={styles.walletName} numberOfLines={1}>
                 {tx.toWallet?.name ?? "?"}
               </Text>
