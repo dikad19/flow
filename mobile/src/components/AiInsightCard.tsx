@@ -37,14 +37,17 @@ export function AiInsightCard({ spaceId }: { spaceId: string }) {
   const lang = i18n.language?.startsWith("en") ? "en" : "id";
 
   const saved = useLoad(
-    () => financeApi.insight(spaceId).catch(() => null),
-    [spaceId],
+    () => financeApi.insight(spaceId, lang).catch(() => null),
+    [spaceId, lang],
   );
   const [fresh, setFresh] = useState<AiInsight | null>(null);
+
+  const savedData = saved.data?.lang === lang ? saved.data : null;
+  const data = fresh?.lang === lang ? fresh : savedData;
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const data = fresh ?? saved.data ?? null;
   const show = (text: string) => (hidden ? text.replace(AMOUNT, MASK) : text);
 
   async function generate() {

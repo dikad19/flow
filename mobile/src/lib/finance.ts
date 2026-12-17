@@ -418,8 +418,8 @@ export const financeApi = {
   deleteTransaction: (spaceId: string, id: string) =>
     api(`/spaces/${spaceId}/transactions/${id}`, { method: "DELETE" }),
 
-  insight: (spaceId: string) =>
-    api<AiInsight | null>(`/spaces/${spaceId}/insights`),
+  insight: (spaceId: string, lang: "id" | "en") =>
+    api<AiInsight | null>(`/spaces/${spaceId}/insights?lang=${lang}`),
   generateInsight: (spaceId: string, lang: "id" | "en") =>
     api<AiInsight>(`/spaces/${spaceId}/insights/generate`, {
       method: "POST",
@@ -531,6 +531,7 @@ export type AiInsight = {
   highlights: { tone: "good" | "warn" | "info"; text: string }[];
   tips: { title: string; body: string; action: AiTipAction }[];
   cached: boolean;
+  lang: "id" | "en";
 };
 
 export const settlementsApi = {

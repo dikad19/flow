@@ -200,8 +200,8 @@ async function buildDigest(
 function buildPrompt(digest: unknown, lang: Lang) {
   const language =
     lang === "id"
-      ? "Bahasa Indonesia yang santai tapi sopan (pakai 'kamu')"
-      : "friendly, plain English";
+      ? "Bahasa Indonesia yang santai tapi sopan (pakai 'kamu'). Tulis SEMUA nilai teks dalam Bahasa Indonesia"
+      : "friendly, plain English. Write ALL text values in English only, never Indonesian";
   return `You are the spending analyst and financial coach inside a personal budgeting app.
 Below is an aggregated summary of ONE user's current month. Write in ${language}.
 
@@ -310,6 +310,7 @@ function serialize(row: Row, cached: boolean) {
     id: row.id,
     createdAt: row.createdAt,
     periodKey: d.periodKey as string,
+    lang: (d.lang ?? "id") as Lang,
     summary: d.summary as string,
     highlights: (d.highlights ?? []) as { tone: string; text: string }[],
     tips: (d.tips ?? []) as { title: string; body: string; action: string }[],
@@ -317,21 +318,33 @@ function serialize(row: Row, cached: boolean) {
   };
 }
 
-async function findCurrent(userId: string, spaceId: string, periodKey: string) {
+async function findCurrent(
+  userId: string,
+  spaceId: string,
+  periodKey: string,
+  lang: Lang,
+) {
   return prisma.insight.findFirst({
     where: {
       userId,
       spaceId,
       type: "MONTHLY_SUMMARY",
-      data: { path: ["periodKey"], equals: periodKey },
+      AND: [
+        { data: { path: ["periodKey"], equals: periodKey } },
+        { data: { path: ["lang"], equals: lang } },
+      ],
     },
     orderBy: { createdAt: "desc" },
   });
 }
 
-export async function getCurrentInsight(userId: string, spaceId: string) {
+export async function getCurrentInsight(
+  userId: string,
+  spaceId: string,
+  lang: Lang,
+) {
   const { cur } = await monthOf(userId, new Date());
-  const row = await findCurrent(userId, spaceId, cur.startKey);
+  const row = await findCurrent(userId, spaceId, cur.startKey, lang);
   return row ? serialize(row, true) : null;
 }
 
@@ -349,7 +362,7 @@ export async function generateInsight(
     now,
   );
 
-  const existing = await findCurrent(userId, spaceId, periodKey);
+  const existing = await findCurrent(userId, spaceId, periodKey, lang);
   if (existing && now.getTime() - existing.createdAt.getTime() < CACHE_MS) {
     return serialize(existing, true);
   }
