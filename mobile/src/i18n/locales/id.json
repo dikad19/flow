@@ -1338,5 +1338,31 @@
     "top": "Paling sering",
     "saved": "Uang yang berhasil ditahan bulan ini",
     "savedTotal": "Total {{count}} item dibatalkan"
+  },
+  "challenge": {
+    "title": "Tantangan",
+    "subtitle": "Tahan pengeluaran non-esensial",
+    "loadError": "Gagal memuat tantangan",
+    "failTitle": "Gagal",
+    "start": "Mulai tantangan",
+    "duration": "Durasi",
+    "days_other": "{{count}} hari",
+    "rule": "Capai {{target}} dari {{total}} hari bersih untuk menang dan dapat {{exp}} EXP.",
+    "what": "Hari bersih = tidak ada pengeluaran non-esensial yang kamu catat. Makan, transport, dan tagihan pokok tidak dihitung.",
+    "progress": "{{done}} dari {{target}} hari bersih",
+    "daysLeft_other": "Sisa {{count}} hari dari {{total}}",
+    "todayClean": "Hari ini masih bersih",
+    "todaySpent": "Hari ini sudah ada pengeluaran non-esensial",
+    "streak_other": "Beruntun {{count}} hari bersih",
+    "cancel": "Hentikan tantangan",
+    "cancelTitle": "Hentikan tantangan?",
+    "cancelBody": "Progres tantangan ini tidak akan dihitung.",
+    "cancelAction": "Hentikan",
+    "history": "Riwayat",
+    "status": {
+      "COMPLETED": "Berhasil",
+      "FAILED": "Belum berhasil",
+      "CANCELLED": "Dihentikan"
+    }
   }
 }

@@ -1348,5 +1348,34 @@
     "top": "Most frequent",
     "saved": "Money held back this month",
     "savedTotal": "{{count}} items cancelled in total"
+  },
+  "challenge": {
+    "title": "Challenges",
+    "subtitle": "Hold back on non-essential spending",
+    "loadError": "Couldn't load challenges",
+    "failTitle": "Failed",
+    "start": "Start challenge",
+    "duration": "Duration",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "rule": "Reach {{target}} of {{total}} clean days to win and earn {{exp}} EXP.",
+    "what": "A clean day means no non-essential spending logged by you. Food, transport, and essential bills don't count.",
+    "progress": "{{done}} of {{target}} clean days",
+    "daysLeft_one": "{{count}} day left of {{total}}",
+    "daysLeft_other": "{{count}} days left of {{total}}",
+    "todayClean": "Today is still clean",
+    "todaySpent": "Non-essential spending already logged today",
+    "streak_one": "{{count}} clean day in a row",
+    "streak_other": "{{count}} clean days in a row",
+    "cancel": "Stop challenge",
+    "cancelTitle": "Stop the challenge?",
+    "cancelBody": "This challenge's progress won't be counted.",
+    "cancelAction": "Stop",
+    "history": "History",
+    "status": {
+      "COMPLETED": "Completed",
+      "FAILED": "Not reached",
+      "CANCELLED": "Stopped"
+    }
   }
 }

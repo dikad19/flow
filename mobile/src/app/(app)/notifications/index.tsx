@@ -36,6 +36,7 @@ const ICON: Record<
   SETTLEMENT_REQUEST: "cash",
   SETTLEMENT_CONFIRMED: "check-all",
   SYSTEM: "bell-outline",
+  WISHLIST_READY: "heart-outline",
 };
 
 function timeAgo(iso: string, t: TFunction, locale: string) {
@@ -75,6 +76,8 @@ function open(n: AppNotification) {
       return router.push("/goals");
     case "DEBT_DUE":
       return router.push("/debts");
+    case "WISHLIST_READY":
+      return router.push("/wishlist");
     default:
       return;
   }
@@ -100,6 +103,10 @@ function titleOf(n: AppNotification, t: TFunction): string {
         defaultValue: n.title,
       });
     }
+    case "WISHLIST_READY":
+      return t("notificationTypes.WISHLIST_READY.title", {
+        defaultValue: n.title,
+      });
     case "GOAL_ACHIEVED":
       return t("notifications.goal.title", { defaultValue: n.title });
     default:
@@ -139,6 +146,12 @@ function bodyOf(n: AppNotification, t: TFunction): string | null {
         defaultValue: n.body ?? "",
       });
     }
+    case "WISHLIST_READY":
+      return t("notificationTypes.WISHLIST_READY.body", {
+        name: typeof d.name === "string" ? d.name : "",
+        defaultValue: n.body ?? "",
+        interpolation: { escapeValue: false },
+      });
     case "GOAL_ACHIEVED":
       return typeof d.name === "string" ? d.name : n.body;
     default:

@@ -1025,6 +1025,7 @@ enum ExpSource {
   DAILY_LOG_3 // catat minimal 3 transaksi
   WEEKLY_LOG // catat transaksi 5 dari 7 hari
   WISHLIST_CANCEL
+  CHALLENGE_DONE
 }
 
 model UserProgress {

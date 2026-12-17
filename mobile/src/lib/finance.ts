@@ -333,7 +333,36 @@ export type SettlementOverview = {
     user: Person;
   }[];
 };
-
+export type ChallengeDay = {
+  key: string;
+  state: "CLEAN" | "SPENT" | "TODAY" | "UPCOMING";
+};
+export type ActiveChallenge = {
+  id: string;
+  durationDays: number;
+  targetDays: number;
+  startKey: string;
+  endKey: string;
+  successDays: number;
+  streak: number;
+  todaySpent: boolean;
+  daysLeft: number;
+  days: ChallengeDay[];
+};
+export type PastChallenge = {
+  id: string;
+  status: "COMPLETED" | "FAILED" | "CANCELLED";
+  durationDays: number;
+  targetDays: number;
+  successDays: number;
+  startKey: string;
+  endKey: string;
+};
+export type ChallengeOverview = {
+  options: { durationDays: number; targetDays: number; exp: number }[];
+  active: ActiveChallenge | null;
+  past: PastChallenge[];
+};
 function qs(params: Record<string, string | number | undefined | null>) {
   const parts = Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== null && v !== "")
@@ -388,6 +417,16 @@ export const financeApi = {
     api<Tx>(`/spaces/${spaceId}/transactions`, { method: "POST", body }),
   deleteTransaction: (spaceId: string, id: string) =>
     api(`/spaces/${spaceId}/transactions/${id}`, { method: "DELETE" }),
+
+  challenges: (spaceId: string) =>
+    api<ChallengeOverview>(`/spaces/${spaceId}/challenges`),
+  startChallenge: (spaceId: string, durationDays: number) =>
+    api<{ id: string }>(`/spaces/${spaceId}/challenges`, {
+      method: "POST",
+      body: { durationDays },
+    }),
+  cancelChallenge: (spaceId: string, id: string) =>
+    api(`/spaces/${spaceId}/challenges/${id}/cancel`, { method: "POST" }),
 
   wallets: (spaceId: string) => api<Wallet[]>(`/spaces/${spaceId}/wallets`),
   createWallet: (spaceId: string, body: CreateWalletInput) =>

@@ -6,18 +6,11 @@ import { requireMember } from "../lib/access";
 export const leaderboardRouter = Router({ mergeParams: true });
 
 const querySchema = z.object({
-  from: z.coerce.date().optional(), // inklusif
-  to: z.coerce.date().optional(), // eksklusif
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
 });
 
 type Kind = "INCOME" | "EXPENSE";
-
-/**
- * GET /spaces/:spaceId/leaderboard?from=&to=
- * Peringkat anggota berdasarkan total pemasukan dan total pengeluaran yang
- * mereka catat. Transaksi PRIVATE dan TRANSFER tidak dihitung, jadi tidak
- * ada data privat anggota lain yang bocor lewat total.
- */
 leaderboardRouter.get("/", requireMember(), async (req, res) => {
   const parsed = querySchema.safeParse(req.query);
   if (!parsed.success) {

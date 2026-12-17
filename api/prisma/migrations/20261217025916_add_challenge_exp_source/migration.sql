@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "ExpSource" ADD VALUE 'CHALLENGE_DONE';

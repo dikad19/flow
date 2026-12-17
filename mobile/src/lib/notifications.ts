@@ -10,6 +10,7 @@ export type NotificationType =
   | "GOAL_ACHIEVED"
   | "SETTLEMENT_REQUEST"
   | "SETTLEMENT_CONFIRMED"
+  | "WISHLIST_READY"
   | "SYSTEM";
 
 export type AppNotification = {

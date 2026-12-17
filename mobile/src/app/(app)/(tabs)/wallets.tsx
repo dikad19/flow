@@ -411,6 +411,12 @@ export default function WalletsScreen() {
             subtitle={t("wallets.menu.debts.subtitle")}
             onPress={() => go("/debts")}
           />
+          <MenuRow
+            icon="target"
+            title={t("wallets.menu.challenges.title")}
+            subtitle={t("wallets.menu.challenges.subtitle")}
+            onPress={() => go("/challenges")}
+          />
         </View>
       </BottomSheet>
     </Screen>

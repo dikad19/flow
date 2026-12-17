@@ -27,6 +27,8 @@ import { usersRouter } from "./routes/users";
 import { transactionsIORouter } from "./routes/transactionsIO";
 import receiptsRouter from "./routes/receipts";
 import { wishlistRouter } from "./routes/wishlist";
+import { challengesRouter } from "./routes/challenges";
+
 export const app = express();
 app.set("trust proxy", 1);
 
@@ -92,7 +94,7 @@ app.use("/me", requireAuth, meRouter);
 app.use("/internal", internalRouter);
 app.use("/notifications", requireAuth, notificationsRouter);
 app.use("/receipts", receiptsRouter);
-
+app.use("/spaces/:spaceId/challenges", requireAuth, challengesRouter);
 app.use((_req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan" });
 });
