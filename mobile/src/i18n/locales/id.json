@@ -1369,5 +1369,15 @@
       "FAILED": "Belum berhasil",
       "CANCELLED": "Dihentikan"
     }
+  },
+  "ai": {
+    "title": "Analisis & saran",
+    "subtitle": "Pola pengeluaran dan langkah berikutnya",
+    "empty": "Dapatkan ringkasan pola pengeluaranmu bulan ini beserta saran kecil yang bisa langsung dicoba.",
+    "generate": "Buat analisis",
+    "refresh": "Perbarui",
+    "next": "Langkah berikutnya",
+    "updated": "Diperbarui {{date}}",
+    "disclaimer": "Ringkasan angka (tanpa judul transaksi dan catatan) dikirim ke Google Gemini untuk dianalisis. Ini bukan saran keuangan profesional."
   }
 }

@@ -65,6 +65,7 @@ import { SpaceWidget } from "../../../components/SpaceWidget";
 import { notificationsApi } from "../../../lib/notifications";
 import { usePrivacy } from "../../../lib/privacy";
 import { ImpulseCard } from "../../../components/ImpulseCard";
+import { AiInsightCard } from "../../../components/AiInsightCard";
 
 const RECENT_LIMIT = 5;
 const R = 6;
@@ -478,6 +479,8 @@ export default function DashboardScreen() {
                 currency={currency}
                 onPress={() => router.push("/wishlist")}
               />
+
+              {active ? <AiInsightCard spaceId={active.id} /> : null}
 
               <BudgetGlance
                 budgets={budgets.data}

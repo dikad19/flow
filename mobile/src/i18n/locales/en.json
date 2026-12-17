@@ -1382,5 +1382,15 @@
       "FAILED": "Not reached",
       "CANCELLED": "Stopped"
     }
+  },
+  "ai": {
+    "title": "Analysis & tips",
+    "subtitle": "Your spending pattern and what to do next",
+    "empty": "Get a summary of your spending pattern this month, plus small tips you can act on.",
+    "generate": "Generate analysis",
+    "refresh": "Refresh",
+    "next": "Next steps",
+    "updated": "Updated {{date}}",
+    "disclaimer": "A summary of numbers (no transaction titles or notes) is sent to Google Gemini for analysis. This isn't professional financial advice."
   }
 }

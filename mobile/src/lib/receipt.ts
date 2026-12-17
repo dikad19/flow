@@ -5,10 +5,10 @@ import { api } from "./api";
 export type ScannedReceipt = {
   type: "EXPENSE" | "INCOME" | "TRANSFER" | null;
   merchant: string | null;
-  date: string | null; // YYYY-MM-DD
+  date: string | null;
   total: number | null;
   category: string | null;
-  walletIndex: number | null; // indeks di array wallets yang dikirim
+  walletIndex: number | null;
   paymentMethod: { name: string; type: string } | null;
 };
 
@@ -38,7 +38,6 @@ export async function scanReceipt(
         });
   if (picked.canceled) return null;
 
-  // Perkecil supaya upload cepat dan hemat token
   const img = await ImageManipulator.manipulateAsync(
     picked.assets[0].uri,
     [{ resize: { width: 1280 } }],

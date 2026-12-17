@@ -418,6 +418,14 @@ export const financeApi = {
   deleteTransaction: (spaceId: string, id: string) =>
     api(`/spaces/${spaceId}/transactions/${id}`, { method: "DELETE" }),
 
+  insight: (spaceId: string) =>
+    api<AiInsight | null>(`/spaces/${spaceId}/insights`),
+  generateInsight: (spaceId: string, lang: "id" | "en") =>
+    api<AiInsight>(`/spaces/${spaceId}/insights/generate`, {
+      method: "POST",
+      body: { lang },
+    }),
+
   challenges: (spaceId: string) =>
     api<ChallengeOverview>(`/spaces/${spaceId}/challenges`),
   startChallenge: (spaceId: string, durationDays: number) =>
@@ -506,6 +514,23 @@ export const financeApi = {
       method: "POST",
       body,
     }),
+};
+
+export type AiTipAction =
+  | "BUDGET_NONESSENTIAL"
+  | "START_CHALLENGE"
+  | "WISHLIST"
+  | "GOAL"
+  | "NONE";
+
+export type AiInsight = {
+  id: string;
+  createdAt: string;
+  periodKey: string;
+  summary: string;
+  highlights: { tone: "good" | "warn" | "info"; text: string }[];
+  tips: { title: string; body: string; action: AiTipAction }[];
+  cached: boolean;
 };
 
 export const settlementsApi = {
