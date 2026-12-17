@@ -37,31 +37,31 @@ export function AiInsightCard({ spaceId }: { spaceId: string }) {
   const lang = i18n.language?.startsWith("en") ? "en" : "id";
 
   const saved = useLoad(
-    () => financeApi.insight(spaceId, lang).catch(() => null),
-    [spaceId, lang],
+    () => financeApi.insight(spaceId).catch(() => null),
+    [spaceId],
   );
   const [fresh, setFresh] = useState<AiInsight | null>(null);
 
-  const savedData = saved.data?.lang === lang ? saved.data : null;
-  const data = fresh?.lang === lang ? fresh : savedData;
-
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const show = (text: string) => (hidden ? text.replace(AMOUNT, MASK) : text);
+  const data = fresh ?? saved.data ?? null;
+  const text = data?.texts[lang] ?? null;
 
   async function generate() {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      setFresh(await financeApi.generateInsight(spaceId, lang));
+      setFresh(await financeApi.generateInsight(spaceId));
     } catch (e) {
       setError(formErrorMessage(e));
     } finally {
       setBusy(false);
     }
   }
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const show = (text: string) => (hidden ? text.replace(AMOUNT, MASK) : text);
 
   const toneColor = (tone: string) =>
     tone === "good" ? c.positive : tone === "warn" ? c.warning : c.muted;
@@ -76,12 +76,12 @@ export function AiInsightCard({ spaceId }: { spaceId: string }) {
     <ChartCard title={t("ai.title")} subtitle={t("ai.subtitle")}>
       {saved.loading && !data ? (
         <ActivityIndicator color={c.primary} />
-      ) : data ? (
+      ) : data && text ? (
         <>
-          <Text style={styles.summary}>{show(data.summary)}</Text>
+          <Text style={styles.summary}>{show(text.summary)}</Text>
 
           <View style={{ gap: space.sm }}>
-            {data.highlights.map((h, i) => (
+            {text.highlights.map((h, i) => (
               <View key={i} style={styles.hl}>
                 <MaterialCommunityIcons
                   name={toneIcon(h.tone) as any}
@@ -93,10 +93,10 @@ export function AiInsightCard({ spaceId }: { spaceId: string }) {
             ))}
           </View>
 
-          {data.tips.length > 0 ? (
+          {text.tips.length > 0 ? (
             <View style={{ gap: space.sm }}>
               <Text style={styles.label}>{t("ai.next")}</Text>
-              {data.tips.map((tip, i) => (
+              {text.tips.map((tip, i) => (
                 <Pressable
                   key={i}
                   disabled={tip.action === "NONE"}

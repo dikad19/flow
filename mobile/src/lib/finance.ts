@@ -418,13 +418,10 @@ export const financeApi = {
   deleteTransaction: (spaceId: string, id: string) =>
     api(`/spaces/${spaceId}/transactions/${id}`, { method: "DELETE" }),
 
-  insight: (spaceId: string, lang: "id" | "en") =>
-    api<AiInsight | null>(`/spaces/${spaceId}/insights?lang=${lang}`),
-  generateInsight: (spaceId: string, lang: "id" | "en") =>
-    api<AiInsight>(`/spaces/${spaceId}/insights/generate`, {
-      method: "POST",
-      body: { lang },
-    }),
+  insight: (spaceId: string) =>
+    api<AiInsight | null>(`/spaces/${spaceId}/insights`),
+  generateInsight: (spaceId: string) =>
+    api<AiInsight>(`/spaces/${spaceId}/insights/generate`, { method: "POST" }),
 
   challenges: (spaceId: string) =>
     api<ChallengeOverview>(`/spaces/${spaceId}/challenges`),
@@ -523,17 +520,19 @@ export type AiTipAction =
   | "GOAL"
   | "NONE";
 
+export type AiInsightText = {
+  summary: string;
+  highlights: { tone: "good" | "warn" | "info"; text: string }[];
+  tips: { title: string; body: string; action: AiTipAction }[];
+};
+
 export type AiInsight = {
   id: string;
   createdAt: string;
   periodKey: string;
-  summary: string;
-  highlights: { tone: "good" | "warn" | "info"; text: string }[];
-  tips: { title: string; body: string; action: AiTipAction }[];
   cached: boolean;
-  lang: "id" | "en";
+  texts: { id: AiInsightText; en: AiInsightText };
 };
-
 export const settlementsApi = {
   overview: (spaceId: string) =>
     api<SettlementOverview>(`/spaces/${spaceId}/settlements`),
