@@ -536,8 +536,8 @@ function KindTabs({
   value,
   onChange,
 }: {
-  value: Kind | null;
-  onChange: (k: Kind | null) => void;
+  value: Kind;
+  onChange: (k: Kind) => void;
 }) {
   const { t } = useTranslation();
   const styles = useThemedStyles(makeStyles);
@@ -552,17 +552,17 @@ function KindTabs({
         return (
           <Pressable
             key={o.key}
-            onPress={() => onChange(selected ? null : o.key)}
+            onPress={() => onChange(o.key)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             style={({ pressed }) => [
               styles.segItem,
-              selected && styles.segItemActive,
+              selected && styles.segItemLight,
               pressed && !selected && { opacity: 0.7 },
             ]}
           >
             <Text
-              style={[styles.segText, selected && styles.segTextActive]}
+              style={[styles.segText, selected && styles.segTextLight]}
               numberOfLines={1}
             >
               {o.label}
@@ -722,7 +722,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   const { user } = useAuth();
   const spaceId = spaceInfo.id;
   const isShared = spaceInfo.type !== "PERSONAL";
-
   const refs = useLoad(async () => {
     const [wallets, categories, detail] = await Promise.all([
       financeApi.wallets(spaceId),
@@ -778,7 +777,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     }
   }, [refs.data, unmatched]);
 
-  const [kind, setKind] = useState<Kind | null>(null);
+  const [kind, setKind] = useState<Kind>("PLANNED");
+  const [kindPicked, setKindPicked] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
 
   if (refs.loading) {
@@ -1039,12 +1039,11 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     setErrors(next);
     if (Object.keys(next).length > 0 || !date) return;
 
-    // Spending Pause
     const effKind = opts?.kind ?? kind;
     const cat = categories.find((c) => c.id === categoryId);
     const needsPause =
       type === "EXPENSE" && !cat?.isEssential && amount >= PAUSE_MIN;
-    if (needsPause && effKind === null) {
+    if (needsPause && !opts?.kind && !kindPicked) {
       setPauseOpen(true);
       return;
     }
@@ -1064,7 +1063,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     }
     if (title.trim()) body.title = title.trim();
     if (isShared && visibility === "PRIVATE") body.visibility = "PRIVATE";
-    if (type === "EXPENSE" && effKind) body.isImpulse = effKind === "IMPULSE";
+    if (type === "EXPENSE") body.isImpulse = effKind === "IMPULSE";
     if (splitting) {
       body.split =
         splitMode === "EQUAL"
@@ -1089,6 +1088,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
   function chooseKind(k: Kind) {
     setKind(k);
+    setKindPicked(true);
     setPauseOpen(false);
     onSubmit({ kind: k });
   }
@@ -1160,7 +1160,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         onChange={(tx) => {
           setType(tx);
           setCategoryId(null);
-          setKind(null);
+          setKind("PLANNED");
+          setKindPicked(false);
           setErrors({});
         }}
       />
@@ -1261,6 +1262,20 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         </View>
       ) : null}
 
+      {type === "EXPENSE" ? (
+        <View style={styles.section}>
+          <SectionTitle>{t("addTx.kind.title")}</SectionTitle>
+          <KindTabs
+            value={kind}
+            onChange={(k) => {
+              setKind(k);
+              setKindPicked(true);
+            }}
+          />
+          <Text style={styles.hint}>{t("addTx.kind.hint")}</Text>
+        </View>
+      ) : null}
+
       <View style={styles.section}>
         <SectionTitle>{t("addTx.detail")}</SectionTitle>
         <Card style={{ gap: space.sm, borderRadius: R }}>
@@ -1348,14 +1363,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           />
         </Card>
       </View>
-
-      {type === "EXPENSE" ? (
-        <View style={styles.section}>
-          <SectionTitle>{t("addTx.kind.title")}</SectionTitle>
-          <KindTabs value={kind} onChange={setKind} />
-          <Text style={styles.hint}>{t("addTx.kind.hint")}</Text>
-        </View>
-      ) : null}
 
       {isShared ? (
         <ToggleRow
@@ -1526,8 +1533,12 @@ const makeStyles = (colors: Colors) =>
     hint: { fontSize: 12, lineHeight: 17, color: colors.muted },
     more: { alignSelf: "center", paddingVertical: 4 },
     moreText: { fontSize: 12, fontWeight: "600", color: colors.primary },
-
-    /* jenis transaksi */
+    segItemLight: {
+      backgroundColor: colors.paper,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    segTextLight: { color: colors.primary, fontWeight: "600" },
     segment: {
       flexDirection: "row",
       gap: 2,

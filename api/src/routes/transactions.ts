@@ -453,6 +453,11 @@ transactionsRouter.patch(
     }
 
     const v = parsed.data;
+    if (v.visibility !== undefined && existing.createdBy.id !== me.userId) {
+      return res
+        .status(403)
+        .json({ error: "Hanya pembuat transaksi yang bisa mengubah privasi" });
+    }
     const type = existing.type as TxType;
 
     // Transaksi yang sudah dibagi: nominal dan visibilitas dikunci

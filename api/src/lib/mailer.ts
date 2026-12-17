@@ -1,19 +1,4 @@
-import nodemailer from "nodemailer";
-
-/**
- * Pengiriman email. Pilih SALAH SATU lewat env (urutan prioritas):
- *
- *  A) Brevo HTTP API  -> BREVO_API_KEY + MAIL_FROM (pengirim terverifikasi di Brevo)
- *  B) Resend HTTP API -> RESEND_API_KEY + MAIL_FROM (domain terverifikasi di Resend)
- *  C) SMTP            -> SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM
- *
- * PENTING: Render (paket gratis) memblokir SMTP (port 25/465/587). Di Render gratis
- * pakai A atau B, yang lewat HTTPS (port 443). SMTP/Gmail cocok untuk development lokal.
- *
- * Tanpa semuanya:
- *  - development: kode dicetak ke console
- *  - production : error (lihat checkMailerConfig)
- */
+import nodemailer, { type Transporter } from "nodemailer";
 
 export const RESET_CODE_TTL_MINUTES = 15;
 export const VERIFY_CODE_TTL_MINUTES = 10;
@@ -41,7 +26,7 @@ function parseFrom(from: string): { name?: string; email: string } {
   return { email: from.trim() };
 }
 
-let transporter: nodemailer.Transporter | null = null;
+let transporter: Transporter | null = null;
 
 function getTransporter() {
   if (transporter) return transporter;

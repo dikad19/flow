@@ -175,38 +175,71 @@ export default function ChallengesScreen() {
           ) : null}
         </View>
       ) : (
-        <View style={styles.card}>
-          <Text style={styles.label}>{t("challenge.duration")}</Text>
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            {(data?.options ?? []).map((o) => {
-              const sel = o.durationDays === days;
-              return (
-                <Pressable
-                  key={o.durationDays}
-                  onPress={() => setDays(o.durationDays)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: sel }}
-                  style={[styles.chip, sel && styles.chipActive]}
-                >
-                  <Text
-                    style={[styles.chipText, sel && { color: c.onPrimary }]}
+        <View style={{ gap: space.md }}>
+          <View style={{ gap: space.sm }}>
+            <Text style={styles.label}>{t("challenge.duration")}</Text>
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              {(data?.options ?? []).map((o) => {
+                const sel = o.durationDays === days;
+                return (
+                  <Pressable
+                    key={o.durationDays}
+                    hitSlop={{ top: 8, bottom: 8 }}
+                    onPress={() => setDays(o.durationDays)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: sel }}
+                    style={({ pressed }) => [
+                      styles.chip,
+                      sel && styles.chipActive,
+                      pressed && { opacity: 0.7 },
+                    ]}
                   >
-                    {t("challenge.days", { count: o.durationDays })}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {opt ? (
-            <Text style={styles.sub}>
-              {t("challenge.rule", {
-                target: opt.targetDays,
-                total: opt.durationDays,
-                exp: opt.exp,
+                    <Text
+                      style={[styles.chipText, sel && { color: c.onPrimary }]}
+                    >
+                      {t("challenge.days", { count: o.durationDays })}
+                    </Text>
+                  </Pressable>
+                );
               })}
-            </Text>
-          ) : null}
-          <Text style={styles.sub}>{t("challenge.what")}</Text>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            {opt ? (
+              <View style={styles.preview}>
+                <View
+                  style={styles.previewStrip}
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityElementsHidden
+                >
+                  {Array.from({ length: opt.durationDays }, (_, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.previewDot,
+                        {
+                          backgroundColor:
+                            i < opt.targetDays ? c.positive : c.track,
+                        },
+                      ]}
+                    />
+                  ))}
+                </View>
+                <Text style={styles.rule}>
+                  {t("challenge.rule", {
+                    target: opt.targetDays,
+                    total: opt.durationDays,
+                    exp: opt.exp,
+                  })}
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={styles.note}>
+              <Text style={styles.sub}>{t("challenge.what")}</Text>
+            </View>
+          </View>
         </View>
       )}
 
@@ -269,14 +302,19 @@ const createStyles = (c: Colors) =>
     chips: { flexDirection: "row", gap: space.sm },
     chip: {
       paddingHorizontal: space.md,
-      paddingVertical: 6,
+      paddingVertical: 5,
       borderRadius: 999,
       borderWidth: 1,
       borderColor: c.line,
       backgroundColor: c.surface,
     },
     chipActive: { backgroundColor: c.primary, borderColor: c.primary },
-    chipText: { fontSize: 13, fontWeight: "500", color: c.ink },
+    chipText: { fontSize: 13, fontWeight: "600", color: c.ink },
+    preview: { gap: space.sm, paddingVertical: space.sm },
+    previewStrip: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
+    previewDot: { width: 14, height: 14, borderRadius: 3 },
+    rule: { fontSize: 13, lineHeight: 19, fontWeight: "600", color: c.ink },
+    note: { padding: space.sm, borderRadius: R, backgroundColor: c.paper },
     btn: {
       minHeight: 36,
       alignItems: "center",

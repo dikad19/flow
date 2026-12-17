@@ -151,6 +151,10 @@
       "wishlist": {
         "title": "Wishlist",
         "subtitle": "Tunda dulu sebelum membeli"
+      },
+      "challenges": {
+        "title": "Tantangan",
+        "subtitle": "No-spend, tahan pengeluaran non-esensial"
       }
     }
   },
@@ -334,13 +338,14 @@
     "badgeSummary": "{{earned}} dari {{total}} lencana diraih",
     "level": "Level {{level}}",
     "historyTitle": "Riwayat EXP",
-    "emptyHistory": "Belum ada EXP. Catat transaksi dan berhematlah dibanding kemarin; EXP muncul setelah tengah malam.",
+    "emptyHistory": "Belum ada EXP. Catat transaksi dan belanjalah lebih hemat daripada kemarin; EXP muncul setelah tengah malam.",
     "history": {
       "MONTHLY_QUEST": "Misi bulanan - {{date}}",
       "WEEKLY_LOG": "Konsisten sepekan penuh - mulai {{date}}",
       "DAILY_LOG_1": "Catat satu transaksi - {{date}}",
       "DAILY_LOG_3": "Rajin mencatat - {{date}}",
-      "DAILY_QUEST": "Misi harian - {{date}}"
+      "DAILY_QUEST": "Misi harian - {{date}}",
+      "CHALLENGE_DONE": "Tantangan no-spend selesai - {{date}}"
     },
     "detail": {
       "days": "{{count}} hari tercatat",
@@ -371,7 +376,7 @@
     },
     "state": {
       "DONE": "Selesai",
-      "ON_TRACK": "Sesuai jalur",
+      "ON_TRACK": "Sesuai target",
       "IN_PROGRESS": "Berjalan",
       "OVER": "Melebihi",
       "NEEDS_LOG": "Perlu dicatat",
@@ -386,8 +391,8 @@
       "maxLevel": "Level maksimal"
     },
     "msg": {
-      "weeklyDone": "Target minggu ini tercapai. EXP datang saat minggu berakhir.",
-      "dailyDone": "Bagus, target hari ini tercapai. EXP datang setelah tengah malam.",
+      "weeklyDone": "Target minggu ini tercapai. EXP diberikan saat minggu berakhir.",
+      "dailyDone": "Bagus, target hari ini tercapai. EXP diberikan setelah tengah malam.",
       "missed": "Sisa hari minggu ini tidak cukup untuk mencapai target. Coba lagi minggu depan.",
       "weeklyProgress": "Tercatat {{progress}} dari {{goal}} hari. Sisa {{left}} hari minggu ini.",
       "logLeft": "Tinggal {{count}} transaksi lagi.",
@@ -395,7 +400,7 @@
       "noBaselineMonthly": "Bulan lalu hari tercatatnya kurang dari {{days}}, jadi bulan ini belum ada acuan.",
       "needsLogDaily": "Catat satu transaksi hari ini agar misi terhitung. Usahakan pengeluaran tetap di bawah {{target}}.",
       "needsLogMonthly": "Hari tercatat bulan ini tidak akan mencapai {{days}}, jadi EXP bulan ini tidak bisa diraih. Coba lagi bulan depan.",
-      "onTrack": "Bagus! Masih di bawah pengeluaran {{base}}. Sisa ruang: {{room}}.",
+      "onTrack": "Bagus! Masih di bawah pengeluaran {{base}}. Sisa batas: {{room}}.",
       "over": "Pengeluaran sudah menyamai atau melewati pengeluaran {{base}}. {{hint}}",
       "overDaily": "Coba lagi besok.",
       "overMonthly": "Tahan pengeluaran sampai akhir bulan agar tidak makin besar."
@@ -609,8 +614,8 @@
     "kind": {
       "title": "Jenis pengeluaran",
       "planned": "Terencana",
-      "impulse": "Spontan",
-      "hint": "Opsional. Membantu melihat seberapa banyak pengeluaran yang tidak direncanakan."
+      "impulse": "impulsif",
+      "hint": "Membantu melihat seberapa banyak pengeluaran yang tidak direncanakan."
     },
     "title": "Catat transaksi",
     "split": {
@@ -687,12 +692,12 @@
       "dateFuture": "Tanggal tidak boleh di masa depan"
     },
     "pause": {
-      "title": "Butuh atau pengen?",
+      "title": "Kebutuhan atau keinginan?",
       "subtitle": "Ini pengeluaran non-esensial. Jeda sebentar sebelum menyimpan.",
-      "planned": "Butuh, sudah direncanakan",
+      "planned": "Kebutuhan, sudah direncanakan",
       "plannedBody": "Catat sebagai pengeluaran terencana",
-      "impulse": "Pengen, tidak direncanakan",
-      "impulseBody": "Catat sebagai pengeluaran spontan",
+      "impulse": "Keinginan, tidak direncanakan",
+      "impulseBody": "Catat sebagai pengeluaran impulsif",
       "wishlist": "Tunda dulu, simpan ke wishlist",
       "wishlistBody": "Tunggu 3 hari, lalu putuskan lagi. Transaksi tidak dicatat sekarang."
     }
@@ -1115,7 +1120,7 @@
   },
   "verifyPin": {
     "title": "Masukkan PIN Anda",
-    "subtitle": "Akun ini sudah punya PIN. Masukkan untuk mengaktifkan kunci di HP ini."
+    "subtitle": "Akun ini sudah punya PIN. Masukkan untuk mengaktifkan kunci di perangkat ini."
   },
 
   "appLock": {
@@ -1190,8 +1195,8 @@
       "body": "Batasi pengeluaran per kategori, lalu menabung sedikit demi sedikit untuk dana darurat atau liburan."
     },
     "together": {
-      "title": "Atur bareng orang tersayang",
-      "body": "Buat space bersama pasangan atau keluarga, undang lewat username, dan kelola keuangan bareng."
+      "title": "Atur bersama orang tersayang",
+      "body": "Buat space bersama pasangan atau keluarga, undang lewat username, dan kelola keuangan bersama."
     }
   },
   "gettingStarted": {
@@ -1331,9 +1336,9 @@
     "emptyBody": "Tambah kategori lewat tombol di bawah."
   },
   "impulse": {
-    "title": "Pengeluaran spontan",
-    "subtitle": "Yang ditandai spontan bulan ini",
-    "empty": "Belum ada pengeluaran spontan yang tercatat bulan ini.",
+    "title": "Pengeluaran impulsif",
+    "subtitle": "Yang ditandai impulsif bulan ini",
+    "empty": "Belum ada pengeluaran impulsif yang tercatat bulan ini.",
     "summary": "{{count}} transaksi · {{pct}}% dari pengeluaran",
     "top": "Paling sering",
     "saved": "Uang yang berhasil ditahan bulan ini",
@@ -1341,22 +1346,22 @@
   },
   "challenge": {
     "title": "Tantangan",
-    "subtitle": "Tahan pengeluaran non-esensial",
+    "subtitle": "Kendalikan pengeluaran non-esensial",
     "loadError": "Gagal memuat tantangan",
     "failTitle": "Gagal",
     "start": "Mulai tantangan",
     "duration": "Durasi",
     "days_other": "{{count}} hari",
-    "rule": "Capai {{target}} dari {{total}} hari bersih untuk menang dan dapat {{exp}} EXP.",
-    "what": "Hari bersih = tidak ada pengeluaran non-esensial yang kamu catat. Makan, transport, dan tagihan pokok tidak dihitung.",
-    "progress": "{{done}} dari {{target}} hari bersih",
-    "daysLeft_other": "Sisa {{count}} hari dari {{total}}",
-    "todayClean": "Hari ini masih bersih",
-    "todaySpent": "Hari ini sudah ada pengeluaran non-esensial",
-    "streak_other": "Beruntun {{count}} hari bersih",
+    "rule": "Capai {{target}} dari {{total}} hari hemat untuk memperoleh {{exp}} EXP.",
+    "what": "Hari hemat adalah hari tanpa catatan pengeluaran non-esensial. Makanan, transportasi, dan tagihan pokok tidak dihitung.",
+    "progress": "{{done}} dari {{target}} hari hemat",
+    "daysLeft_other": "Tersisa {{count}} dari {{total}} hari",
+    "todayClean": "Hari ini masih hemat",
+    "todaySpent": "Hari ini ada pengeluaran non-esensial",
+    "streak_other": "{{count}} hari hemat berturut-turut",
     "cancel": "Hentikan tantangan",
     "cancelTitle": "Hentikan tantangan?",
-    "cancelBody": "Progres tantangan ini tidak akan dihitung.",
+    "cancelBody": "Progres tantangan ini tidak akan disimpan.",
     "cancelAction": "Hentikan",
     "history": "Riwayat",
     "status": {

@@ -145,6 +145,10 @@
       "wishlist": {
         "title": "Wishlist",
         "subtitle": "Wait before you buy"
+      },
+      "challenges": {
+        "title": "Challenges",
+        "subtitle": "No-spend, hold back non-essential spending"
       }
     }
   },
@@ -342,7 +346,8 @@
       "WEEKLY_LOG": "Consistent all week - starting {{date}}",
       "DAILY_LOG_1": "Log a transaction - {{date}}",
       "DAILY_LOG_3": "Diligent logger - {{date}}",
-      "DAILY_QUEST": "Daily quest - {{date}}"
+      "DAILY_QUEST": "Daily quest - {{date}}",
+      "CHALLENGE_DONE": "No-spend challenge completed - {{date}}"
     },
     "detail": {
       "days": "{{count}} days logged",

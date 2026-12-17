@@ -504,9 +504,60 @@ export async function processUserProgress(
   );
 }
 
-/* =====================================================================
-   DATA FOR THE UI (called when the app opens; also performs catch-up)
-   ===================================================================== */
+export async function awardExp(
+  userId: string,
+  source: "CHALLENGE_DONE",
+  periodKey: string,
+  exp: number,
+  count = 0,
+  lang: Lang = DEFAULT_LANG,
+) {
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+      const made = await tx.expEvent.createMany({
+        data: [{ userId, source, periodKey, exp, count }],
+        skipDuplicates: true,
+      });
+      if (made.count === 0) return { gained: 0 };
+
+      const p = await tx.userProgress.upsert({
+        where: { userId },
+        create: { userId },
+        update: {},
+      });
+      const totalExp = p.totalExp + exp;
+      const level = levelFromExp(totalExp);
+      await tx.userProgress.update({
+        where: { userId },
+        data: { totalExp, level },
+      });
+      await tx.userBadge.createMany({
+        data: Array.from({ length: level }, (_, i) => ({
+          userId,
+          level: i + 1,
+        })),
+        skipDuplicates: true,
+      });
+      if (level > p.level) {
+        const l = LEVELS[level - 1];
+        const t = TEXT[lang].levelUp;
+        await tx.notification.create({
+          data: {
+            userId,
+            type: "SYSTEM",
+            title: t.title(level, l.emoji),
+            body: t.body(levelName(l, lang)),
+            data: { level },
+          },
+        });
+      }
+      return { gained: exp };
+    },
+    { timeout: 15_000 },
+  );
+}
+
 export async function getProgressSummary(
   userId: string,
   lang: Lang = DEFAULT_LANG,

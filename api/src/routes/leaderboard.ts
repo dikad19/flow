@@ -40,7 +40,9 @@ leaderboardRouter.get("/", requireMember(), async (req, res) => {
         user: {
           select: {
             username: true,
-            profile: { select: { displayName: true, avatarKey: true } },
+            profile: {
+              select: { displayName: true, avatarKey: true, avatarUrl: true },
+            },
           },
         },
       },

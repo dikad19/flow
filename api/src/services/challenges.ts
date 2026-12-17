@@ -37,16 +37,10 @@ const addDays = (key: string, n: number) => {
 };
 
 /** Hari (kunci lokal) yang punya pengeluaran non-esensial milik user ini. */
-async function spendDays(
-  userId: string,
-  spaceId: string,
-  cfg: Cfg,
-  upToKey: string,
-) {
+async function spendDays(userId: string, cfg: Cfg, upToKey: string) {
   const rows = await prisma.transaction.findMany({
     where: {
       createdById: userId,
-      spaceId,
       type: "EXPENSE",
       deletedAt: null,
       // jendela dilebarkan 2 hari supaya aman untuk semua zona waktu
@@ -65,12 +59,7 @@ async function view(c: Row, userId: string, now: Date) {
   const cfg = cfgOf(c);
   const today = dayKey(now, cfg.tz);
   const lastKey = addDays(cfg.startKey, cfg.durationDays - 1);
-  const spent = await spendDays(
-    userId,
-    c.spaceId,
-    cfg,
-    today < lastKey ? today : lastKey,
-  );
+  const spent = await spendDays(userId, cfg, today < lastKey ? today : lastKey);
 
   const days: { key: string; state: DayState }[] = [];
   let success = 0;
@@ -200,15 +189,14 @@ export async function startChallenge(
   if (!opt) throw new ApiError(400, "Durasi tidak valid");
 
   const exists = await prisma.challenge.findFirst({
-    where: {
-      spaceId,
-      createdById: userId,
-      type: "NO_SPEND_DAY",
-      status: "ACTIVE",
-    },
+    where: { createdById: userId, type: "NO_SPEND_DAY", status: "ACTIVE" },
     select: { id: true },
   });
-  if (exists) throw new ApiError(409, "Masih ada tantangan yang berjalan");
+  if (exists)
+    throw new ApiError(
+      409,
+      "Masih ada tantangan berjalan, mungkin di space lain",
+    );
 
   const profile = await prisma.userProfile.findUnique({
     where: { userId },
@@ -247,4 +235,18 @@ export async function cancelChallenge(
     data: { status: "CANCELLED" },
   });
   if (r.count === 0) throw new ApiError(404, "Tantangan tidak ditemukan");
+}
+
+export async function finalizeDueChallenges() {
+  const rows = await prisma.challenge.findMany({
+    where: { status: "ACTIVE", type: "NO_SPEND_DAY" },
+    select: { id: true, createdById: true, spaceId: true },
+  });
+  for (const r of rows) {
+    try {
+      await listChallenges(r.createdById, r.spaceId);
+    } catch (e) {
+      console.error("[challenge-job]", r.id, e);
+    }
+  }
 }
