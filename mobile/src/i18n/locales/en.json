@@ -141,6 +141,10 @@
       "debts": {
         "title": "Debts & loans",
         "subtitle": "Track and repay what's left"
+      },
+      "wishlist": {
+        "title": "Wishlist",
+        "subtitle": "Wait before you buy"
       }
     }
   },
@@ -671,6 +675,22 @@
       "description": "This transaction won't show in other members' lists"
     },
     "save": "Save transaction",
+    "kind": {
+      "title": "Spending type",
+      "planned": "Planned",
+      "impulse": "Impulse",
+      "hint": "Optional. Helps you see how much of your spending is unplanned."
+    },
+    "pause": {
+      "title": "Need or want?",
+      "subtitle": "This is non-essential spending. Take a moment before saving.",
+      "planned": "Need, it was planned",
+      "plannedBody": "Record as planned spending",
+      "impulse": "Want, it wasn't planned",
+      "impulseBody": "Record as impulse spending",
+      "wishlist": "Wait on it, save to wishlist",
+      "wishlistBody": "Wait 3 days, then decide again. The transaction isn't recorded now."
+    },
     "errors": {
       "amount": "Enter an amount greater than 0",
       "needTwoWallets": "You need at least two wallets to transfer",
@@ -845,7 +865,8 @@
     "confirmTitle": "Delete budget?",
     "confirmBody": "The budget {{name}} will be deleted. Your transactions aren't affected.",
     "confirmAction": "Delete",
-    "failTitle": "Couldn't delete"
+    "failTitle": "Couldn't delete",
+    "nonEssential": "All non-essential"
   },
   "newBudget": {
     "title": "Add budget",
@@ -1081,6 +1102,10 @@
     "INVITATION_DECLINED": {
       "title": "Invitation declined",
       "body": "@{{username}} declined the invitation to {{spaceName}}."
+    },
+    "WISHLIST_READY": {
+      "title": "Still want it?",
+      "body": "{{name}} - cooling-off period is over"
     }
   },
 
@@ -1314,26 +1339,7 @@
     "empty": "No categories yet",
     "emptyBody": "Add one with the button below."
   },
-  "WISHLIST_READY": {
-    "title": "Still want it?",
-    "body": "{{name}} - cooling-off period is over"
-  },
-  "kind": {
-    "title": "Spending type",
-    "planned": "Planned",
-    "impulse": "Impulse",
-    "hint": "Optional. Helps you see how much of your spending is unplanned."
-  },
-  "pause": {
-    "title": "Need or want?",
-    "subtitle": "This is non-essential spending. Take a moment before saving.",
-    "planned": "Need, it was planned",
-    "plannedBody": "Record as planned spending",
-    "impulse": "Want, it wasn't planned",
-    "impulseBody": "Record as impulse spending",
-    "wishlist": "Wait on it, save to wishlist",
-    "wishlistBody": "Wait 3 days, then decide again. The transaction isn't recorded now."
-  },
+
   "impulse": {
     "title": "Impulse spending",
     "subtitle": "Marked as impulse this month",
