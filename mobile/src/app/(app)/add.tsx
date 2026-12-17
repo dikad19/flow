@@ -80,6 +80,8 @@ const webNoOutline = Platform.select({
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 type DayChoice = "0" | "1" | "2" | "custom";
 type Visibility = "SHARED" | "PRIVATE";
+type Kind = "PLANNED" | "IMPULSE";
+const PAUSE_MIN = 50_000;
 type SplitMode = "EQUAL" | "AMOUNT" | "PERCENT";
 type Errors = {
   amount?: string;
@@ -110,7 +112,6 @@ function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/* ---------- Pemilih jenis transaksi ---------- */
 function TypeTabs({
   value,
   onChange,
@@ -531,7 +532,76 @@ function ToggleRow({
   );
 }
 
-/* ---------- Pemilih mode pembagian ---------- */
+function KindTabs({
+  value,
+  onChange,
+}: {
+  value: Kind | null;
+  onChange: (k: Kind | null) => void;
+}) {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(makeStyles);
+  const opts: { key: Kind; label: string }[] = [
+    { key: "PLANNED", label: t("addTx.kind.planned") },
+    { key: "IMPULSE", label: t("addTx.kind.impulse") },
+  ];
+  return (
+    <View style={styles.segment} accessibilityRole="radiogroup">
+      {opts.map((o) => {
+        const selected = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => onChange(selected ? null : o.key)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            style={({ pressed }) => [
+              styles.segItem,
+              selected && styles.segItemActive,
+              pressed && !selected && { opacity: 0.7 },
+            ]}
+          >
+            <Text
+              style={[styles.segText, selected && styles.segTextActive]}
+              numberOfLines={1}
+            >
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function PauseOption({
+  icon,
+  title,
+  body,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  body: string;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.optionRow, pressed && { opacity: 0.8 }]}
+    >
+      <MaterialCommunityIcons name={icon} size={22} color={colors.primary} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.optionLabel}>{title}</Text>
+        <Text style={styles.hint}>{body}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 function SplitModeTabs({
   value,
   onChange,
@@ -613,7 +683,6 @@ function SaveButton({
   );
 }
 
-/* ---------- Layar ---------- */
 function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
@@ -697,7 +766,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     }, [refs.reload]),
   );
 
-  // Begitu dompet baru muncul di daftar, pilih otomatis dan sembunyikan kartu
   useEffect(() => {
     if (!unmatched || !refs.data) return;
     const found = refs.data.wallets.find(
@@ -709,6 +777,10 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       setUnmatched(null);
     }
   }, [refs.data, unmatched]);
+
+  const [kind, setKind] = useState<Kind | null>(null);
+  const [pauseOpen, setPauseOpen] = useState(false);
+
   if (refs.loading) {
     return (
       <Shell>
@@ -733,8 +805,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     (c) => c.type === type,
   );
 
-  // Dompet kosong: pakai InlineState (sama seperti layar lain) dengan satu
-  // tombol aksi utama, bukan tombol simpan selebar layar.
   if (wallets.length === 0) {
     return (
       <Shell>
@@ -761,7 +831,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     setErrors((e) => ({ ...e, [k]: undefined, form: undefined }));
 
   const isTransfer = type === "TRANSFER";
-  // Bagi tagihan: hanya pengeluaran di space bersama, dan bukan transaksi privat
   const canSplit = isShared && type === "EXPENSE" && visibility !== "PRIVATE";
   const splitting = canSplit && splitOn;
   const amountNum = Number(digitsOnly(amountText));
@@ -930,10 +999,9 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     }
   }
 
-  async function onSubmit() {
+  async function onSubmit(opts?: { kind?: Kind }) {
     if (submitting) return;
     const next: Errors = {};
-
     const amount = Number(digitsOnly(amountText));
     if (!amount) next.amount = t("addTx.errors.amount");
 
@@ -971,6 +1039,16 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     setErrors(next);
     if (Object.keys(next).length > 0 || !date) return;
 
+    // Spending Pause
+    const effKind = opts?.kind ?? kind;
+    const cat = categories.find((c) => c.id === categoryId);
+    const needsPause =
+      type === "EXPENSE" && !cat?.isEssential && amount >= PAUSE_MIN;
+    if (needsPause && effKind === null) {
+      setPauseOpen(true);
+      return;
+    }
+
     const body: CreateTxInput = {
       type,
       amount,
@@ -986,9 +1064,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     }
     if (title.trim()) body.title = title.trim();
     if (isShared && visibility === "PRIVATE") body.visibility = "PRIVATE";
+    if (type === "EXPENSE" && effKind) body.isImpulse = effKind === "IMPULSE";
     if (splitting) {
-      // persen dikonversi ke nominal di sini, jadi backend cukup mengenal
-      // EQUAL dan CUSTOM
       body.split =
         splitMode === "EQUAL"
           ? {
@@ -1003,6 +1080,35 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       await financeApi.createTransaction(spaceId, body);
       if (router.canGoBack()) router.back();
       else router.replace("/");
+    } catch (e) {
+      setErrors({ form: formErrorMessage(e) });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function chooseKind(k: Kind) {
+    setKind(k);
+    setPauseOpen(false);
+    onSubmit({ kind: k });
+  }
+
+  async function saveToWishlist() {
+    const cat = categories.find((c) => c.id === categoryId);
+    setPauseOpen(false);
+    setSubmitting(true);
+    try {
+      await financeApi.createWish(spaceId, {
+        name: (
+          title.trim() ||
+          (cat ? categoryLabel(cat.name) : t("addTx.types.EXPENSE"))
+        ).slice(0, 80),
+        estimatedPrice: amountNum,
+        categoryId: cat?.id,
+        coolingDays: 3,
+        source: "PAUSE",
+      });
+      router.replace("/wishlist");
     } catch (e) {
       setErrors({ form: formErrorMessage(e) });
     } finally {
@@ -1035,7 +1141,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       footer={
         <SaveButton
           title={t("addTx.save")}
-          onPress={onSubmit}
+          onPress={() => onSubmit()}
           loading={submitting}
         />
       }
@@ -1054,6 +1160,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         onChange={(tx) => {
           setType(tx);
           setCategoryId(null);
+          setKind(null);
           setErrors({});
         }}
       />
@@ -1242,6 +1349,14 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         </Card>
       </View>
 
+      {type === "EXPENSE" ? (
+        <View style={styles.section}>
+          <SectionTitle>{t("addTx.kind.title")}</SectionTitle>
+          <KindTabs value={kind} onChange={setKind} />
+          <Text style={styles.hint}>{t("addTx.kind.hint")}</Text>
+        </View>
+      ) : null}
+
       {isShared ? (
         <ToggleRow
           title={t("addTx.private.title")}
@@ -1368,6 +1483,33 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
           ) : null}
         </View>
       ) : null}
+      <BottomSheet
+        visible={pauseOpen}
+        onClose={() => setPauseOpen(false)}
+        title={t("addTx.pause.title")}
+        subtitle={t("addTx.pause.subtitle")}
+      >
+        <View style={{ gap: space.sm }}>
+          <PauseOption
+            icon="check-circle-outline"
+            title={t("addTx.pause.planned")}
+            body={t("addTx.pause.plannedBody")}
+            onPress={() => chooseKind("PLANNED")}
+          />
+          <PauseOption
+            icon="lightning-bolt-outline"
+            title={t("addTx.pause.impulse")}
+            body={t("addTx.pause.impulseBody")}
+            onPress={() => chooseKind("IMPULSE")}
+          />
+          <PauseOption
+            icon="heart-outline"
+            title={t("addTx.pause.wishlist")}
+            body={t("addTx.pause.wishlistBody")}
+            onPress={saveToWishlist}
+          />
+        </View>
+      </BottomSheet>
     </Screen>
   );
 }
@@ -1441,13 +1583,10 @@ const makeStyles = (colors: Colors) =>
       fontWeight: INPUT_FW,
       color: colors.ink,
     },
-    // nominal utama: paling menonjol di halaman
     fieldBoxBig: { minHeight: 40 },
     fieldInputBig: { fontSize: 20, fontWeight: "700" },
     prefixBig: { fontSize: 18, fontWeight: "500" },
     fieldError: { fontSize: 12, color: colors.error },
-
-    /* sheet pilihan */
     optionList: { gap: space.sm },
     optionRow: {
       flexDirection: "row",
@@ -1469,8 +1608,6 @@ const makeStyles = (colors: Colors) =>
       fontWeight: "500",
       color: colors.ink,
     },
-
-    /* scan struk */
     scanBtn: {
       alignItems: "center",
       justifyContent: "center",
@@ -1492,8 +1629,6 @@ const makeStyles = (colors: Colors) =>
       borderColor: colors.primary,
       backgroundColor: colors.paper,
     },
-
-    /* bagi tagihan */
     memberPick: {
       flex: 1,
       minWidth: 0,
@@ -1523,8 +1658,6 @@ const makeStyles = (colors: Colors) =>
       paddingVertical: 0,
       ...webNoOutline,
     },
-
-    /* kategori */
     catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     catTile: {
       alignItems: "center",
@@ -1547,8 +1680,6 @@ const makeStyles = (colors: Colors) =>
       color: colors.ink,
       textAlign: "center",
     },
-
-    /* sakelar */
     toggleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -1560,8 +1691,6 @@ const makeStyles = (colors: Colors) =>
       backgroundColor: colors.surface,
     },
     toggleTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
-
-    /* tombol simpan */
     saveBtn: {
       minHeight: 40,
       borderRadius: R,

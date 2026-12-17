@@ -64,6 +64,7 @@ import { SpaceCarousel } from "../../../components/SpaceCarousel";
 import { SpaceWidget } from "../../../components/SpaceWidget";
 import { notificationsApi } from "../../../lib/notifications";
 import { usePrivacy } from "../../../lib/privacy";
+import { ImpulseCard } from "../../../components/ImpulseCard";
 
 const RECENT_LIMIT = 5;
 const R = 6;
@@ -469,6 +470,13 @@ export default function DashboardScreen() {
                 trend={trendPoints}
                 days={dayPoints}
                 categories={donutItems}
+              />
+
+              <ImpulseCard
+                impulse={data.impulse}
+                saved={data.saved}
+                currency={currency}
+                onPress={() => router.push("/wishlist")}
               />
 
               <BudgetGlance

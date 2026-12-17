@@ -1317,5 +1317,30 @@
   "WISHLIST_READY": {
     "title": "Still want it?",
     "body": "{{name}} - cooling-off period is over"
+  },
+  "kind": {
+    "title": "Spending type",
+    "planned": "Planned",
+    "impulse": "Impulse",
+    "hint": "Optional. Helps you see how much of your spending is unplanned."
+  },
+  "pause": {
+    "title": "Need or want?",
+    "subtitle": "This is non-essential spending. Take a moment before saving.",
+    "planned": "Need, it was planned",
+    "plannedBody": "Record as planned spending",
+    "impulse": "Want, it wasn't planned",
+    "impulseBody": "Record as impulse spending",
+    "wishlist": "Wait on it, save to wishlist",
+    "wishlistBody": "Wait 3 days, then decide again. The transaction isn't recorded now."
+  },
+  "impulse": {
+    "title": "Impulse spending",
+    "subtitle": "Marked as impulse this month",
+    "empty": "No impulse spending recorded this month.",
+    "summary": "{{count}} transactions · {{pct}}% of spending",
+    "top": "Most frequent",
+    "saved": "Money held back this month",
+    "savedTotal": "{{count}} items cancelled in total"
   }
 }

@@ -700,7 +700,7 @@ model Budget {
 
   space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
+  nonEssentialOnly Boolean @default(false)
   @@index([spaceId, isActive])
   @@map("budgets")
 }

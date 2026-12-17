@@ -8,16 +8,10 @@ import { serializeTx, txInclude, visibleTo } from "./transactions";
 export const dashboardRouter = Router({ mergeParams: true });
 
 const querySchema = z.object({
-  from: z.coerce.date().optional(), // inklusif
-  to: z.coerce.date().optional(), // eksklusif
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
 });
 
-/**
- * Ringkasan satu periode (default: bulan berjalan).
- * FE sebaiknya mengirim from/to sesuai zona waktu perangkat, misalnya:
- *   from = new Date(2026, 10, 1).toISOString()
- *   to   = new Date(2026, 11, 1).toISOString()
- */
 dashboardRouter.get("/", requireMember(), async (req, res) => {
   const parsed = querySchema.safeParse(req.query);
   if (!parsed.success) {
@@ -43,7 +37,17 @@ dashboardRouter.get("/", requireMember(), async (req, res) => {
     ...visibleTo(me.userId),
   };
 
-  const [totals, byCategoryRaw, wallets, recent, largest] = await Promise.all([
+  const [
+    totals,
+    byCategoryRaw,
+    wallets,
+    recent,
+    largest,
+    impulseAgg,
+    impulseByCat,
+    savedMonth,
+    savedAll,
+  ] = await Promise.all([
     prisma.transaction.groupBy({
       by: ["type"],
       where: { ...inRange, type: { in: ["INCOME", "EXPENSE"] } },
@@ -67,6 +71,34 @@ dashboardRouter.get("/", requireMember(), async (req, res) => {
       where: { ...inRange, type: "EXPENSE" },
       orderBy: { amount: "desc" },
       select: { amount: true, title: true },
+    }),
+    prisma.transaction.aggregate({
+      where: { ...inRange, type: "EXPENSE", isImpulse: true },
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+    prisma.transaction.groupBy({
+      by: ["categoryId"],
+      where: { ...inRange, type: "EXPENSE", isImpulse: true },
+      _sum: { amount: true },
+      orderBy: { _sum: { amount: "desc" } },
+      take: 3,
+    }),
+    // Money saved: pribadi per user, jadi selalu difilter userId
+    prisma.wishlistItem.aggregate({
+      where: {
+        userId: me.userId,
+        spaceId: me.spaceId,
+        status: "CANCELLED",
+        decidedAt: { gte: from, lt: to },
+      },
+      _sum: { estimatedPrice: true },
+      _count: { _all: true },
+    }),
+    prisma.wishlistItem.aggregate({
+      where: { userId: me.userId, spaceId: me.spaceId, status: "CANCELLED" },
+      _sum: { estimatedPrice: true },
+      _count: { _all: true },
     }),
   ]);
 
@@ -115,6 +147,29 @@ dashboardRouter.get("/", requireMember(), async (req, res) => {
     byCategory,
     wallets,
     recent: recent.map(serializeTx),
+    impulse: (() => {
+      const amount = Number(impulseAgg._sum.amount ?? 0);
+      return {
+        amount,
+        count: impulseAgg._count._all,
+        percent: expense > 0 ? Math.round((amount / expense) * 1000) / 10 : 0,
+        top: impulseByCat.map((r) => {
+          const cat = r.categoryId ? catById.get(r.categoryId) : undefined;
+          return {
+            categoryId: r.categoryId,
+            name: cat?.name ?? "Tanpa kategori",
+            icon: cat?.icon ?? null,
+            amount: Number(r._sum.amount ?? 0),
+          };
+        }),
+      };
+    })(),
+    saved: {
+      month: Number(savedMonth._sum.estimatedPrice ?? 0),
+      monthCount: savedMonth._count._all,
+      total: Number(savedAll._sum.estimatedPrice ?? 0),
+      totalCount: savedAll._count._all,
+    },
   });
 });
 

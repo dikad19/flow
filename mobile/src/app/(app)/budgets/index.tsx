@@ -29,7 +29,6 @@ import {
   type Budget,
   type BudgetStatus,
 } from "../../../lib/finance";
-import { formatMoney } from "../../../lib/format";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { hasRole } from "../../../lib/spaces";
 import {
@@ -40,7 +39,7 @@ import {
 } from "../../../lib/theme";
 import { useLoad } from "../../../lib/useLoad";
 import { formErrorMessage } from "../../../lib/validation";
-
+import { usePrivacy } from "../../../lib/privacy";
 // Sama dengan layar Dompet
 const R = 4;
 const WARN = "#F79009";
@@ -65,12 +64,15 @@ function BudgetCard({
     WARNING: WARN,
     OVER: c.error,
   };
+  const { money } = usePrivacy();
   const color = tone[budget.status];
   const pct = Math.round(budget.ratio * 100);
   const over = budget.remaining < 0;
   const title = budget.category
     ? categoryLabel(budget.category.name)
-    : t("budgets.allExpenses");
+    : budget.nonEssentialOnly
+      ? t("budgets.nonEssential")
+      : t("budgets.allExpenses");
   // Label periode mengikuti bahasa aktif; fallback ke label bawaan
   const periodLabel = t(`budgets.period.${budget.period}`, {
     defaultValue: BUDGET_PERIOD_LABEL[budget.period],
@@ -90,7 +92,9 @@ function BudgetCard({
           name={
             budget.category
               ? CategoryIconName(budget.category.icon)
-              : "chart-donut"
+              : budget.nonEssentialOnly
+                ? "shopping-outline"
+                : "chart-donut"
           }
           size={40}
         />
@@ -120,7 +124,11 @@ function BudgetCard({
             {deleting ? (
               <ActivityIndicator size="small" color={c.muted} />
             ) : (
-              <MaterialCommunityIcons name="trash-can-outline" size={18} color={c.muted} />
+              <MaterialCommunityIcons
+                name="trash-can-outline"
+                size={18}
+                color={c.muted}
+              />
             )}
           </Pressable>
         ) : null}
@@ -128,10 +136,10 @@ function BudgetCard({
 
       <View style={styles.amountRow}>
         <Text style={styles.spent} numberOfLines={1} adjustsFontSizeToFit>
-          {formatMoney(budget.spent)}
+          {money(budget.spent)}
         </Text>
         <Text style={styles.limit} numberOfLines={1}>
-          {t("budgets.ofAmount", { amount: formatMoney(budget.amount) })}
+          {t("budgets.ofAmount", { amount: money(budget.amount) })}
         </Text>
       </View>
 
@@ -153,9 +161,9 @@ function BudgetCard({
         </Text>
         <Text style={[styles.foot, over && { color: c.error }]}>
           {over
-            ? t("budgets.overBy", { amount: formatMoney(-budget.remaining) })
+            ? t("budgets.overBy", { amount: money(-budget.remaining) })
             : t("budgets.remaining", {
-                amount: formatMoney(budget.remaining),
+                amount: money(budget.remaining),
               })}
         </Text>
       </View>

@@ -92,6 +92,7 @@ export type Budget = {
   status: BudgetStatus;
   periodStart: string;
   periodEnd: string;
+  nonEssentialOnly: boolean;
 };
 
 export type CreateBudgetInput = {
@@ -100,6 +101,7 @@ export type CreateBudgetInput = {
   amount: number;
   period: BudgetPeriod;
   alertThreshold: number;
+  nonEssentialOnly?: boolean;
 };
 
 export type UpdateBudgetInput = {
@@ -226,6 +228,23 @@ export type Dashboard = {
   }[];
   wallets: Wallet[];
   recent: Tx[];
+  impulse: {
+    amount: number;
+    count: number;
+    percent: number;
+    top: {
+      categoryId: string | null;
+      name: string;
+      icon: string | null;
+      amount: number;
+    }[];
+  };
+  saved: {
+    month: number;
+    monthCount: number;
+    total: number;
+    totalCount: number;
+  };
 };
 
 export type SeriesPoint = { key: string; income: number; expense: number };
@@ -250,6 +269,7 @@ export type CreateTxInput = {
   date?: string;
   visibility?: "SHARED" | "PRIVATE";
   split?: SplitInput;
+  isImpulse?: boolean;
 };
 
 export type CreateWalletInput = {

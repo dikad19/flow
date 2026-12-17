@@ -13,13 +13,19 @@ export const budgetsRouter = Router({ mergeParams: true });
 const amount = z.number().int().positive().max(1e13);
 const threshold = z.number().int().min(1).max(100);
 
-const createSchema = z.object({
-  categoryId: z.string().min(1).nullable().optional(),
-  name: z.string().trim().min(1).max(60).optional(),
-  amount,
-  period: z.enum(["WEEKLY", "MONTHLY", "YEARLY"]).default("MONTHLY"),
-  alertThreshold: threshold.default(80),
-});
+const createSchema = z
+  .object({
+    categoryId: z.string().min(1).nullable().optional(),
+    name: z.string().trim().min(1).max(60).optional(),
+    amount,
+    period: z.enum(["WEEKLY", "MONTHLY", "YEARLY"]).default("MONTHLY"),
+    alertThreshold: threshold.default(80),
+    nonEssentialOnly: z.boolean().default(false),
+  })
+  .refine((v) => !(v.nonEssentialOnly && v.categoryId), {
+    message: "Anggaran non-esensial tidak memakai kategori",
+    path: ["categoryId"],
+  });
 
 const updateSchema = z
   .object({

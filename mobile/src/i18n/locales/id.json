@@ -1308,5 +1308,30 @@
   "WISHLIST_READY": {
     "title": "Masih mau beli?",
     "body": "{{name}} - masa tunggu selesai"
+  },
+  "kind": {
+    "title": "Jenis pengeluaran",
+    "planned": "Terencana",
+    "impulse": "Spontan",
+    "hint": "Opsional. Membantu melihat seberapa banyak pengeluaran yang tidak direncanakan."
+  },
+  "pause": {
+    "title": "Butuh atau pengen?",
+    "subtitle": "Ini pengeluaran non-esensial. Jeda sebentar sebelum menyimpan.",
+    "planned": "Butuh, sudah direncanakan",
+    "plannedBody": "Catat sebagai pengeluaran terencana",
+    "impulse": "Pengen, tidak direncanakan",
+    "impulseBody": "Catat sebagai pengeluaran spontan",
+    "wishlist": "Tunda dulu, simpan ke wishlist",
+    "wishlistBody": "Tunggu 3 hari, lalu putuskan lagi. Transaksi tidak dicatat sekarang."
+  },
+  "impulse": {
+    "title": "Pengeluaran spontan",
+    "subtitle": "Yang ditandai spontan bulan ini",
+    "empty": "Belum ada pengeluaran spontan yang tercatat bulan ini.",
+    "summary": "{{count}} transaksi · {{pct}}% dari pengeluaran",
+    "top": "Paling sering",
+    "saved": "Uang yang berhasil ditahan bulan ini",
+    "savedTotal": "Total {{count}} item dibatalkan"
   }
 }

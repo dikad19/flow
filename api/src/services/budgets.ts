@@ -8,6 +8,7 @@ export type CreateBudgetInput = {
   amount: number;
   period: BudgetPeriod;
   alertThreshold: number;
+  nonEssentialOnly?: boolean;
 };
 
 export type UpdateBudgetInput = {
@@ -36,20 +37,23 @@ export async function listBudgets(
   userId: string,
   now = new Date(),
 ) {
-  const [tz, budgets] = await Promise.all([
+  const [tz, budgets, essentials] = await Promise.all([
     userTimezone(userId),
     prisma.budget.findMany({
       where: { spaceId, isActive: true },
       include: { category: { select: { id: true, name: true, icon: true } } },
       orderBy: [{ createdAt: "asc" }],
     }),
+    prisma.category.findMany({
+      where: { spaceId, type: "EXPENSE", isEssential: true },
+      select: { id: true },
+    }),
   ]);
-
-  // Satu query per jenis periode (maksimal 3), bukan satu per anggaran
+  const essentialIds = new Set(essentials.map((c) => c.id));
   const periods = [...new Set(budgets.map((b) => b.period))];
   const spentByPeriod = new Map<
     string,
-    { byCategory: Map<string, number>; total: number }
+    { byCategory: Map<string, number>; total: number; nonEssential: number }
   >();
 
   await Promise.all(
@@ -67,21 +71,31 @@ export async function listBudgets(
       });
       const byCategory = new Map<string, number>();
       let total = 0;
+      let essential = 0;
       for (const r of rows) {
         const n = Number(r._sum.amount ?? 0);
         total += n;
-        if (r.categoryId) byCategory.set(r.categoryId, n);
+        if (r.categoryId) {
+          byCategory.set(r.categoryId, n);
+          if (essentialIds.has(r.categoryId)) essential += n;
+        }
       }
-      spentByPeriod.set(period, { byCategory, total });
+      spentByPeriod.set(period, {
+        byCategory,
+        total,
+        nonEssential: total - essential,
+      });
     }),
   );
 
   return budgets.map((b) => {
     const amount = Number(b.amount);
     const s = spentByPeriod.get(b.period)!;
-    const spent = b.categoryId
-      ? (s.byCategory.get(b.categoryId) ?? 0)
-      : s.total;
+    const spent = b.nonEssentialOnly
+      ? s.nonEssential
+      : b.categoryId
+        ? (s.byCategory.get(b.categoryId) ?? 0)
+        : s.total;
     const ratio = amount > 0 ? spent / amount : 0;
     const { startKey, endKey } = periodRange(b.period, now, tz);
     return {
@@ -97,13 +111,15 @@ export async function listBudgets(
       status: status(ratio, b.alertThreshold),
       periodStart: startKey,
       periodEnd: endKey,
+      nonEssentialOnly: b.nonEssentialOnly,
     };
   });
 }
 
 export async function createBudget(spaceId: string, input: CreateBudgetInput) {
   const categoryId = input.categoryId ?? null;
-  let defaultName = "Total anggaran";
+  const nonEssentialOnly = input.nonEssentialOnly ?? false;
+  let defaultName = nonEssentialOnly ? "Non-esensial" : "Total anggaran";
 
   if (categoryId) {
     const category = await prisma.category.findFirst({
@@ -117,7 +133,13 @@ export async function createBudget(spaceId: string, input: CreateBudgetInput) {
 
   // Satu anggaran aktif per kategori dan periode
   const duplicate = await prisma.budget.findFirst({
-    where: { spaceId, categoryId, period: input.period, isActive: true },
+    where: {
+      spaceId,
+      categoryId,
+      period: input.period,
+      isActive: true,
+      nonEssentialOnly,
+    },
     select: { id: true },
   });
   if (duplicate) {
@@ -135,6 +157,7 @@ export async function createBudget(spaceId: string, input: CreateBudgetInput) {
       amount: input.amount,
       period: input.period,
       alertThreshold: input.alertThreshold,
+      nonEssentialOnly,
     },
     select: { id: true },
   });
@@ -201,9 +224,20 @@ export async function notifyBudgetAlerts(
     select: { userId: true },
   });
 
+  const txCat = t.categoryId
+    ? await prisma.category.findUnique({
+        where: { id: t.categoryId },
+        select: { isEssential: true },
+      })
+    : null;
+  const txEssential = txCat?.isEssential ?? false;
+
   for (const b of budgets) {
-    const { from, to } = periodRange(b.period, now, tz);
-    if (t.date < from || t.date >= to) continue; // transaksi di luar periode berjalan
+    // pengeluaran esensial tidak menggeser anggaran non-esensial
+    if (b.nonEssentialOnly && txEssential) continue;
+
+    const { from, to, startKey } = periodRange(b.period, now, tz); // startKey sebelumnya hilang
+    if (t.date < from || t.date >= to) continue;
 
     const agg = await prisma.transaction.aggregate({
       where: {
@@ -212,6 +246,9 @@ export async function notifyBudgetAlerts(
         deletedAt: null,
         date: { gte: from, lt: to },
         ...(b.categoryId ? { categoryId: b.categoryId } : {}),
+        ...(b.nonEssentialOnly
+          ? { OR: [{ categoryId: null }, { category: { isEssential: false } }] }
+          : {}),
       },
       _sum: { amount: true },
     });

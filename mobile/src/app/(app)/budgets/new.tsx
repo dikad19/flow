@@ -40,12 +40,13 @@ const R = 4;
 const FIELD_H = 40;
 const PERIODS = Object.keys(BUDGET_PERIOD_LABEL) as BudgetPeriod[];
 
-/* ---------- Pilihan kategori (null = semua pengeluaran) ---------- */
 function CategoryField({
   category,
+  nonEssential,
   onPress,
 }: {
   category: Category | null;
+  nonEssential: boolean;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
@@ -61,13 +62,27 @@ function CategoryField({
         style={({ pressed }) => [styles.fieldBox, pressed && { opacity: 0.8 }]}
       >
         <Glyph
-          name={category ? CategoryIconName(category.icon) : "chart-donut"}
+          name={
+            category
+              ? CategoryIconName(category.icon)
+              : nonEssential
+                ? "shopping-outline"
+                : "chart-donut"
+          }
           size={26}
         />
         <Text style={styles.fieldValue} numberOfLines={1}>
-          {category ? categoryLabel(category.name) : t("budgets.allExpenses")}
+          {category
+            ? categoryLabel(category.name)
+            : nonEssential
+              ? t("budgets.nonEssential")
+              : t("budgets.allExpenses")}
         </Text>
-        <MaterialCommunityIcons name="chevron-down" size={18} color={colors.muted} />
+        <MaterialCommunityIcons
+          name="chevron-down"
+          size={18}
+          color={colors.muted}
+        />
       </Pressable>
     </View>
   );
@@ -163,6 +178,7 @@ export default function NewBudgetScreen() {
   const spaceId = active?.id ?? null;
 
   const [category, setCategory] = useState<Category | null>(null);
+  const [nonEssential, setNonEssential] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [period, setPeriod] = useState<BudgetPeriod>("MONTHLY");
   const [amountText, setAmountText] = useState("");
@@ -209,6 +225,7 @@ export default function NewBudgetScreen() {
         amount,
         period,
         alertThreshold: threshold,
+        nonEssentialOnly: nonEssential,
       });
       if (router.canGoBack()) {
         router.back();
@@ -246,6 +263,7 @@ export default function NewBudgetScreen() {
         <View style={styles.card}>
           <CategoryField
             category={category}
+            nonEssential={nonEssential}
             onPress={() => setPickerOpen(true)}
           />
           <PeriodField value={period} onChange={setPeriod} />
@@ -291,9 +309,20 @@ export default function NewBudgetScreen() {
           <CategoryRow
             label={t("budgets.allExpenses")}
             icon="chart-donut"
-            selected={category === null}
+            selected={category === null && !nonEssential}
             onPress={() => {
               setCategory(null);
+              setNonEssential(false);
+              setPickerOpen(false);
+            }}
+          />
+          <CategoryRow
+            label={t("budgets.nonEssential")}
+            icon="shopping-outline"
+            selected={category === null && nonEssential}
+            onPress={() => {
+              setCategory(null);
+              setNonEssential(true);
               setPickerOpen(false);
             }}
           />
@@ -305,6 +334,7 @@ export default function NewBudgetScreen() {
               selected={category?.id === c.id}
               onPress={() => {
                 setCategory(c);
+                setNonEssential(false);
                 setPickerOpen(false);
               }}
             />
