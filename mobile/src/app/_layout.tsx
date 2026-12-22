@@ -35,7 +35,15 @@ import { PrivacyProvider } from "../lib/privacy";
 LogBox.ignoreLogs(["ROUTE_NAMES_CHANGED"]);
 SplashScreen.preventAutoHideAsync();
 
-const AUTH_ROUTES = ["login", "register", "forgot-password", "verify-email"];
+const AUTH_ROUTES = [
+  "",
+  "login",
+  "register",
+  "forgot-password",
+  "verify-email",
+];
+
+const PUBLIC_ROUTES = ["privacy", "terms"];
 const ONBOARDING_FLOW = ["/onboarding/profile", "/onboarding/avatar"];
 
 function RootNavigator() {
@@ -60,6 +68,11 @@ function RootNavigator() {
   const router = useRouter();
   const navState = useRootNavigationState();
 
+  // abaikan group (auth), (tabs)
+  const firstSegment =
+    (segments as string[]).filter((s) => !s.startsWith("("))[0] ?? "";
+  const isPublic = PUBLIC_ROUTES.includes(firstSegment);
+
   const markedFor = useRef<string | null>(null);
   usePushNotifications(!!user);
   useEffect(() => {
@@ -78,7 +91,7 @@ function RootNavigator() {
   }, [ready]);
 
   useEffect(() => {
-    if (!ready || !finished || !navState?.key) return;
+    if (isPublic || !ready || !finished || !navState?.key) return;
     let off = false;
 
     (async () => {
@@ -87,7 +100,10 @@ function RootNavigator() {
       const path = "/" + parts.join("/");
 
       if (!user) {
-        if (!AUTH_ROUTES.includes(first)) router.replace("/login");
+        if (!AUTH_ROUTES.includes(first)) {
+          console.log("[guard] dilempar:", { first, segments });
+          router.replace("/" as any);
+        }
         return;
       }
 
@@ -129,7 +145,7 @@ function RootNavigator() {
           (first === "onboarding" && !onReset) ||
           AUTH_ROUTES.includes(first)
         ) {
-          router.replace("/");
+          router.replace("/home" as any);
         }
       }
     })();
@@ -137,9 +153,10 @@ function RootNavigator() {
     return () => {
       off = true;
     };
-  }, [user, segments, ready, finished, navState?.key]);
+  }, [user, segments, ready, finished, navState?.key, isPublic]);
 
-  if (!ready || !finished) {
+  // Halaman publik tidak menunggu sesi atau data dimuat
+  if (!isPublic && (!ready || !finished)) {
     return (
       <LoadingScreen
         progress={ready ? 1 : Math.min(progress, 0.95)}
@@ -151,8 +168,9 @@ function RootNavigator() {
 
   // Belum login tapi route yang sedang tampil bukan halaman auth:
   // tutup dengan loading sampai router.replace("/login") selesai
-  const firstSegment = segments.filter((s) => !s.startsWith("("))[0] ?? "";
-  const redirectingToLogin = !user && !AUTH_ROUTES.includes(firstSegment);
+  const redirectingToLogin =
+    (!user && !isPublic && !AUTH_ROUTES.includes(firstSegment)) ||
+    (!!user && firstSegment === "");
 
   const confirmForgot = () =>
     Alert.alert(t("lock.forgotTitle"), t("lock.forgotMessage"), [
@@ -185,7 +203,7 @@ function RootNavigator() {
           </View>
         )}
 
-        {user && locked && (
+        {user && locked && !isPublic && (
           <View style={StyleSheet.absoluteFill}>
             <LockScreen onUnlock={unlock} onForgot={confirmForgot} />
           </View>

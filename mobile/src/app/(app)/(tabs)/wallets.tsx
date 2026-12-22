@@ -376,6 +376,7 @@ export default function WalletsScreen() {
           </View>
         </>
       )}
+      <View style={{ height: 20 }} />
       <BottomSheet
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

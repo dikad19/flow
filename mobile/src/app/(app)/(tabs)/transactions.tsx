@@ -687,6 +687,7 @@ export default function TransactionsScreen() {
           </Pressable>
         </View>
       </BottomSheet>
+      <View style={{ height: 10 }} />
     </Screen>
   );
 }

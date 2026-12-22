@@ -66,6 +66,7 @@ import { notificationsApi } from "../../../lib/notifications";
 import { usePrivacy } from "../../../lib/privacy";
 import { ImpulseCard } from "../../../components/ImpulseCard";
 import { AiInsightCard } from "../../../components/AiInsightCard";
+import { WalletSlider } from "../../../components/WalletSlider";
 
 const RECENT_LIMIT = 5;
 const R = 6;
@@ -383,7 +384,10 @@ export default function DashboardScreen() {
             }}
           />
         ) : data ? (
-          <FadeIn key={`${spaceId}-${offset}`} style={{ gap: 16 }}>
+          <FadeIn
+            key={`${spaceId}-${offset}`}
+            style={{ gap: 16, paddingBottom: 23 }}
+          >
             <>
               <GettingStarted
                 walletCount={data.wallets.length}
@@ -434,15 +438,7 @@ export default function DashboardScreen() {
                     actionLabel={t("dashboard.manage")}
                     onAction={() => router.navigate("/wallets")}
                   />
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={{ marginHorizontal: -padH }}
-                    contentContainerStyle={[
-                      styles.walletRow,
-                      { paddingHorizontal: padH },
-                    ]}
-                  >
+                  <WalletSlider padH={padH}>
                     {data.wallets.map((w) => (
                       <WalletCard
                         key={w.id}
@@ -461,7 +457,7 @@ export default function DashboardScreen() {
                         onPress={() => router.push("/wallets/new")}
                       />
                     ) : null}
-                  </ScrollView>
+                  </WalletSlider>
                 </View>
               )}
 
@@ -608,10 +604,12 @@ function WalletCard({
   wallet,
   currency,
   onPress,
+  width,
 }: {
   wallet: Wallet;
   currency: string;
   onPress: () => void;
+  width?: number; // diisi oleh WalletSlider
 }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -624,7 +622,11 @@ function WalletCard({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${wallet.name}, ${balanceText}`}
-      style={({ pressed }) => [styles.walletCard, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [
+        styles.walletCard,
+        width ? { width } : null,
+        pressed && { opacity: 0.85 },
+      ]}
     >
       <WalletGlyph type={wallet.type} size={32} />
       <View style={styles.walletTexts}>
@@ -648,7 +650,13 @@ function WalletCard({
   );
 }
 
-function AddWalletCard({ onPress }: { onPress: () => void }) {
+function AddWalletCard({
+  onPress,
+  width,
+}: {
+  onPress: () => void;
+  width?: number;
+}) {
   const { t } = useTranslation();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -657,7 +665,11 @@ function AddWalletCard({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t("dashboard.addWallet")}
-      style={({ pressed }) => [styles.addCard, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [
+        styles.addCard,
+        width ? { width } : null,
+        pressed && { opacity: 0.7 },
+      ]}
     >
       <View style={styles.addIcon}>
         <MaterialCommunityIcons name="plus" size={18} color={colors.primary} />

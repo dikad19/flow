@@ -6,9 +6,9 @@ import { createHash } from "node:crypto";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 const DAY_MS = 86_400_000;
-const CACHE_MS = 6 * 60 * 60 * 1000; // laporan yang sama dipakai ulang 6 jam
-const DAILY_MAX = 5; // batas generate per user per 24 jam
-const MIN_TX = 5; // di bawah ini datanya belum layak dianalisis
+const CACHE_MS = 6 * 60 * 60 * 1000;
+const DAILY_MAX = 5;
+const MIN_TX = 5;
 const REUSE_MS = 7 * DAY_MS;
 
 export type Lang = "id" | "en";
@@ -22,7 +22,6 @@ const ACTIONS = [
   "NONE",
 ] as const;
 
-// Pembatas in-memory, pola yang sama dengan scan struk
 const hits = new Map<string, number[]>();
 function allow(userId: string) {
   const now = Date.now();
@@ -54,7 +53,7 @@ function hashDigest(digest: { period: { daysElapsed: number } }) {
     .update(buildPrompt({ ...digest, period }))
     .digest("hex");
 }
-/** Ringkasan angka. Tidak ada judul transaksi, catatan, atau merchant. */
+
 async function buildDigest(
   userId: string,
   spaceId: string,
@@ -64,7 +63,6 @@ async function buildDigest(
   const { tz, cur } = await monthOf(userId, now);
   const prev = periodRange("MONTHLY", new Date(cur.from.getTime() - 1), tz);
 
-  // transaksi PRIVATE milik anggota lain tidak ikut
   const base = {
     spaceId,
     deletedAt: null,

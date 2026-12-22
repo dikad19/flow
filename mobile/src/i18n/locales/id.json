@@ -5,6 +5,32 @@
     "loadError": "Gagal memuat data",
     "save": "Simpan"
   },
+  "landing": {
+    "relax": {
+      "title": "Catat cepat, sisanya santai",
+      "body": "Scan struk dan pasang pengingat tagihan, biar nggak semuanya harus kamu ingat."
+    },
+    "together": {
+      "title": "Atur uang berdua",
+      "body": "Bikin space bareng pasangan atau teman dan pantau pengeluaran sama-sama."
+    },
+    "snack": {
+      "title": "Jajan boleh, kalap jangan",
+      "body": "Taruh di wishlist dulu. Kalau habis masa tunggu masih pengin, baru beli."
+    },
+    "home": {
+      "title": "Buat yang di rumah",
+      "body": "Kelola budget dan dompet keluarga di satu tempat."
+    },
+    "goal": {
+      "title": "Naik pelan, sampai puncak",
+      "body": "Pasang target tabungan, kumpulkan EXP, dan naik level."
+    },
+    "register": "Buat akun",
+    "login": "Masuk",
+    "terms": "Ketentuan",
+    "privacy": "Kebijakan Privasi"
+  },
   "month": {
     "long": [
       "Januari",

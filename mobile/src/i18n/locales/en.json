@@ -5,6 +5,33 @@
     "loadError": "Failed to load data",
     "save": "Save"
   },
+  "landing": {
+    "relax": {
+      "title": "Log it fast, then relax",
+      "body": "Scan receipts and set bill reminders, so you don't have to remember it all."
+    },
+    "together": {
+      "title": "Manage money together",
+      "body": "Share a space with your partner or friends and track spending as a team."
+    },
+    "snack": {
+      "title": "Treat yourself, don't binge",
+      "body": "Put it on your wishlist first. Still want it after the wait? Then buy it."
+    },
+    "home": {
+      "title": "For the people at home",
+      "body": "Keep your family's budgets and wallets in one place."
+    },
+    "goal": {
+      "title": "Step by step to the top",
+      "body": "Set savings goals, earn EXP, and level up."
+    },
+    "register": "Create account",
+    "login": "Log in",
+    "terms": "Terms",
+    "privacy": "Privacy Policy"
+  },
+
   "month": {
     "long": [
       "January",

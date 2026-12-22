@@ -65,10 +65,8 @@ import {
 } from "react";
 import { router, useFocusEffect } from "expo-router";
 
-// Sama dengan /wallets/new: satu ukuran untuk semua field, kartu, dan tombol
 const R = 6;
 const FIELD_H = 32;
-// Satu ukuran teks untuk semua input, placeholder, select, dan prefix
 const INPUT_FS = 13;
 const LABEL_FS = 12;
 const SECTION_FS = 12;
@@ -93,7 +91,6 @@ type Errors = {
   form?: string;
 };
 
-// Label jenis diambil dari i18n: addTx.types.<key>
 const TYPE_TABS: { key: TxType; icon: IconName }[] = [
   { key: "EXPENSE", icon: "arrow-up" },
   { key: "INCOME", icon: "arrow-down" },
@@ -102,7 +99,6 @@ const TYPE_TABS: { key: TxType; icon: IconName }[] = [
 
 const DAY_KEYS: DayChoice[] = ["0", "1", "2", "custom"];
 
-/* ---------- Judul section (Amount, Category, Detail) ---------- */
 function SectionTitle({ children }: { children: ReactNode }) {
   const styles = useThemedStyles(makeStyles);
   return (
@@ -162,7 +158,6 @@ function TypeTabs({
   );
 }
 
-/* ---------- Field teks ---------- */
 function InputField({
   label,
   value,
@@ -181,20 +176,20 @@ function InputField({
   hideLabel,
 }: {
   label: string;
-  hideLabel?: boolean; // label tetap dipakai untuk aksesibilitas, tapi tidak ditampilkan
+  hideLabel?: boolean;
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
   maxLength?: number;
   error?: string;
   prefix?: string;
-  big?: boolean; // nominal utama: kotak dan teks lebih besar
+  big?: boolean;
   autoFocus?: boolean;
   keyboardType?: TextInputProps["keyboardType"];
   inputMode?: TextInputProps["inputMode"];
   returnKeyType?: TextInputProps["returnKeyType"];
   right?: ReactNode;
-  side?: ReactNode; // tombol di luar kotak input, tingginya mengikuti input
+  side?: ReactNode;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -241,7 +236,6 @@ function InputField({
   );
 }
 
-/* ---------- Field pilihan (membuka bottom sheet) ---------- */
 function SelectField<T extends string>({
   label,
   sheetTitle,
@@ -376,13 +370,11 @@ function CategoryPicker({
 
   let shown: Category[];
   if (searching) {
-    // saat mencari: tampilkan semua hasil yang cocok
     shown = categories.filter((c) =>
       categoryLabel(c.name).toLowerCase().includes(q),
     );
   } else if (collapsible && !expanded) {
     shown = categories.slice(0, CAT_LIMIT);
-    // kategori terpilih selalu kelihatan
     const picked = categories.find((c) => c.id === value);
     if (picked && !shown.includes(picked)) shown[CAT_LIMIT - 1] = picked;
   } else {
@@ -497,7 +489,6 @@ function CategoryPicker({
   );
 }
 
-/* ---------- Baris sakelar ---------- */
 function ToggleRow({
   title,
   description,
@@ -645,7 +636,6 @@ function SplitModeTabs({
   );
 }
 
-/** Bagi total ke n bagian bilangan bulat; sisa pembulatan ke bagian pertama. */
 function evenParts(total: number, n: number): number[] {
   if (n <= 0) return [];
   const base = Math.floor(total / n);
@@ -653,7 +643,6 @@ function evenParts(total: number, n: number): number[] {
   return Array.from({ length: n }, (_, i) => (i === 0 ? base + extra : base));
 }
 
-/* ---------- Tombol simpan (footer) ---------- */
 function SaveButton({
   title,
   onPress,
@@ -711,7 +700,6 @@ export default function AddScreen() {
       </Shell>
     );
   }
-  // key: ganti space = form baru
   return <AddForm key={active.id} spaceInfo={active} />;
 }
 
@@ -726,7 +714,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     const [wallets, categories, detail] = await Promise.all([
       financeApi.wallets(spaceId),
       financeApi.categories(spaceId),
-      // anggota hanya dibutuhkan untuk membagi tagihan di space bersama
       isShared ? spacesApi.get(spaceId) : Promise.resolve(null),
     ]);
     return { wallets, categories, members: detail?.members ?? [] };
@@ -755,7 +742,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   } | null>(null);
   const pendingReload = useRef(false);
 
-  // Kembali dari layar "dompet baru": muat ulang daftar dompet
   useFocusEffect(
     useCallback(() => {
       if (pendingReload.current) {
@@ -845,7 +831,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   );
   const splitRemaining = splitTarget - splitSum;
 
-  /** Isi awal: bagi rata, supaya user tinggal menyesuaikan. */
   function prefill(mode: SplitMode, ids: string[]) {
     if (mode === "EQUAL") return;
     const total = mode === "PERCENT" ? 100 : amountNum;
@@ -868,7 +853,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         amount: Number(splitValues[userId] || 0),
       }));
     }
-    // persen -> nominal; sisa pembulatan ke peserta pertama
     const raw = splitIds.map((userId) =>
       Math.floor((amountNum * Number(splitValues[userId] || 0)) / 100),
     );
@@ -882,7 +866,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
   function toggleSplit(on: boolean) {
     setSplitOn(on);
     clear("split");
-    // default: semua anggota ikut
     if (on && splitIds.length === 0) setSplitIds(members.map((m) => m.userId));
   }
 
@@ -901,7 +884,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     });
   }
   function pickScanSource() {
-    // Alert multi-tombol tidak jalan di web -> langsung buka pemilih file
     if (Platform.OS === "web") {
       runScan("library");
       return;
@@ -936,9 +918,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         categories.map((c) => c.name),
         wallets,
       );
-      if (!r) return; // user membatalkan
+      if (!r) return;
 
-      // Semua kosong: beri tahu user, jangan diam saja
       if (!r.total && !r.merchant && !r.date) {
         setErrors({
           form: t("addTx.scan.empty", {
@@ -952,13 +933,12 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
       const switched = !!r.type && r.type !== type;
       if (switched) {
         setType(r.type!);
-        setCategoryId(null); // kategori tipe baru dipilih manual
+        setCategoryId(null);
       }
 
       if (r.total) setAmountText(String(r.total));
       if (r.merchant && !title.trim()) setTitle(r.merchant);
 
-      // Cocokkan kategori hanya kalau tipe tidak berpindah
       if (!switched && r.category) {
         const match = categories.find(
           (c) => c.name.toLowerCase() === r.category!.toLowerCase(),
@@ -987,7 +967,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         } else if (diff > 2) {
           setDay("custom");
           setCustomDay(r.date);
-        } // tanggal di masa depan: abaikan
+        }
       }
     } catch (e) {
       setErrors({

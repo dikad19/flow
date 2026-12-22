@@ -20,6 +20,10 @@ export type Colors = {
   primaryPressed: string;
   primarySoft: string;
   onPrimary: string;
+  accent: string;
+  accentPressed: string;
+  accentSoft: string;
+  onAccent: string;
   coin: string;
   ink: string;
   muted: string;
@@ -36,24 +40,27 @@ export type Colors = {
   errorLine: string;
 };
 
-const LIGHT_PRIMARY = "#263B63";
+const LIGHT_PRIMARY = "#0F183D";
+const LIGHT_ACCENT = "#E0186C";
 const light: Colors = {
   primary: LIGHT_PRIMARY,
   primaryLight: withAlpha(LIGHT_PRIMARY, 0.6),
   primaryPressed: "#1B2C4B",
   primarySoft: withAlpha(LIGHT_PRIMARY, 0.08),
   onPrimary: "#FFFFFF",
+  accent: LIGHT_ACCENT,
+  accentPressed: "#BE125A",
+  accentSoft: withAlpha(LIGHT_ACCENT, 0.1),
+  onAccent: "#FFFFFF",
   coin: "#F5B335",
   ink: "#202B3E",
   muted: "#64748B",
   placeholder: "#94A3B8",
-
   paper: "#F5F7FB",
   surface: "#FFFFFF",
   line: "#E2E8F0",
   track: "#EDF1F7",
   backdrop: "rgba(15, 23, 42, 0.55)",
-
   positive: "#067647",
   warning: "#B54708",
   error: "#DC2626",
@@ -62,12 +69,17 @@ const light: Colors = {
 };
 
 const DARK_PRIMARY = "#8FAAE0";
+const DARK_ACCENT = "#FF5CA2";
 const dark: Colors = {
   primary: DARK_PRIMARY,
   primaryLight: withAlpha(DARK_PRIMARY, 0.6),
   primaryPressed: "#7893CC",
   primarySoft: withAlpha(DARK_PRIMARY, 0.16),
   onPrimary: "#0B1220",
+  accent: DARK_ACCENT,
+  accentPressed: "#E84A8E",
+  accentSoft: withAlpha(DARK_ACCENT, 0.18),
+  onAccent: "#0B1220",
   coin: "#F5B335",
   ink: "#E6EBF5",
   muted: "#94A3B8",

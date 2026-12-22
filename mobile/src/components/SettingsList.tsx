@@ -112,7 +112,6 @@ export function SettingsRow({
     );
   }
 
-  // Ada tombol di kanan: jangan bungkus seluruh baris dengan satu tombol
   if (right) {
     return (
       <View style={[s.row, danger && s.rowDanger]}>
@@ -144,7 +143,6 @@ export function SettingsRow({
   );
 }
 
-/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     section: { gap: 6 },

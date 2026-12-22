@@ -544,6 +544,7 @@ export default function AccountScreen() {
           danger
           onPress={() => router.push("/profile/delete")}
         />
+        <View style={{ height: 20 }} />
       </SettingsSection>
     </Screen>
   );

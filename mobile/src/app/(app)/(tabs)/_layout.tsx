@@ -1,84 +1,39 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, Tabs } from "expo-router";
-import { Avatar } from "../../../components/Avatar";
-import { AVATAR_KEYS } from "../../../lib/avatars";
-import { useAuth } from "../../../lib/auth";
-import { useEffect, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Avatar } from "../../../components/Avatar";
+import { useAuth } from "../../../lib/auth";
+import { AVATAR_KEYS } from "../../../lib/avatars";
 import { hasRole } from "../../../lib/spaces";
 import { useSpaces } from "../../../lib/SpaceContext";
 import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
-import { useLayout } from "../../../lib/layout";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 type BottomTabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
 >[0];
 
-const BAR_HEIGHT = 50;
-const EASE = Easing.inOut(Easing.quad);
+const BAR_HEIGHT = 45;
+const BAR_PAD = 5;
+const EASE = Easing.out(Easing.cubic);
 
 // [ikon aktif, ikon non-aktif]
 const TAB_ICONS: Record<string, [IconName, IconName]> = {
-  index: ["home", "home-outline"],
+  home: ["home-variant", "home-variant-outline"],
   transactions: ["swap-vertical-bold", "swap-vertical"],
   wallets: ["wallet", "wallet-outline"],
-  account: ["account-circle", "account-circle-outline"],
 };
 
-function TabItem({
-  label,
-  icons,
-  focused,
-  onPress,
-}: {
-  label: string;
-  icons: [IconName, IconName];
-  focused: boolean;
-  onPress: () => void;
-}) {
+function AvatarIcon({ focused }: { focused: boolean }) {
   const colors = useColors();
-  const styles = useThemedStyles(makeStyles);
-  const progress = useSharedValue(focused ? 1 : 0);
-
-  useEffect(() => {
-    progress.value = withTiming(focused ? 1 : 0, {
-      duration: 220,
-      easing: EASE,
-    });
-  }, [focused, progress]);
-
-  return (
-    <Pressable
-      onPress={onPress}
-      style={styles.item}
-      accessibilityRole="button"
-      accessibilityState={{ selected: focused }}
-      accessibilityLabel={label}
-    >
-      <View style={styles.iconBox} collapsable={false}>
-        <MaterialCommunityIcons
-          name={focused ? icons[0] : icons[1]}
-          size={26}
-          color={focused ? colors.primary : colors.placeholder}
-          style={styles.iconGlyph}
-        />
-      </View>
-    </Pressable>
-  );
-}
-
-function AvatarTabItem({
-  label,
-  focused,
-  onPress,
-}: {
-  label: string;
-  focused: boolean;
-  onPress: () => void;
-}) {
   const styles = useThemedStyles(makeStyles);
   const { user } = useAuth();
   const u = user as {
@@ -88,55 +43,46 @@ function AvatarTabItem({
   } | null;
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={styles.item}
-      accessibilityRole="button"
-      accessibilityState={{ selected: focused }}
-      accessibilityLabel={label}
-    >
-      <View style={{ opacity: focused ? 1 : 0.8 }}>
-        <Avatar
-          circle
-          avatarKey={u?.avatarKey ?? AVATAR_KEYS[0]}
-          name={u?.name ?? u?.username}
-          size={28}
-        />
-      </View>
-    </Pressable>
-  );
-}
-
-function PlusItem({ onPress }: { onPress: () => void }) {
-  const colors = useColors();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.item}>
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-        accessibilityRole="button"
-        accessibilityLabel="Catat transaksi"
-      >
-        <MaterialCommunityIcons
-          name="plus-circle"
-          size={38}
-          color={colors.primary}
-        />
-      </Pressable>
+    <View style={[styles.avatarRing, focused && { borderColor: colors.ink }]}>
+      <Avatar
+        circle
+        avatarKey={u?.avatarKey ?? AVATAR_KEYS[0]}
+        name={u?.name ?? u?.username}
+        size={22}
+      />
     </View>
   );
 }
 
 function CustomTabBar({ state, descriptors }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const { contentMax } = useLayout();
   // Tab dengan href: null (mis. tombol plus untuk VIEWER) tidak ditampilkan
   const routes = state.routes.filter(
     (r) => (descriptors[r.key].options as any).href !== null,
   );
   const activeKey = state.routes[state.index]?.key;
+  const activeIndex = routes.findIndex((r) => r.key === activeKey);
+
+  // Penanda tab aktif yang bergeser
+  const [rowW, setRowW] = useState(0);
+  const itemW = routes.length ? rowW / routes.length : 0;
+  const x = useSharedValue(0);
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!itemW || activeIndex < 0) return;
+    const target = activeIndex * itemW;
+    // Posisi pertama langsung ditempatkan, tanpa animasi
+    x.value = placed.current
+      ? withTiming(target, { duration: 260, easing: EASE })
+      : target;
+    placed.current = true;
+  }, [activeIndex, itemW, x]);
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.value }],
+  }));
+
   const press = (route: (typeof routes)[number], focused: boolean) => {
     if (route.name === "plus") {
       router.push("/add");
@@ -149,39 +95,61 @@ function CustomTabBar({ state, descriptors }: BottomTabBarProps) {
 
   return (
     <View
-      style={[
-        styles.bar,
-        { height: BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom },
-      ]}
+      pointerEvents="box-none"
+      style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) }]}
     >
-      <View style={[styles.row, { maxWidth: contentMax }]}>
-        {routes.map((route) => {
-          if (route.name === "plus") {
-            return (
-              <PlusItem key={route.key} onPress={() => press(route, false)} />
-            );
-          }
-          const { options } = descriptors[route.key];
-          if (route.name === "account") {
-            return (
-              <AvatarTabItem
-                key={route.key}
-                label={(options.title as string) ?? route.name}
-                focused={route.key === activeKey}
-                onPress={() => press(route, route.key === activeKey)}
-              />
-            );
-          }
-          return (
-            <TabItem
-              key={route.key}
-              label={(options.title as string) ?? route.name}
-              icons={TAB_ICONS[route.name] ?? ["circle", "circle-outline"]}
-              focused={route.key === activeKey}
-              onPress={() => press(route, route.key === activeKey)}
+      <View style={styles.bar}>
+        <View
+          style={styles.row}
+          onLayout={(e) => setRowW(e.nativeEvent.layout.width)}
+        >
+          {itemW > 0 && activeIndex >= 0 ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.indicator, { width: itemW }, indicatorStyle]}
             />
-          );
-        })}
+          ) : null}
+          {routes.map((route) => {
+            const focused = route.key === activeKey;
+            const { options } = descriptors[route.key];
+            const icons = TAB_ICONS[route.name] ?? ["circle", "circle-outline"];
+            return (
+              <Pressable
+                key={route.key}
+                onPress={() => press(route, focused)}
+                style={({ pressed }) => [
+                  styles.item,
+                  pressed && { opacity: 0.6 },
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={
+                  route.name === "plus"
+                    ? "Catat transaksi"
+                    : ((options.title as string) ?? route.name)
+                }
+              >
+                {route.name === "plus" ? (
+                  <View style={styles.cta}>
+                    <MaterialCommunityIcons
+                      name="plus"
+                      size={22}
+                      color={colors.primary}
+                    />
+                  </View>
+                ) : route.name === "account" ? (
+                  <AvatarIcon focused={focused} />
+                ) : (
+                  <MaterialCommunityIcons
+                    name={focused ? icons[0] : icons[1]}
+                    size={22}
+                    color={colors.ink}
+                  />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -200,7 +168,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.paper },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Beranda" }} />
+      <Tabs.Screen name="home" options={{ title: "Beranda" }} />
       <Tabs.Screen name="transactions" options={{ title: "Transaksi" }} />
       <Tabs.Screen
         name="plus"
@@ -214,39 +182,45 @@ export default function TabsLayout() {
 
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
+    wrap: {
+      position: "absolute",
+      left: 16,
+      right: 16,
+      alignItems: "center",
+    },
     bar: {
-      backgroundColor: c.surface,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: c.line,
-      // iOS
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: -2 },
-      shadowOpacity: 0.06,
-      shadowRadius: 8,
-      // Android
-      elevation: 8,
-    },
-    row: {
-      flex: 1,
       width: "100%",
-      alignSelf: "center",
-      flexDirection: "row",
-      alignItems: "stretch",
+      maxWidth: 420,
+      height: BAR_HEIGHT,
+      padding: BAR_PAD,
+      borderRadius: BAR_HEIGHT / 2,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
+      elevation: 10,
     },
-    item: {
-      flex: 1,
+    row: { flex: 1, flexDirection: "row" },
+    indicator: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: 0,
+      borderRadius: BAR_HEIGHT / 2,
+      backgroundColor: c.primarySoft,
+    },
+    item: { flex: 1, alignItems: "center", justifyContent: "center" },
+    cta: {
       alignItems: "center",
       justifyContent: "center",
     },
-    iconGlyph: {
-      includeFontPadding: false,
-      textAlignVertical: "center",
-      lineHeight: 26,
-    },
-    iconBox: {
-      width: 40,
-      height: 32,
-      alignItems: "center",
-      justifyContent: "center",
+    avatarRing: {
+      padding: 1,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: "transparent",
     },
   });
