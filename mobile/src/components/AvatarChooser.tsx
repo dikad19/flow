@@ -11,6 +11,7 @@ import {
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { Avatar } from "./Avatar";
 import { useToast } from "./Toast";
+import { AvatarFrame } from "./AvatarFrame";
 
 type Props = {
   value: string;
@@ -88,7 +89,9 @@ export function AvatarChooser({
     <View>
       <View style={s.preview}>
         <Animated.View style={{ transform: [{ scale: pop }] }}>
-          <Avatar avatarKey={value} name={name} size={140} />
+          <AvatarFrame size={140}>
+            <Avatar circle avatarKey={value} name={name} size={140} />
+          </AvatarFrame>
         </Animated.View>
       </View>
 
@@ -154,7 +157,11 @@ function TabButton({
       style={[s.tab, active && s.tabOn]}
     >
       {icon ? (
-        <MaterialCommunityIcons name={icon} size={13} color={active ? c.primary : c.muted} />
+        <MaterialCommunityIcons
+          name={icon}
+          size={13}
+          color={active ? c.primary : c.muted}
+        />
       ) : null}
       <Text style={[s.tabText, active && s.tabTextOn]}>{label}</Text>
     </Pressable>
@@ -196,7 +203,9 @@ function Option({
       ]}
     >
       <View style={locked && s.lockedImg}>
-        <Avatar avatarKey={avatarKey} size={OPTION_SIZE - 10} />
+        <AvatarFrame size={OPTION_SIZE - 10} bordered={false}>
+          <Avatar circle avatarKey={avatarKey} size={OPTION_SIZE - 10} />
+        </AvatarFrame>
       </View>
 
       {locked && (

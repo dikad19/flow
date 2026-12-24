@@ -1,15 +1,24 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ReactNode, useMemo, useState } from "react";
 import {
+  GestureResponderEvent,
   LayoutChangeEvent,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { BarChart, LineChart, PieChart } from "react-native-gifted-charts";
+import { PieChart } from "react-native-gifted-charts";
+import Svg, {
+  Circle,
+  Defs,
+  Line,
+  LinearGradient,
+  Path,
+  Stop,
+} from "react-native-svg";
 import { useTranslation } from "react-i18next";
-import { formatCompact, formatMoney } from "../lib/format";
+import { formatCompact } from "../lib/format";
 import {
   colors,
   space,
@@ -22,10 +31,11 @@ import { useResolvedScheme } from "../lib/themeMode";
 import { usePrivacy } from "../lib/privacy";
 
 const R = 6;
-const CHART_H = 140;
-const LABEL_H = 18;
-const CHART_BOX = CHART_H + 40;
+const CHART_H = 150;
 const AXIS_W = 40;
+const PAD = 10; // ruang atas supaya garis & titik tidak terpotong
+const PAD_B = 22; // ruang bawah: garis nol diangkat dari label tanggal
+const GRID = [1, 0.5, 0];
 
 /** @deprecated Statis (selalu light). Di komponen pakai `useChart()`. */
 export const CHART = {
@@ -37,8 +47,6 @@ export const CHART = {
   highlight: "#F7F8FA",
   palette: ["#1F3A5F", "#F5B335", "#12B76A", "#E5509A", "#7A5AF8", "#98A2B3"],
 };
-
-const PALETTE_LIGHT = CHART.palette;
 const PALETTE_DARK = [
   "#8FAAE0",
   "#F5B335",
@@ -59,40 +67,83 @@ export function useChart() {
       expenseTop: "#5C84BA",
       track: c.track,
       highlight: c.paper,
-      palette: scheme === "dark" ? PALETTE_DARK : PALETTE_LIGHT,
+      palette: scheme === "dark" ? PALETTE_DARK : CHART.palette,
     }),
     [c, scheme],
   );
 }
 
-function niceCeil(x: number) {
-  if (x <= 0) return 1;
-  const exp = Math.pow(10, Math.floor(Math.log10(x)));
-  const f = x / exp;
+function niceMax(max: number) {
+  const half = max / 2;
+  if (half <= 0) return 2;
+  const exp = Math.pow(10, Math.floor(Math.log10(half)));
+  const f = half / exp;
   const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
-  return nf * exp;
+  return 2 * nf * exp;
 }
 
-const SECTIONS = 2;
-const niceMax = (max: number) => SECTIONS * niceCeil(max / SECTIONS);
-const makeAxisProps = (c: Colors, hidden: boolean) => ({
-  noOfSections: SECTIONS,
-  yAxisThickness: 0,
-  yAxisLabelWidth: AXIS_W,
-  yAxisTextStyle: { fontSize: 10, color: c.muted },
-  formatYLabel: (label: string) => {
-    if (hidden) return "";
-    const n = Number(label);
-    return n > 0 ? formatCompact(n) : "0";
-  },
-  xAxisThickness: 1,
-  xAxisColor: c.line,
-  rulesType: "dashed" as const,
-  rulesColor: c.line,
-  dashWidth: 3,
-  dashGap: 5,
-  disableScroll: true,
-});
+const yOf = (ratio: number) => PAD + (1 - ratio) * (CHART_H - PAD - PAD_B);
+
+/** Kurva halus monoton: tidak pernah melewati nilai titik datanya. */
+function smoothPath(p: { x: number; y: number }[]) {
+  if (p.length < 2) return "";
+  const d = p.slice(1).map((q, i) => (q.y - p[i].y) / (q.x - p[i].x));
+  const m = p.map((_, i) => {
+    const a = d[i - 1] ?? d[0];
+    const b = d[i] ?? d[d.length - 1];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  return p.slice(1).reduce((path, q, i) => {
+    const h = (q.x - p[i].x) / 3;
+    return `${path} C${p[i].x + h} ${p[i].y + m[i] * h} ${q.x - h} ${q.y - m[i + 1] * h} ${q.x} ${q.y}`;
+  }, `M${p[0].x} ${p[0].y}`);
+}
+
+function YAxis({ max }: { max: number }) {
+  const styles = useThemedStyles(createStyles);
+  const { mask } = usePrivacy(); // sebelumnya: const { hidden } = usePrivacy();
+  return (
+    <View style={{ width: AXIS_W, height: CHART_H }}>
+      {GRID.map((g) => (
+        <Text
+          key={g}
+          style={[
+            styles.axis,
+            { position: "absolute", left: 0, width: AXIS_W, top: yOf(g) - 7 },
+          ]}
+        >
+          {g === 0 ? "0" : mask(formatCompact(max * g))}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+function GridLines({
+  width,
+  baseline = true,
+}: {
+  width: number;
+  baseline?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Svg width={width} height={CHART_H} style={StyleSheet.absoluteFill}>
+      {GRID.filter((g) => baseline || g > 0).map((g) => (
+        <Line
+          key={g}
+          x1={0}
+          x2={width}
+          y1={yOf(g)}
+          y2={yOf(g)}
+          stroke={c.line}
+          strokeWidth={1}
+          strokeDasharray={g ? "3 5" : undefined}
+        />
+      ))}
+    </Svg>
+  );
+}
 
 export function ChartCard({
   title,
@@ -126,37 +177,31 @@ function Empty({
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.empty}>
-      <MaterialCommunityIcons name={icon} size={20} color={c.muted} />
-      <Text style={styles.emptyText}>{text}</Text>
+      <MaterialCommunityIcons name={icon} size={22} color={c.muted} />
+      <Text style={styles.cardSub}>{text}</Text>
     </View>
   );
 }
 
 function Stat({
-  icon,
   tint,
   label,
   value,
 }: {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   tint: string;
   label: string;
   value: string;
 }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.stat}>
-      <View
-        style={[styles.statIcon, { backgroundColor: withAlpha(tint, 0.12) }]}
-      >
-        <MaterialCommunityIcons name={icon} size={14} color={tint} />
+    <View style={[styles.stat, { backgroundColor: withAlpha(tint, 0.1) }]}>
+      <View style={styles.statHead}>
+        <View style={[styles.dot, { backgroundColor: tint }]} />
+        <Text style={styles.axis}>{label}</Text>
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.statLabel}>{label}</Text>
-        <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-          {value}
-        </Text>
-      </View>
+      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -177,67 +222,32 @@ export function BarTrendChart({
   currency: string;
 }) {
   const { t } = useTranslation();
-  const c = useColors();
   const chart = useChart();
   const styles = useThemedStyles(createStyles);
+  const { money } = usePrivacy();
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
-  const { money, mask, hidden } = usePrivacy();
   const n = points.length;
-  const idx = Math.min(sel ?? n - 1, n - 1);
-  const current = points[idx];
   const max = Math.max(0, ...points.flatMap((p) => [p.income, p.expense]));
-
   if (n === 0 || max === 0)
     return <Empty icon="chart-bar" text={t("charts.emptyData")} />;
 
-  const plotW = Math.max(0, w - AXIS_W - 0);
-  const gw = plotW / n;
-  const bw = Math.max(8, Math.min(14, gw * 0.5));
-  const inner = 3;
-  const groupW = bw * 2 + inner;
-  const between = Math.max(4, gw - groupW);
-
-  const data = points.flatMap((p, i) => {
-    const active = i === idx;
-    const pick = () => setSel(i);
-    return [
-      {
-        value: p.income,
-        label: p.label,
-        labelWidth: groupW,
-        labelTextStyle: {
-          fontSize: 11,
-          color: active ? c.ink : c.muted,
-          fontWeight: active ? ("500" as const) : ("400" as const),
-        },
-        spacing: inner,
-        frontColor: active ? chart.income : withAlpha(chart.income, 0.4),
-        onPress: pick,
-      },
-      {
-        value: p.expense,
-        spacing: between,
-        frontColor: active ? chart.expense : withAlpha(chart.expense, 0.4),
-        onPress: pick,
-      },
-    ];
-  });
+  const idx = Math.min(sel ?? n - 1, n - 1);
+  const current = points[idx];
+  const top = niceMax(max);
+  const barH = (v: number) => (v > 0 ? Math.max(3, yOf(0) - yOf(v / top)) : 0);
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ gap: 0 }} accessibilityLiveRegion="polite">
+      <View style={{ gap: 6 }} accessibilityLiveRegion="polite">
         <Text style={styles.periodTitle}>{current.title}</Text>
-        <View style={styles.statBox}>
+        <View style={{ flexDirection: "row", gap: 8 }}>
           <Stat
-            icon="arrow-down"
             tint={chart.income}
             label={t("charts.income")}
             value={money(current.income, currency)}
           />
-          <View style={styles.statLine} />
           <Stat
-            icon="arrow-up"
             tint={chart.expense}
             label={t("charts.expense")}
             value={money(current.expense, currency)}
@@ -245,25 +255,55 @@ export function BarTrendChart({
         </View>
       </View>
 
-      <View
-        style={{ minHeight: CHART_BOX }}
-        onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-      >
-        {w > 0 ? (
-          <BarChart
-            {...makeAxisProps(c, hidden)}
-            data={data}
-            width={plotW}
-            height={CHART_H}
-            maxValue={niceMax(max)}
-            barWidth={bw}
-            initialSpacing={Math.max(0, (gw - groupW) / 5)}
-            endSpacing={0}
-            barBorderTopLeftRadius={3}
-            barBorderTopRightRadius={3}
-            isAnimated={true}
-          />
-        ) : null}
+      <View style={{ flexDirection: "row" }}>
+        <YAxis max={top} />
+        <View
+          style={{ flex: 1 }}
+          onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
+        >
+          {w > 0 ? <GridLines width={w} /> : null}
+          <View style={{ flexDirection: "row" }}>
+            {points.map((p, i) => {
+              const active = i === idx;
+              return (
+                <Pressable
+                  key={p.key}
+                  onPress={() => setSel(i)}
+                  accessibilityRole="button"
+                  accessibilityLabel={p.title}
+                  accessibilityState={{ selected: active }}
+                  style={{ flex: 1, alignItems: "center" }}
+                >
+                  <View
+                    style={[styles.barGroup, { opacity: active ? 1 : 0.35 }]}
+                  >
+                    <View
+                      style={[
+                        styles.bar,
+                        {
+                          height: barH(p.income),
+                          backgroundColor: chart.income,
+                        },
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.bar,
+                        {
+                          height: barH(p.expense),
+                          backgroundColor: chart.expense,
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.xLabel, active && styles.xLabelOn]}>
+                    {p.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -290,116 +330,144 @@ export function AreaChart({
   const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
+  const { money } = usePrivacy();
   const [w, setW] = useState(0);
+  const [sel, setSel] = useState<number | null>(null);
   const lineColor = color ?? c.primary;
 
   const n = points.length;
   const total = points.reduce((s, p) => s + p.value, 0);
   const max = Math.max(0, ...points.map((p) => p.value));
-
   if (n === 0 || max === 0)
     return <Empty icon="pulse" text={t("charts.emptyExpense")} />;
 
-  const plotW = Math.max(0, w - AXIS_W - 8);
-  const spacing = n > 1 ? plotW / (n - 1) : 0;
-  const X_SHIFT = 0;
-  const LW = 48;
-  const { money, mask, hidden } = usePrivacy();
+  const top = niceMax(max);
+  const inset = 6;
+  const step = n > 1 ? (w - inset * 2) / (n - 1) : 0;
+  const pts = points.map((p, i) => ({
+    x: inset + i * step,
+    y: yOf(Math.max(0, p.value) / top),
+  }));
+  const line = w > 0 ? smoothPath(pts) : "";
+  const active = sel !== null && sel < n ? sel : null;
+  const marker = pts[active ?? points.findIndex((p) => p.value === max)];
   const ticks = Array.from(
     new Set([0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1]),
   );
-  const data = points.map((p) => ({ value: p.value, title: p.title }));
+  const pick = (e: GestureResponderEvent) => {
+    if (step > 0)
+      setSel(
+        Math.max(
+          0,
+          Math.min(n - 1, Math.round((e.nativeEvent.locationX - inset) / step)),
+        ),
+      );
+  };
 
   return (
     <View style={{ gap: space.md }}>
       <View style={styles.summaryRow} accessibilityLiveRegion="polite">
         <View style={{ flex: 1 }}>
-          <Text style={styles.summaryValue}>{money(total, currency)}</Text>
-          <Text style={styles.summaryTitle}>{caption}</Text>
+          <Text style={styles.summaryValue}>
+            {money(active === null ? total : points[active].value, currency)}
+          </Text>
+          <Text style={styles.cardSub}>
+            {active === null ? caption : points[active].title}
+          </Text>
         </View>
         <Text style={styles.hint}>{t("charts.dragHint")}</Text>
       </View>
 
-      <View
-        style={{ minHeight: CHART_BOX }}
-        onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-      >
-        {w > 0 ? (
-          <>
-            <LineChart
-              {...makeAxisProps(c, hidden)}
-              data={data}
-              areaChart
-              curved
-              width={plotW}
-              height={CHART_H}
-              xAxisLabelsHeight={0}
-              maxValue={niceMax(max)}
-              spacing={spacing}
-              initialSpacing={0}
-              endSpacing={0}
-              color={lineColor}
-              thickness={2}
-              hideDataPoints
-              startFillColor={lineColor}
-              endFillColor={lineColor}
-              startOpacity={0.22}
-              endOpacity={0}
-              isAnimated={true}
-              pointerConfig={{
-                pointerStripColor: withAlpha(lineColor, 0.3),
-                pointerStripWidth: 1,
-                pointerColor: lineColor,
-                radius: 4,
-                pointerLabelWidth: 132,
-                pointerLabelHeight: 48,
-                autoAdjustPointerLabelPosition: true,
-                pointerLabelComponent: (items: any[]) => (
-                  <View style={styles.tooltip}>
-                    <Text style={styles.tooltipTitle} numberOfLines={1}>
-                      {items[0]?.title}
-                    </Text>
-                    <Text style={styles.tooltipValue} numberOfLines={1}>
-                      {money(items[0]?.value ?? 0, currency)}
-                    </Text>
-                  </View>
-                ),
-              }}
-            />
+      <View style={{ flexDirection: "row" }}>
+        <YAxis max={top} />
+        <View style={{ flex: 1 }}>
+          <View
+            style={{ height: CHART_H }}
+            onLayout={(e: LayoutChangeEvent) =>
+              setW(e.nativeEvent.layout.width)
+            }
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={pick}
+            onResponderMove={pick}
+          >
+            {w > 0 ? (
+              <View pointerEvents="none">
+                <GridLines width={w} baseline={false} />
+                <Svg width={w} height={CHART_H}>
+                  <Defs>
+                    <LinearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                      <Stop
+                        offset="0"
+                        stopColor={lineColor}
+                        stopOpacity={0.28}
+                      />
+                      <Stop offset="1" stopColor={lineColor} stopOpacity={0} />
+                    </LinearGradient>
+                  </Defs>
+                  {line ? (
+                    <Path
+                      d={`${line} L${pts[n - 1].x} ${yOf(0)} L${pts[0].x} ${yOf(0)} Z`}
+                      fill="url(#areaFill)"
+                    />
+                  ) : null}
+                  {line ? (
+                    <Path
+                      d={line}
+                      fill="none"
+                      stroke={lineColor}
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : null}
+                  {active !== null ? (
+                    <Line
+                      x1={marker.x}
+                      x2={marker.x}
+                      y1={PAD}
+                      y2={yOf(0)}
+                      stroke={withAlpha(lineColor, 0.35)}
+                      strokeWidth={1}
+                    />
+                  ) : null}
+                  <Circle
+                    cx={marker.x}
+                    cy={marker.y}
+                    r={4.5}
+                    fill={lineColor}
+                    stroke={c.surface}
+                    strokeWidth={2}
+                  />
+                </Svg>
+              </View>
+            ) : null}
+          </View>
 
-            {/* Label sumbu X, tepat di bawah titik datanya */}
-            <View
-              style={{
-                height: LABEL_H,
-                marginLeft: AXIS_W + X_SHIFT,
-                width: plotW,
-              }}
-            >
-              {ticks.map((i) => {
-                const first = i === 0;
-                const last = i === n - 1;
-                const x = i * spacing;
-                return (
+          <View style={{ height: 18 }}>
+            {w > 0
+              ? ticks.map((i) => (
                   <Text
                     key={points[i].key}
                     numberOfLines={1}
-                    style={{
-                      position: "absolute",
-                      top: 4,
-                      width: LW,
-                      left: first ? 0 : last ? plotW - LW : x - LW / 2,
-                      textAlign: first ? "left" : last ? "right" : "center",
-                      fontSize: 11,
-                      color: c.muted,
-                    }}
+                    style={[
+                      styles.axis,
+                      {
+                        position: "absolute",
+                        top: 2,
+                        width: 48,
+                        left:
+                          i === 0 ? 0 : i === n - 1 ? w - 48 : pts[i].x - 24,
+                        textAlign:
+                          i === 0 ? "left" : i === n - 1 ? "right" : "center",
+                      },
+                    ]}
                   >
                     {points[i].label}
                   </Text>
-                );
-              })}
-            </View>
-          </>
-        ) : null}
+                ))
+              : null}
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -424,24 +492,21 @@ export function DonutChart({
   const { t } = useTranslation();
   const c = useColors();
   const styles = useThemedStyles(createStyles);
+  const { money, mask } = usePrivacy();
   const [sel, setSel] = useState<string | null>(null);
   const total = items.reduce((s, i) => s + i.value, 0);
   if (total <= 0)
     return <Empty icon="chart-pie-outline" text={t("charts.emptyExpense")} />;
-  const { money, mask } = usePrivacy();
-  const RADIUS = 78;
-  const THICK = 18;
+
+  const RADIUS = 82;
   const selected = items.find((i) => i.key === sel) ?? null;
   const toggle = (key: string) => setSel((cur) => (cur === key ? null : key));
-  const defaultCenter = centerLabel ?? t("charts.total");
-
   const data = items.map((item) => ({
     value: item.value,
     color:
       selected && selected.key !== item.key
         ? withAlpha(item.color, 0.3)
         : item.color,
-    focused: selected?.key === item.key,
     onPress: () => toggle(item.key),
   }));
 
@@ -452,26 +517,25 @@ export function DonutChart({
           data={data}
           donut
           radius={RADIUS}
-          innerRadius={RADIUS - THICK}
+          innerRadius={RADIUS - 16}
           innerCircleColor={c.surface}
-          strokeWidth={2}
+          strokeWidth={3}
           strokeColor={c.surface}
-          extraRadius={4}
-          isAnimated={true}
+          isAnimated
           centerLabelComponent={() => (
             <View style={styles.donutCenter}>
-              <Text style={styles.donutLabel} numberOfLines={1}>
-                {selected ? selected.label : defaultCenter}
+              <Text style={styles.axis} numberOfLines={1}>
+                {selected ? selected.label : (centerLabel ?? t("charts.total"))}
               </Text>
               <Text
-                style={styles.donutValue}
+                style={styles.summaryValue}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
                 {mask(formatCompact(selected ? selected.value : total))}
               </Text>
               {selected ? (
-                <Text style={styles.donutLabel}>
+                <Text style={styles.axis}>
                   {Math.round((selected.value / total) * 100)}%
                 </Text>
               ) : null}
@@ -483,6 +547,7 @@ export function DonutChart({
       <View style={{ gap: 2 }}>
         {items.map((item) => {
           const active = selected?.key === item.key;
+          const pct = (item.value / total) * 100;
           return (
             <Pressable
               key={item.key}
@@ -491,16 +556,26 @@ export function DonutChart({
               accessibilityState={{ selected: active }}
               style={[styles.legendRow, active && { backgroundColor: c.paper }]}
             >
-              <View style={[styles.swatch, { backgroundColor: item.color }]} />
-              <Text style={styles.legendName} numberOfLines={1}>
-                {item.label}
-              </Text>
-              <Text style={styles.legendPct}>
-                {Math.round((item.value / total) * 100)}%
-              </Text>
-              <Text style={styles.legendAmount} numberOfLines={1}>
-                {money(item.value, currency)}
-              </Text>
+              <View style={styles.legendHead}>
+                <View style={[styles.dot, { backgroundColor: item.color }]} />
+                <Text style={styles.legendName} numberOfLines={1}>
+                  {item.label}
+                </Text>
+                <Text style={styles.axis}>{Math.round(pct)}%</Text>
+                <Text style={styles.legendAmount} numberOfLines={1}>
+                  {money(item.value, currency)}
+                </Text>
+              </View>
+              <View style={styles.track}>
+                <View
+                  style={{
+                    width: `${pct}%`,
+                    height: "100%",
+                    borderRadius: 2,
+                    backgroundColor: item.color,
+                  }}
+                />
+              </View>
             </Pressable>
           );
         })}
@@ -522,52 +597,37 @@ const createStyles = (c: Colors) =>
     },
     cardTitle: { fontSize: 14, fontWeight: "600", color: c.ink },
     cardSub: { fontSize: 12, color: c.muted },
-
     empty: {
       alignItems: "center",
       justifyContent: "center",
       gap: 6,
-      minHeight: CHART_BOX,
+      minHeight: CHART_H + 40,
       borderRadius: R,
       borderWidth: 1,
       borderStyle: "dashed",
       borderColor: c.line,
     },
-    emptyText: { fontSize: 12, color: c.muted },
-
-    /* ringkasan */
+    axis: { fontSize: 11, color: c.muted },
     periodTitle: { fontSize: 13, fontWeight: "600", color: c.ink },
-    statBox: {
+    stat: { flex: 1, padding: 10, borderRadius: R, gap: 2 },
+    statHead: { flexDirection: "row", alignItems: "center", gap: 6 },
+    statValue: { fontSize: 15, fontWeight: "700", color: c.ink },
+    dot: { width: 8, height: 8, borderRadius: 4 },
+    barGroup: {
+      height: CHART_H,
       flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 8,
-      paddingHorizontal: 10,
-      borderRadius: R,
-      backgroundColor: c.paper,
+      alignItems: "flex-end",
+      gap: 3,
+      paddingBottom: PAD_B,
     },
-    stat: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-    statIcon: {
-      width: 24,
-      height: 24,
-      borderRadius: R - 2,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    statLabel: { fontSize: 11, color: c.muted },
-    statValue: { fontSize: 13, fontWeight: "600", color: c.ink },
-    statLine: {
-      width: StyleSheet.hairlineWidth,
-      alignSelf: "stretch",
-      marginHorizontal: 10,
-      backgroundColor: c.line,
-    },
-
+    bar: { width: 12, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+    xLabel: { fontSize: 11, color: c.muted, height: 18 },
+    xLabelOn: { color: c.ink, fontWeight: "600" },
     summaryRow: {
       flexDirection: "row",
       alignItems: "flex-start",
       gap: space.md,
     },
-    summaryTitle: { fontSize: 12, color: c.muted, marginTop: 1 },
     summaryValue: {
       fontSize: 18,
       fontWeight: "700",
@@ -575,53 +635,30 @@ const createStyles = (c: Colors) =>
       letterSpacing: -0.3,
     },
     hint: { fontSize: 11, color: c.placeholder, marginTop: 4 },
-
-    /* tooltip grafik harian: latar = ink, teks = paper, jadi selalu kontras */
-    tooltip: {
-      paddingVertical: 6,
-      paddingHorizontal: 10,
-      borderRadius: R,
-      backgroundColor: c.ink,
-      gap: 1,
-    },
-    tooltipTitle: { fontSize: 11, color: withAlpha("#FFFFFF", 0) && c.muted },
-    tooltipValue: { fontSize: 13, fontWeight: "600", color: c.paper },
-
-    /* donut */
     donutCenter: {
       alignItems: "center",
       justifyContent: "center",
-      maxWidth: 90,
+      maxWidth: 100,
     },
-    donutLabel: { fontSize: 11, color: c.muted },
-    donutValue: {
-      fontSize: 18,
-      fontWeight: "700",
-      color: c.ink,
-      letterSpacing: -0.3,
-    },
-
     legendRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.sm,
-      paddingVertical: 7,
+      gap: 6,
+      paddingVertical: 8,
       paddingHorizontal: space.sm,
       borderRadius: R - 2,
     },
-    swatch: { width: 8, height: 8, borderRadius: 2 },
+    legendHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
     legendName: { flex: 1, fontSize: 13, fontWeight: "500", color: c.ink },
-    legendPct: {
-      fontSize: 12,
-      color: c.muted,
-      width: 36,
-      textAlign: "right",
-    },
     legendAmount: {
       fontSize: 13,
       fontWeight: "600",
       color: c.ink,
       minWidth: 88,
       textAlign: "right",
+    },
+    track: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: c.track,
+      marginLeft: 16,
     },
   });

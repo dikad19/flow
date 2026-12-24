@@ -19,8 +19,9 @@ import {
   withAlpha,
   type Colors,
 } from "../lib/theme";
+import { AvatarFrame } from "./AvatarFrame";
+import { Skeleton } from "./Skeleton";
 
-// Radius dikembalikan ke nilai asli
 const R = 6;
 const MAX_MEMBERS_SHOWN = 3;
 const AVATAR_SIZE = 24;
@@ -37,11 +38,36 @@ type Action = {
   badge?: number;
 };
 
-/**
- * Ringkasan satu space di dashboard: info singkat, hal yang butuh perhatian,
- * dan pintasan ke fitur space. Untuk banyak space, bungkus dengan
- * <SpaceCarousel> (lihat SpaceCarousel.tsx).
- */
+export function SpaceWidgetSkeleton({ rows = 3 }: { rows?: number }) {
+  const styles = useThemedStyles(makeStyles);
+  const bone = (box: number, width: number, height: number) => (
+    <View style={{ height: box, justifyContent: "center" }}>
+      <Skeleton tone="dark" width={width} height={height} radius={4} />
+    </View>
+  );
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          {bone(20, 90, 13)}
+          {bone(16, 160, 10)}
+        </View>
+        <Skeleton tone="dark" width={40} height={24} radius={12} />
+      </View>
+
+      <View>
+        {Array.from({ length: rows }, (_, i) => (
+          <View key={i} style={[styles.row, i > 0 && styles.rowDivider]}>
+            <Skeleton tone="dark" width={28} height={28} radius={4} />
+            {bone(18, 110, 11)}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export function SpaceWidget({
   space,
   detail,
@@ -182,7 +208,6 @@ export function SpaceWidget({
           </Text>
         </View>
         {shownMembers.length > 0 ? (
-          // Dekoratif: jumlah anggota sudah ada di meta
           <View
             style={styles.avatars}
             accessible={false}
@@ -190,12 +215,15 @@ export function SpaceWidget({
           >
             {shownMembers.map((m, i) => (
               <View key={m.id} style={[styles.ring, i > 0 && styles.overlap]}>
-                <Avatar
-                  avatarKey={m.avatarKey}
-                  avatarUrl={m.avatarUrl}
-                  name={m.nickname || m.name || m.username}
-                  size={AVATAR_SIZE}
-                />
+                <AvatarFrame size={AVATAR_SIZE} bordered={false}>
+                  <Avatar
+                    circle
+                    avatarKey={m.avatarKey}
+                    avatarUrl={m.avatarUrl}
+                    name={m.nickname || m.name || m.username}
+                    size={AVATAR_SIZE}
+                  />
+                </AvatarFrame>
               </View>
             ))}
             {extra > 0 ? (
@@ -399,14 +427,14 @@ const makeStyles = (c: Colors) =>
       borderRadius: R,
     },
     headerText: { flex: 1, gap: 2 },
-    name: { fontSize: 15, fontWeight: "600", color: c.ink },
-    meta: { fontSize: 12, color: c.muted },
+    name: { fontSize: 15, fontWeight: "600", color: c.ink, lineHeight: 20 },
+    meta: { fontSize: 12, color: c.muted, lineHeight: 16 },
 
     avatars: { flexDirection: "row", alignItems: "center" },
-    // cincin warna kartu supaya avatar bertumpuk terlihat terpisah
     ring: {
-      padding: 2,
-      borderRadius: (AVATAR_SIZE + 4) / 2,
+      borderRadius: 999,
+      borderWidth: 1.5,
+      borderColor: c.primary,
       backgroundColor: c.surface,
     },
     overlap: { marginLeft: -8 },
@@ -475,7 +503,13 @@ const makeStyles = (c: Colors) =>
       justifyContent: "center",
       backgroundColor: c.primarySoft,
     },
-    rowTitle: { flex: 1, fontSize: 13, fontWeight: "500", color: c.ink },
+    rowTitle: {
+      flex: 1,
+      fontSize: 13,
+      fontWeight: "500",
+      color: c.ink,
+      lineHeight: 18,
+    },
     badge: {
       minWidth: 18,
       height: 18,

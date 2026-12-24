@@ -40,7 +40,7 @@ export type Colors = {
   errorLine: string;
 };
 
-const LIGHT_PRIMARY = "#0F183D";
+const LIGHT_PRIMARY = "#263B63";
 const LIGHT_ACCENT = "#E0186C";
 const light: Colors = {
   primary: LIGHT_PRIMARY,

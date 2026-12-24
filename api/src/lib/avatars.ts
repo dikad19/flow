@@ -17,6 +17,8 @@ export const AVATAR_KEYS = [
   "avatar_16",
   "avatar_17",
   "avatar_18",
+  "avatar_19",
+  "avatar_20",
 ] as const;
 
 export type Gender = "MALE" | "FEMALE";
@@ -42,6 +44,8 @@ export const AVATARS_BY_GENDER: Record<Gender, readonly string[]> = {
     "avatar_16",
     "avatar_17",
     "avatar_18",
+    "avatar_19",
+    "avatar_20",
   ],
   FEMALE: [
     "avatar_01",
@@ -62,6 +66,8 @@ export const AVATARS_BY_GENDER: Record<Gender, readonly string[]> = {
     "avatar_16",
     "avatar_17",
     "avatar_18",
+    "avatar_19",
+    "avatar_20",
   ],
 };
 

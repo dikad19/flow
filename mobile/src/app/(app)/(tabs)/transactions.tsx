@@ -34,6 +34,7 @@ import { useLoad } from "../../../lib/useLoad";
 import { BottomSheet } from "../../../components/BottomSheet";
 import { usePrivacy } from "../../../lib/privacy";
 import { PrivacyToggle } from "../../../components/PrivacyToggle";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
 const R = 6;
 const BTN_H = 32;
@@ -42,7 +43,6 @@ const RETRY_H = 36;
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 type Filter = "ALL" | TxType;
 
-// Label diambil dari i18n: transactions.filters.<key>
 const FILTERS: { key: Filter; icon: IconName }[] = [
   { key: "ALL", icon: "apps" },
   { key: "EXPENSE", icon: "arrow-up" },
@@ -354,6 +354,8 @@ export default function TransactionsScreen() {
       onRefresh={() => {
         refresh();
         summary.refresh();
+        wallets.refresh();
+        categories.refresh();
       }}
       onScroll={onScroll}
       stickyHeader={

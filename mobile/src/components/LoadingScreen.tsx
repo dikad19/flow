@@ -10,6 +10,7 @@ import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { useResolvedScheme } from "../lib/themeMode";
 
 const LOGO = require("../../assets/logo.png");
+const LOGO_DARK = require("../../assets/logo-dark.png");
 const LOGO_SIZE = 30;
 
 export function LoadingScreen({
@@ -58,8 +59,8 @@ export function LoadingScreen({
         accessibilityLabel="Flow"
       >
         <Image
-          source={LOGO}
-          style={[s.logo, isDark ? { tintColor: c.primary } : null]}
+          source={isDark ? LOGO_DARK : LOGO}
+          style={s.logo}
           resizeMode="contain"
         />
         <Text style={s.brandText}>Flow</Text>

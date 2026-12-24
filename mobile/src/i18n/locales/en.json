@@ -5,28 +5,46 @@
     "loadError": "Failed to load data",
     "save": "Save"
   },
+
+  "layout": {
+    "title": "Customize Layout",
+    "reset": "Reset to Default",
+    "up": "Move Up",
+    "down": "Move Down",
+    "due": "{{count}} bills due. View Calendar",
+    "spaces": "Shared Spaces",
+    "wallets": "Wallets",
+    "recent": "Recent Transactions",
+    "budgets": "Budgets",
+    "insight": "Insights",
+    "calendar": "Bill Calendar",
+    "quest": "Quests",
+    "impulse": "Impulse Spending",
+    "ai": "AI Insights"
+  },
+
   "landing": {
     "relax": {
       "title": "Log it fast, then relax",
-      "body": "Scan receipts and set bill reminders, so you don't have to remember it all."
+      "body": "Just scan your receipts and set bill reminders, so you don't have to keep it all in your head."
     },
     "together": {
       "title": "Manage money together",
-      "body": "Share a space with your partner or friends and track spending as a team."
+      "body": "Share a space with your partner or friends and track spending as a team, so everyone stays on the same page."
     },
     "snack": {
       "title": "Treat yourself, don't binge",
-      "body": "Put it on your wishlist first. Still want it after the wait? Then buy it."
+      "body": "Craving something new? Put it on your wishlist first. Still want it after the wait? Then go ahead and buy it."
     },
     "home": {
       "title": "For the people at home",
-      "body": "Keep your family's budgets and wallets in one place."
+      "body": "Keep your family's budgets and wallets in one place, so household needs stay organized and easy to track."
     },
     "goal": {
       "title": "Step by step to the top",
-      "body": "Set savings goals, earn EXP, and level up."
+      "body": "Set savings goals, earn EXP as you make progress, and level up one step at a time until you reach the top."
     },
-    "register": "Create account",
+    "register": "Let's Get Started",
     "login": "Log in",
     "terms": "Terms",
     "privacy": "Privacy Policy"
@@ -290,6 +308,10 @@
     "editProfile": "Edit profile",
     "logout": "Log out",
     "deleteAccount": "Delete account",
+    "manageSpaces": "Manage spaces",
+    "about": "About",
+    "terms": "Terms of service",
+    "privacy": "Privacy policy",
     "enablePin": "Enable PIN",
     "enablePinHint": "Lock the app with a 6-digit PIN",
     "disablePin": "Disable PIN",

@@ -11,14 +11,14 @@ import Animated, {
 import { useResolvedScheme } from "../lib/themeMode";
 
 const LOGO = require("../../assets/logo.png");
+const LOGO_DARK = require("../../assets/logo-dark.png");
 const FLAP_EVERY_MS = 15 * 1000;
 const REST_DEG = -2;
 const UP_DEG = 9;
 const DOWN_DEG = -6;
 const ease = Easing.inOut(Easing.sin);
-const LOGO_DARK_TINT = "#B8C7E8"; // biru-navy terang, kontras di latar gelap
+const LOGO_DARK_TINT = "#B8C7E8";
 
-/** Logo Flow dengan sayap yang mengepak berkala. Hormati "reduce motion". */
 export function AnimatedLogo({
   size = 28,
   style,
@@ -72,12 +72,8 @@ export function AnimatedLogo({
   return (
     <Animated.View style={wingStyle}>
       <Image
-        source={LOGO}
-        style={[
-          { width: size, height: size },
-          isDark ? { tintColor: LOGO_DARK_TINT } : null,
-          style,
-        ]}
+        source={isDark ? LOGO_DARK : LOGO}
+        style={[{ width: size, height: size }, style]}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />

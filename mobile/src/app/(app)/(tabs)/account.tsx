@@ -251,12 +251,18 @@ export default function AccountScreen() {
               accessibilityLabel={t("account.editProfile")}
               style={({ pressed }) => pressed && { opacity: 0.85 }}
             >
-              <Avatar
-                circle
-                avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
-                name={displayName}
-                size={88}
-              />
+              <View style={styles.avatarRing}>
+                <View style={styles.avatarClip}>
+                  <View style={styles.avatarZoom}>
+                    <Avatar
+                      circle
+                      avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
+                      name={displayName}
+                      size={88}
+                    />
+                  </View>
+                </View>
+              </View>
               <View style={styles.editBadge}>
                 <MaterialCommunityIcons
                   name="pencil"
@@ -271,24 +277,33 @@ export default function AccountScreen() {
             <Text style={styles.handle} numberOfLines={1}>
               @{user?.username}
             </Text>
+            {active ? (
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/spaces/[spaceId]",
+                    params: { spaceId: active.id },
+                  })
+                }
+                accessibilityRole="button"
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.spacePill,
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="wallet-outline"
+                  size={14}
+                  color={colors.primary}
+                />
+                <Text style={styles.spacePillText} numberOfLines={1}>
+                  {active.name} - {roleLabel(active.role)}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
 
-          {/* Statistik: kartu sama seperti di HeroSummary */}
-          <View style={styles.statsCard}>
-            <ProfileStat
-              value={spaces.length}
-              label={t("account.stats.spaces")}
-            />
-            <View style={styles.statLine} />
-            <ProfileStat
-              value={active?.memberCount ?? 0}
-              label={t("account.stats.members")}
-            />
-            <View style={styles.statLine} />
-            <ProfileStat value={unread} label={t("ui.notifications")} />
-          </View>
-
-          {/* Banner: space aktif */}
           {active ? (
             <Pressable
               onPress={() =>
@@ -360,60 +375,15 @@ export default function AccountScreen() {
       ) : null}
 
       <SettingsSection title={t("account.mySpaces")}>
-        {loading ? (
-          <SpaceSkeleton />
-        ) : error && spaces.length === 0 ? (
-          <SettingsRow
-            icon="cloud-off-outline"
-            title={t("account.loadSpacesFailed")}
-            subtitle={error}
-            onPress={reload}
-          />
-        ) : spaces.length === 0 ? (
-          <SettingsRow
-            icon="layers-outline"
-            title={t("account.noSpacesTitle")}
-            subtitle={t("account.noSpacesBody")}
-            onPress={() => router.push("/spaces/new")}
-          />
-        ) : (
-          <SettingsRow
-            leading={
-              active ? <SpaceEmoji type={active.type} size={32} /> : undefined
-            }
-            icon={active ? undefined : "layers-outline"}
-            title={
-              active
-                ? active.name
-                : t("account.chooseSpace", { defaultValue: "Pilih space" })
-            }
-            subtitle={
-              active
-                ? `${t("account.active")} · ${typeLabel(active.type)} · ${roleLabel(active.role)}`
-                : t("account.chooseSpaceHint", {
-                    defaultValue: "Belum ada space yang aktif",
-                  })
-            }
-            onPress={() => router.push("/spaces")}
-            right={
-              <View style={styles.spaceMeta}>
-                <View style={styles.countChip}>
-                  <Text style={styles.countChipText}>
-                    {t("account.spaceCount", {
-                      count: spaces.length,
-                      defaultValue: "{{count}} space",
-                    })}
-                  </Text>
-                </View>
-                <MaterialCommunityIcons
-                  name="chevron-right"
-                  size={16}
-                  color={colors.placeholder}
-                />
-              </View>
-            }
-          />
-        )}
+        <SettingsRow
+          icon="layers-outline"
+          title={t("account.manageSpaces")}
+          subtitle={error && spaces.length === 0 ? error : undefined}
+          value={loading ? "…" : String(spaces.length)}
+          onPress={
+            error && spaces.length === 0 ? reload : () => router.push("/spaces")
+          }
+        />
         <SettingsRow
           icon="account-search-outline"
           title={t("searchUsers.title")}
@@ -531,6 +501,19 @@ export default function AccountScreen() {
         />
       </SettingsSection>
 
+      <SettingsSection title={t("account.about")}>
+        <SettingsRow
+          icon="file-document-outline"
+          title={t("account.terms")}
+          onPress={() => router.push("/terms")}
+        />
+        <SettingsRow
+          icon="shield-check-outline"
+          title={t("account.privacy")}
+          onPress={() => router.push("/privacy")}
+        />
+      </SettingsSection>
+
       <SettingsSection>
         <SettingsRow
           icon="logout"
@@ -538,20 +521,24 @@ export default function AccountScreen() {
           danger
           onPress={onLogout}
         />
-        <SettingsRow
-          icon="trash-can-outline"
-          title={t("account.deleteAccount")}
-          danger
-          onPress={() => router.push("/profile/delete")}
-        />
-        <View style={{ height: 20 }} />
       </SettingsSection>
+
+      <Pressable
+        onPress={() => router.push("/profile/delete")}
+        accessibilityRole="button"
+        hitSlop={8}
+        style={styles.deleteLink}
+      >
+        <Text style={styles.deleteText}>{t("account.deleteAccount")}</Text>
+      </Pressable>
     </Screen>
   );
 }
 
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
+    deleteLink: { alignSelf: "center", paddingVertical: 8, marginBottom: 20 },
+    deleteText: { fontSize: 12, color: c.error },
     screenTitle: {
       fontSize: 16,
       lineHeight: 28,
@@ -567,6 +554,18 @@ const makeStyles = (c: Colors) =>
       borderColor: c.line,
       backgroundColor: c.surface,
     },
+    avatarRing: {
+      borderRadius: 999,
+      borderWidth: 2,
+      borderColor: c.primary,
+    },
+    avatarClip: {
+      width: 88,
+      height: 88,
+      borderRadius: 44,
+      overflow: "hidden",
+    },
+    avatarZoom: { transform: [{ scale: 1.01 }] },
     themeThumb: {
       position: "absolute",
       top: TOGGLE_PAD,
@@ -626,7 +625,25 @@ const makeStyles = (c: Colors) =>
       color: c.ink,
     },
     handle: { fontSize: 13, color: c.muted, maxWidth: "100%" },
-
+    spacePill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      maxWidth: "100%",
+      marginTop: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    spacePillText: {
+      flexShrink: 1,
+      fontSize: 12,
+      fontWeight: "500",
+      color: c.ink,
+    },
     statLine: {
       width: StyleSheet.hairlineWidth,
       alignSelf: "stretch",

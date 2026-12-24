@@ -1,11 +1,16 @@
-import { Children, ReactNode } from "react";
+import { Children, Fragment, isValidElement, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 
 // Sama dengan layar lain
 const R = 6;
-
+const flatten = (node: ReactNode): ReactNode[] =>
+  Children.toArray(node).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? flatten(child.props.children)
+      : [child],
+  );
 export function SettingsSection({
   title,
   children,
@@ -14,13 +19,14 @@ export function SettingsSection({
   children: ReactNode;
 }) {
   const s = useThemedStyles(createStyles);
-  const rows = Children.toArray(children);
   return (
     <View style={s.section}>
       {title ? <Text style={s.sectionTitle}>{title}</Text> : null}
       <View style={s.card}>
-        {rows.map((child, i) => (
-          <View key={i}>{child}</View>
+        {flatten(children).map((child, i) => (
+          <View key={i} style={i > 0 && s.divider}>
+            {child}
+          </View>
         ))}
       </View>
     </View>
@@ -146,20 +152,24 @@ export function SettingsRow({
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     section: { gap: 6 },
-
     card: {
-      gap: 4,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+      overflow: "hidden",
     },
     row: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-      paddingHorizontal: 8,
+      paddingHorizontal: 10,
       paddingVertical: 8,
-      backgroundColor: c.paper,
-      borderRadius: R,
     },
-    divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
+    divider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.line,
+    },
 
     sectionTitle: {
       marginLeft: 6,

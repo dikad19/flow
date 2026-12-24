@@ -14,18 +14,21 @@ import { useAuth } from "../../../lib/auth";
 import { AVATAR_KEYS } from "../../../lib/avatars";
 import { hasRole } from "../../../lib/spaces";
 import { useSpaces } from "../../../lib/SpaceContext";
-import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
-
+import {
+  useColors,
+  useThemedStyles,
+  withAlpha,
+  type Colors,
+} from "../../../lib/theme";
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 type BottomTabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
 >[0];
 
-const BAR_HEIGHT = 45;
+const BAR_HEIGHT = 50;
 const BAR_PAD = 5;
 const EASE = Easing.out(Easing.cubic);
 
-// [ikon aktif, ikon non-aktif]
 const TAB_ICONS: Record<string, [IconName, IconName]> = {
   home: ["home-variant", "home-variant-outline"],
   transactions: ["swap-vertical-bold", "swap-vertical"],
@@ -131,11 +134,13 @@ function CustomTabBar({ state, descriptors }: BottomTabBarProps) {
               >
                 {route.name === "plus" ? (
                   <View style={styles.cta}>
-                    <MaterialCommunityIcons
-                      name="plus"
-                      size={22}
-                      color={colors.primary}
-                    />
+                    <View style={styles.cta}>
+                      <MaterialCommunityIcons
+                        name="plus"
+                        size={22}
+                        color="#FFFFFF"
+                      />
+                    </View>
                   </View>
                 ) : route.name === "account" ? (
                   <AvatarIcon focused={focused} />
@@ -210,13 +215,18 @@ const makeStyles = (c: Colors) =>
       bottom: 0,
       left: 0,
       borderRadius: BAR_HEIGHT / 2,
-      backgroundColor: c.primarySoft,
+      backgroundColor: withAlpha(c.primary, 0.12),
     },
-    item: { flex: 1, alignItems: "center", justifyContent: "center" },
     cta: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       alignItems: "center",
       justifyContent: "center",
+      backgroundColor: c.primary,
     },
+    item: { flex: 1, alignItems: "center", justifyContent: "center" },
+
     avatarRing: {
       padding: 1,
       borderRadius: 14,

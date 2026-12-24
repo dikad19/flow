@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { levelColor } from "../lib/levelAssets";
 import type { Progress } from "../lib/progress";
 import { useThemedStyles, type Colors } from "../lib/theme";
+import { AvatarFrame } from "./AvatarFrame";
 
 const R = 6;
 
@@ -18,12 +19,14 @@ export function LevelCard({ progress }: { progress: Progress }) {
 
   return (
     <View style={styles.card}>
-      <Avatar
-        circle
-        avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
-        name={user?.name ?? user?.username}
-        size={70}
-      />
+      <AvatarFrame size={70}>
+        <Avatar
+          circle
+          avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
+          name={user?.name ?? user?.username}
+          size={70}
+        />
+      </AvatarFrame>
 
       <Text style={styles.name} numberOfLines={1}>
         {progress.levelName}

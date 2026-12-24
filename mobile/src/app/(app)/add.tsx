@@ -64,6 +64,7 @@ import {
   type ReactNode,
 } from "react";
 import { router, useFocusEffect } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const R = 6;
 const FIELD_H = 32;
@@ -158,100 +159,42 @@ function TypeTabs({
   );
 }
 
-function InputField({
+function Row({
+  icon,
   label,
-  value,
-  onChangeText,
-  placeholder,
-  maxLength,
-  error,
-  prefix,
-  big,
-  autoFocus,
-  keyboardType,
-  inputMode,
-  returnKeyType,
-  right,
-  side,
-  hideLabel,
+  children,
 }: {
+  icon: IconName;
   label: string;
-  hideLabel?: boolean;
-  value: string;
-  onChangeText: (v: string) => void;
-  placeholder?: string;
-  maxLength?: number;
-  error?: string;
-  prefix?: string;
-  big?: boolean;
-  autoFocus?: boolean;
-  keyboardType?: TextInputProps["keyboardType"];
-  inputMode?: TextInputProps["inputMode"];
-  returnKeyType?: TextInputProps["returnKeyType"];
-  right?: ReactNode;
-  side?: ReactNode;
+  children: ReactNode;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: 6 }}>
-      {hideLabel ? null : <Text style={styles.fieldLabel}>{label}</Text>}
-      <View style={styles.fieldRow}>
-        <View
-          style={[
-            styles.fieldBox,
-            { flex: 1, minWidth: 0 },
-            big && styles.fieldBoxBig,
-            focused && { borderColor: colors.primary },
-            !!error && { borderColor: colors.error },
-          ]}
-        >
-          {prefix ? (
-            <Text style={[styles.prefix, big && styles.prefixBig]}>
-              {prefix}
-            </Text>
-          ) : null}
-          <TextInput
-            style={[styles.fieldInput, big && styles.fieldInputBig]}
-            value={value}
-            onChangeText={onChangeText}
-            placeholder={placeholder}
-            placeholderTextColor={colors.muted}
-            maxLength={maxLength}
-            autoFocus={autoFocus}
-            keyboardType={keyboardType}
-            inputMode={inputMode}
-            returnKeyType={returnKeyType}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            accessibilityLabel={label}
-          />
-          {right}
-        </View>
-        {side}
-      </View>
-      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+    <View style={styles.row}>
+      <MaterialCommunityIcons name={icon} size={17} color={colors.muted} />
+      <Text style={styles.rowLabel}>{label}</Text>
+      <View style={styles.rowRight}>{children}</View>
     </View>
   );
 }
 
 function SelectField<T extends string>({
+  icon,
   label,
   sheetTitle,
   value,
   options,
   onChange,
   error,
-  half,
 }: {
+  icon: IconName;
   label: string;
   sheetTitle?: string;
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
   error?: string;
-  half?: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -260,8 +203,7 @@ function SelectField<T extends string>({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={[{ gap: 6 }, half && { flex: 1, minWidth: 0 }]}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+    <View>
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
@@ -270,22 +212,22 @@ function SelectField<T extends string>({
           value: current?.label ?? t("addTx.select.unselected"),
           interpolation: { escapeValue: false },
         })}
-        style={({ pressed }) => [
-          styles.fieldBox,
-          !!error && { borderColor: colors.error },
-          pressed && { opacity: 0.8 },
-        ]}
+        style={({ pressed }) => pressed && { opacity: 0.7 }}
       >
-        <Text style={styles.selectValue} numberOfLines={1}>
-          {current?.label ?? t("addTx.select.choose")}
-        </Text>
-        <MaterialCommunityIcons
-          name="chevron-down"
-          size={16}
-          color={colors.muted}
-        />
+        <Row icon={icon} label={label}>
+          <Text style={styles.rowValue} numberOfLines={1}>
+            {current?.label ?? t("addTx.select.choose")}
+          </Text>
+          <MaterialCommunityIcons
+            name="chevron-right"
+            size={16}
+            color={colors.placeholder}
+          />
+        </Row>
       </Pressable>
-      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.fieldError, styles.rowError]}>{error}</Text>
+      ) : null}
 
       <BottomSheet
         visible={open}
@@ -337,230 +279,173 @@ function SelectField<T extends string>({
   );
 }
 
-const CAT_LIMIT = 8;
+const QUICK = 3;
+const usageKey = (spaceId: string, type: TxType) =>
+  `catUsage:${spaceId}:${type}`;
 
-function CategoryPicker({
+async function readUsage(key: string): Promise<Record<string, number>> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(key)) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+async function bumpUsage(key: string, id: string) {
+  const usage = await readUsage(key);
+  usage[id] = (usage[id] ?? 0) + 1;
+  await AsyncStorage.setItem(key, JSON.stringify(usage)).catch(() => {});
+}
+
+function CategoryField({
   categories,
   value,
   onChange,
   error,
+  storageKey,
 }: {
   categories: Category[];
   value: string | null;
   onChange: (id: string) => void;
   error?: string;
+  storageKey: string;
 }) {
   const { t } = useTranslation();
-  const [w, setW] = useState(0);
-  const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const cols = 4;
-  const gap = 8;
-  const tileW = w ? Math.floor((w - gap * (cols - 1)) / cols) : 0;
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
-  if (categories.length === 0) {
-    return <Text style={styles.hint}>{t("addTx.categories.empty")}</Text>;
-  }
+  const { height } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [usage, setUsage] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let alive = true;
+    readUsage(storageKey).then((u) => alive && setUsage(u));
+    return () => {
+      alive = false;
+    };
+  }, [storageKey]);
+
+  const current = categories.find((c) => c.id === value);
+  const quick = [...categories]
+    .sort((a, b) => (usage[b.id] ?? 0) - (usage[a.id] ?? 0))
+    .slice(0, QUICK);
+  if (current && !quick.includes(current)) quick[quick.length - 1] = current;
 
   const q = query.trim().toLowerCase();
-  const searching = q.length > 0;
-  const collapsible = !searching && categories.length > CAT_LIMIT;
+  const results = categories.filter((c) =>
+    categoryLabel(c.name).toLowerCase().includes(q),
+  );
 
-  let shown: Category[];
-  if (searching) {
-    shown = categories.filter((c) =>
-      categoryLabel(c.name).toLowerCase().includes(q),
-    );
-  } else if (collapsible && !expanded) {
-    shown = categories.slice(0, CAT_LIMIT);
-    const picked = categories.find((c) => c.id === value);
-    if (picked && !shown.includes(picked)) shown[CAT_LIMIT - 1] = picked;
-  } else {
-    shown = categories;
-  }
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+  const pick = (id: string) => {
+    onChange(id);
+    close();
+  };
 
   return (
-    <View style={{ gap: 8 }}>
-      {categories.length > CAT_LIMIT ? (
-        <View
-          style={[styles.fieldBox, focused && { borderColor: colors.primary }]}
+    <View style={styles.catField}>
+      <Text style={styles.sectionTitle}>{t("addTx.category")}</Text>
+      <View style={styles.quickRow}>
+        {quick.map((c) => {
+          const selected = c.id === value;
+          return (
+            <Pressable
+              key={c.id}
+              onPress={() => onChange(c.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={[styles.quickTile, selected && styles.quickTileOn]}
+            >
+              <Glyph
+                name={CategoryIconName(c.icon)}
+                size={30}
+                tint={colors.primary}
+                bg="transparent"
+              />
+              <Text style={styles.catLabel} numberOfLines={2}>
+                {categoryLabel(c.name)}
+              </Text>
+            </Pressable>
+          );
+        })}
+        <Pressable
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          style={styles.quickTile}
         >
           <MaterialCommunityIcons
-            name="magnify"
-            size={16}
+            name="dots-grid"
+            size={26}
             color={colors.muted}
           />
-          <TextInput
-            style={styles.fieldInput}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t("addTx.categories.search")}
-            placeholderTextColor={colors.muted}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            returnKeyType="search"
-            autoCorrect={false}
-            accessibilityLabel={t("addTx.categories.search")}
-          />
-          {query ? (
-            <Pressable
-              onPress={() => setQuery("")}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t("addTx.categories.clearSearch")}
-            >
-              <MaterialCommunityIcons
-                name="close-circle"
-                size={16}
-                color={colors.muted}
-              />
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-
-      <View
-        style={styles.catGrid}
-        onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t("addTx.category")}
-      >
-        {w > 0
-          ? shown.map((c) => {
-              const selected = c.id === value;
-              return (
-                <Pressable
-                  key={c.id}
-                  onPress={() => onChange(c.id)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={categoryLabel(c.name)}
-                  style={({ pressed }) => [
-                    styles.catTile,
-                    { width: tileW },
-                    selected && styles.catTileActive,
-                    pressed && { opacity: 0.8 },
-                  ]}
-                >
-                  <Glyph
-                    name={CategoryIconName(c.icon)}
-                    size={28}
-                    tint={colors.primary}
-                    bg="transparent"
-                  />
-                  <Text
-                    style={[
-                      styles.catLabel,
-                      selected && { color: colors.primary },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {categoryLabel(c.name)}
-                  </Text>
-                </Pressable>
-              );
-            })
-          : null}
-      </View>
-
-      {searching && shown.length === 0 ? (
-        <Text style={styles.hint}>{t("addTx.categories.noMatch")}</Text>
-      ) : null}
-
-      {collapsible ? (
-        <Pressable
-          onPress={() => setExpanded((e) => !e)}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={styles.more}
-        >
-          <Text style={styles.moreText}>
-            {expanded
-              ? t("addTx.categories.showLess")
-              : t("addTx.categories.showAll", { total: categories.length })}
+          <Text style={styles.catLabel}>
+            {t("addTx.categories.more", { defaultValue: "Lainnya" })}
           </Text>
         </Pressable>
+      </View>
+      {error ? (
+        <Text style={[styles.fieldError, styles.rowError]}>{error}</Text>
       ) : null}
 
-      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
-    </View>
-  );
-}
-
-function ToggleRow({
-  title,
-  description,
-  value,
-  onValueChange,
-  icon = "lock-outline",
-}: {
-  title: string;
-  description: string;
-  value: boolean;
-  onValueChange: (v: boolean) => void;
-  icon?: IconName;
-}) {
-  const colors = useColors();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.toggleRow}>
-      <MaterialCommunityIcons name={icon} size={18} color={colors.ink} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.toggleTitle}>{title}</Text>
-        <Text style={styles.hint}>{description}</Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: colors.line, true: colors.primary }}
-        thumbColor="#FFFFFF"
-        accessibilityLabel={title}
-        {...{ activeThumbColor: "#FFFFFF" }}
-      />
-    </View>
-  );
-}
-
-function KindTabs({
-  value,
-  onChange,
-}: {
-  value: Kind;
-  onChange: (k: Kind) => void;
-}) {
-  const { t } = useTranslation();
-  const styles = useThemedStyles(makeStyles);
-  const opts: { key: Kind; label: string }[] = [
-    { key: "PLANNED", label: t("addTx.kind.planned") },
-    { key: "IMPULSE", label: t("addTx.kind.impulse") },
-  ];
-  return (
-    <View style={styles.segment} accessibilityRole="radiogroup">
-      {opts.map((o) => {
-        const selected = o.key === value;
-        return (
-          <Pressable
-            key={o.key}
-            onPress={() => onChange(o.key)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            style={({ pressed }) => [
-              styles.segItem,
-              selected && styles.segItemLight,
-              pressed && !selected && { opacity: 0.7 },
-            ]}
+      <BottomSheet visible={open} onClose={close} title={t("addTx.category")}>
+        <View style={{ gap: space.sm }}>
+          {categories.length > 8 ? (
+            <View style={{ marginTop: 5 }}>
+              <View style={[styles.fieldBox, { minHeight: 40 }]}>
+                <MaterialCommunityIcons
+                  name="magnify"
+                  size={18}
+                  color={colors.muted}
+                />
+                <TextInput
+                  style={styles.fieldInput}
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t("addTx.categories.search")}
+                  placeholderTextColor={colors.muted}
+                  autoCorrect={false}
+                />
+              </View>
+            </View>
+          ) : null}
+          <ScrollView
+            style={{ maxHeight: height * 0.45 }}
+            contentContainerStyle={styles.catGrid}
+            keyboardShouldPersistTaps="handled"
           >
-            <Text
-              style={[styles.segText, selected && styles.segTextLight]}
-              numberOfLines={1}
-            >
-              {o.label}
+            {results.map((c) => (
+              <Pressable
+                key={c.id}
+                onPress={() => pick(c.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: c.id === value }}
+                style={[styles.catTile, c.id === value && styles.catTileActive]}
+              >
+                <Glyph
+                  name={CategoryIconName(c.icon)}
+                  size={28}
+                  tint={colors.primary}
+                  bg="transparent"
+                />
+                <Text style={styles.catLabel} numberOfLines={2}>
+                  {categoryLabel(c.name)}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {results.length === 0 ? (
+            <Text style={styles.hint}>
+              {categories.length === 0
+                ? t("addTx.categories.empty")
+                : t("addTx.categories.noMatch")}
             </Text>
-          </Pressable>
-        );
-      })}
+          ) : null}
+        </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -1057,6 +942,8 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     setSubmitting(true);
     try {
       await financeApi.createTransaction(spaceId, body);
+      if (body.categoryId)
+        await bumpUsage(usageKey(spaceId, type), body.categoryId);
       if (router.canGoBack()) router.back();
       else router.replace("/");
     } catch (e) {
@@ -1102,20 +989,6 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     label: t(`addTx.days.${k}`),
   }));
 
-  const dateSelect = (
-    <SelectField<DayChoice>
-      half={!isTransfer}
-      label={t("addTx.date")}
-      sheetTitle={t("addTx.dateSheet")}
-      value={day}
-      options={dayOptions}
-      onChange={(d) => {
-        setDay(d);
-        clear("date");
-      }}
-    />
-  );
-
   return (
     <Screen
       footer={
@@ -1146,329 +1019,325 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
         }}
       />
 
-      <View style={styles.section}>
-        <SectionTitle>{t("addTx.amount")}</SectionTitle>
-        <InputField
-          big
-          hideLabel
-          label={t("addTx.amount")}
-          prefix="Rp"
-          placeholder="0"
-          value={groupThousands(digitsOnly(amountText))}
-          onChangeText={(v) => {
-            setAmountText(digitsOnly(v));
-            clear("amount");
-          }}
-          error={errors.amount}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          maxLength={18}
-          autoFocus
-          side={
-            type === "EXPENSE" ? (
-              <Pressable
-                onPress={pickScanSource}
-                disabled={scanning}
-                accessibilityRole="button"
-                accessibilityLabel={t("addTx.scan.button", {
-                  defaultValue: "Scan struk",
-                })}
-                style={({ pressed }) => [
-                  styles.scanBtn,
-                  (pressed || scanning) && { opacity: 0.7 },
-                ]}
-              >
-                {scanning ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : (
-                  <MaterialCommunityIcons
-                    name="line-scan"
-                    size={16}
-                    color={colors.primary}
-                  />
-                )}
-              </Pressable>
-            ) : undefined
-          }
-        />
+      <View>
+        <View
+          style={[
+            styles.amountBox,
+            !!errors.amount && { borderColor: colors.error },
+          ]}
+        >
+          <Text style={styles.amountPrefix}>Rp</Text>
+          <TextInput
+            style={styles.amountInput}
+            value={groupThousands(digitsOnly(amountText))}
+            onChangeText={(v) => {
+              setAmountText(digitsOnly(v));
+              clear("amount");
+            }}
+            placeholder="0"
+            placeholderTextColor={colors.placeholder}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={18}
+            autoFocus
+            accessibilityLabel={t("addTx.amount")}
+          />
+          {type === "EXPENSE" ? (
+            <Pressable
+              onPress={pickScanSource}
+              disabled={scanning}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t("addTx.scan.button", {
+                defaultValue: "Scan struk",
+              })}
+              style={styles.scanIcon}
+            >
+              {scanning ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <MaterialCommunityIcons
+                  name="line-scan"
+                  size={18}
+                  color={colors.primary}
+                />
+              )}
+            </Pressable>
+          ) : null}
+        </View>
+        {errors.amount ? (
+          <Text style={styles.fieldError}>{errors.amount}</Text>
+        ) : null}
       </View>
 
       {unmatched ? (
-        <View style={styles.walletHint}>
-          <MaterialCommunityIcons
-            name="wallet-outline"
-            size={18}
-            color={colors.primary}
-          />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.toggleTitle} numberOfLines={1}>
-              {t("addTx.scan.noWallet", {
-                name: unmatched.name,
-                defaultValue: 'Dompet "{{name}}" belum ada',
-                interpolation: { escapeValue: false },
-              })}
-            </Text>
-            <Text style={styles.hint}>
-              {t("addTx.scan.noWalletBody", {
-                defaultValue:
-                  "Pilih dompet lain di bawah, atau buat yang baru.",
-              })}
-            </Text>
-          </View>
-          <Pressable
-            onPress={createWalletFromScan}
-            hitSlop={8}
-            accessibilityRole="button"
-          >
-            <Text style={styles.scanText}>
-              {t("addTx.scan.createWallet", { defaultValue: "Buat" })}
-            </Text>
-          </Pressable>
-        </View>
+        <Pressable onPress={createWalletFromScan} style={styles.walletHint}>
+          <Text style={[styles.hint, { flex: 1 }]} numberOfLines={2}>
+            {t("addTx.scan.noWallet", {
+              name: unmatched.name,
+              defaultValue: 'Dompet "{{name}}" belum ada',
+              interpolation: { escapeValue: false },
+            })}
+          </Text>
+          <Text style={styles.scanText}>
+            {t("addTx.scan.createWallet", { defaultValue: "Buat" })}
+          </Text>
+        </Pressable>
       ) : null}
 
       {!isTransfer ? (
-        <View style={styles.section}>
-          <SectionTitle>{t("addTx.category")}</SectionTitle>
-          <CategoryPicker
-            categories={categories}
-            value={categoryId}
-            error={errors.category}
-            onChange={(id) => {
-              setCategoryId(id);
-              clear("category");
-            }}
-          />
-        </View>
+        <CategoryField
+          categories={categories}
+          value={categoryId}
+          error={errors.category}
+          storageKey={usageKey(spaceId, type)}
+          onChange={(id) => {
+            setCategoryId(id);
+            clear("category");
+          }}
+        />
       ) : null}
 
-      {type === "EXPENSE" ? (
-        <View style={styles.section}>
-          <SectionTitle>{t("addTx.kind.title")}</SectionTitle>
-          <KindTabs
-            value={kind}
-            onChange={(k) => {
-              setKind(k);
-              setKindPicked(true);
-            }}
-          />
-          <Text style={styles.hint}>{t("addTx.kind.hint")}</Text>
-        </View>
-      ) : null}
-
-      <View style={styles.section}>
-        <SectionTitle>{t("addTx.detail")}</SectionTitle>
-        <Card style={{ gap: space.sm, borderRadius: R }}>
-          {isTransfer ? (
-            <>
-              <View style={styles.pair}>
-                <SelectField
-                  half
-                  label={t("addTx.fromWallet")}
-                  value={walletId}
-                  options={walletOptions}
-                  onChange={(id) => {
-                    setWalletSel(id);
-                    setUnmatched(null);
-                    clear("wallet");
-                  }}
-                />
-                <SelectField
-                  half
-                  label={t("addTx.toWallet")}
-                  value={toWalletId}
-                  options={walletOptions.filter((o) => o.value !== walletId)}
-                  onChange={(id) => {
-                    setToWalletSel(id);
-                    clear("toWallet");
-                  }}
-                  error={errors.toWallet}
-                />
-              </View>
-              <InputField
-                label={t("addTx.fee")}
-                prefix="Rp"
-                placeholder="0"
+      <View style={styles.group}>
+        <SelectField
+          icon="wallet-outline"
+          label={isTransfer ? t("addTx.fromWallet") : t("addTx.wallet")}
+          value={walletId}
+          options={walletOptions}
+          onChange={(id) => {
+            setWalletSel(id);
+            setUnmatched(null);
+            clear("wallet");
+          }}
+        />
+        {isTransfer ? (
+          <>
+            <SelectField
+              icon="wallet-plus-outline"
+              label={t("addTx.toWallet")}
+              value={toWalletId}
+              options={walletOptions.filter((o) => o.value !== walletId)}
+              error={errors.toWallet}
+              onChange={(id) => {
+                setToWalletSel(id);
+                clear("toWallet");
+              }}
+            />
+            <Row icon="cash-minus" label={t("addTx.fee")}>
+              <TextInput
+                style={styles.rowInput}
                 value={groupThousands(digitsOnly(feeText))}
                 onChangeText={(v) => setFeeText(digitsOnly(v))}
+                placeholder="0"
+                placeholderTextColor={colors.muted}
                 keyboardType="number-pad"
-                inputMode="numeric"
                 maxLength={12}
               />
-              {dateSelect}
-            </>
-          ) : (
-            <View style={styles.pair}>
-              <SelectField
-                half
-                label={t("addTx.wallet")}
-                value={walletId}
-                options={walletOptions}
-                onChange={(id) => {
-                  setWalletSel(id);
-                  setUnmatched(null);
-                  clear("wallet");
+            </Row>
+          </>
+        ) : null}
+        <SelectField<DayChoice>
+          icon="calendar-blank-outline"
+          label={t("addTx.date")}
+          sheetTitle={t("addTx.dateSheet")}
+          value={day}
+          options={dayOptions}
+          onChange={(d) => {
+            setDay(d);
+            clear("date");
+          }}
+        />
+        {day === "custom" ? (
+          <>
+            <Row icon="calendar-edit" label={t("addTx.customDate")}>
+              <TextInput
+                style={styles.rowInput}
+                value={customDay}
+                onChangeText={(v) => {
+                  setCustomDay(v);
+                  clear("date");
                 }}
+                placeholder={t("addTx.customDatePlaceholder")}
+                placeholderTextColor={colors.muted}
+                keyboardType="numbers-and-punctuation"
+                maxLength={10}
               />
-              {dateSelect}
-            </View>
-          )}
-
-          {day === "custom" ? (
-            <InputField
-              label={t("addTx.customDate")}
-              placeholder={t("addTx.customDatePlaceholder")}
-              value={customDay}
-              onChangeText={(v) => {
-                setCustomDay(v);
-                clear("date");
-              }}
-              error={errors.date}
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-          ) : null}
-
-          <InputField
-            label={t("addTx.note")}
+            </Row>
+            {errors.date ? (
+              <Text style={[styles.fieldError, styles.rowError]}>
+                {errors.date}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+        <Row icon="pencil-outline" label={t("addTx.note")}>
+          <TextInput
+            style={styles.rowInput}
+            value={title}
+            onChangeText={setTitle}
             placeholder={
               isTransfer
                 ? t("addTx.notePlaceholderTransfer")
                 : t("addTx.notePlaceholderExpense")
             }
-            value={title}
-            onChangeText={setTitle}
+            placeholderTextColor={colors.muted}
             maxLength={100}
             returnKeyType="done"
           />
-        </Card>
+        </Row>
+        {type === "EXPENSE" ? (
+          <Row icon="lightning-bolt-outline" label={t("addTx.kind.title")}>
+            {(["PLANNED", "IMPULSE"] as Kind[]).map((k) => (
+              <Pressable
+                key={k}
+                onPress={() => {
+                  setKind(k);
+                  setKindPicked(true);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: kind === k }}
+                style={[styles.kindPill, kind === k && styles.kindPillOn]}
+              >
+                <Text
+                  style={[styles.segText, kind === k && styles.segTextActive]}
+                >
+                  {t(
+                    k === "PLANNED"
+                      ? "addTx.kind.planned"
+                      : "addTx.kind.impulse",
+                  )}
+                </Text>
+              </Pressable>
+            ))}
+          </Row>
+        ) : null}
+        {isShared ? (
+          <Row icon="lock-outline" label={t("addTx.private.title")}>
+            <Switch
+              value={visibility === "PRIVATE"}
+              onValueChange={(on) => setVisibility(on ? "PRIVATE" : "SHARED")}
+              trackColor={{ false: colors.line, true: colors.primary }}
+              thumbColor="#FFFFFF"
+              {...{ activeThumbColor: "#FFFFFF" }}
+            />
+          </Row>
+        ) : null}
+        {canSplit ? (
+          <Row icon="account-group-outline" label={t("addTx.split.title")}>
+            <Switch
+              value={splitOn}
+              onValueChange={toggleSplit}
+              trackColor={{ false: colors.line, true: colors.primary }}
+              thumbColor="#FFFFFF"
+              {...{ activeThumbColor: "#FFFFFF" }}
+            />
+          </Row>
+        ) : null}
       </View>
 
-      {isShared ? (
-        <ToggleRow
-          title={t("addTx.private.title")}
-          description={t("addTx.private.description")}
-          value={visibility === "PRIVATE"}
-          onValueChange={(on) => setVisibility(on ? "PRIVATE" : "SHARED")}
-        />
-      ) : null}
-
-      {canSplit ? (
-        <View style={styles.section}>
-          <ToggleRow
-            icon="account-group-outline"
-            title={t("addTx.split.title")}
-            description={t("addTx.split.description")}
-            value={splitOn}
-            onValueChange={toggleSplit}
-          />
-          {splitOn ? (
-            <Card style={{ gap: space.sm, borderRadius: R }}>
-              <SplitModeTabs value={splitMode} onChange={changeSplitMode} />
-              {members.map((m) => {
-                const on = splitIds.includes(m.userId);
-                const label = m.nickname || m.name || m.username;
-                return (
-                  <View
-                    key={m.userId}
-                    style={[styles.optionRow, on && styles.optionRowActive]}
+      {splitting ? (
+        <Card style={{ gap: space.sm, borderRadius: R }}>
+          <SplitModeTabs value={splitMode} onChange={changeSplitMode} />
+          {members.map((m) => {
+            const on = splitIds.includes(m.userId);
+            const label = m.nickname || m.name || m.username;
+            return (
+              <View
+                key={m.userId}
+                style={[styles.optionRow, on && styles.optionRowActive]}
+              >
+                <Pressable
+                  onPress={() => toggleMember(m.userId)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  style={styles.memberPick}
+                >
+                  <MaterialCommunityIcons
+                    name={on ? "checkbox-marked" : "checkbox-blank-outline"}
+                    size={22}
+                    color={on ? colors.primary : colors.line}
+                  />
+                  <Text
+                    style={[
+                      styles.optionLabel,
+                      on && { color: colors.primary },
+                    ]}
+                    numberOfLines={1}
                   >
-                    <Pressable
-                      onPress={() => toggleMember(m.userId)}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                      style={styles.memberPick}
-                    >
-                      <MaterialCommunityIcons
-                        name={on ? "checkbox-marked" : "checkbox-blank-outline"}
-                        size={22}
-                        color={on ? colors.primary : colors.line}
-                      />
-                      <Text
-                        style={[
-                          styles.optionLabel,
-                          on && { color: colors.primary },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {label}
-                        {m.userId === user?.id
-                          ? ` ${t("addTx.split.you")}`
-                          : ""}
-                      </Text>
-                    </Pressable>
-                    {on && splitMode !== "EQUAL" ? (
-                      <View style={styles.splitInput}>
-                        {splitMode === "AMOUNT" ? (
-                          <Text style={styles.unit}>Rp</Text>
-                        ) : null}
-                        <TextInput
-                          style={styles.splitInputText}
-                          value={
-                            splitMode === "AMOUNT"
-                              ? groupThousands(splitValues[m.userId] ?? "")
-                              : (splitValues[m.userId] ?? "")
-                          }
-                          onChangeText={(v) => {
-                            clear("split");
-                            setSplitValues((cur) => ({
-                              ...cur,
-                              [m.userId]: digitsOnly(v),
-                            }));
-                          }}
-                          placeholder="0"
-                          placeholderTextColor={colors.muted}
-                          keyboardType="number-pad"
-                          inputMode="numeric"
-                          maxLength={splitMode === "PERCENT" ? 3 : 15}
-                          accessibilityLabel={label}
-                        />
-                        {splitMode === "PERCENT" ? (
-                          <Text style={styles.unit}>%</Text>
-                        ) : null}
-                      </View>
+                    {label}
+                    {m.userId === user?.id ? ` ${t("addTx.split.you")}` : ""}
+                  </Text>
+                </Pressable>
+                {on && splitMode !== "EQUAL" ? (
+                  <View style={styles.splitInput}>
+                    {splitMode === "AMOUNT" ? (
+                      <Text style={styles.unit}>Rp</Text>
+                    ) : null}
+                    <TextInput
+                      style={styles.splitInputText}
+                      value={
+                        splitMode === "AMOUNT"
+                          ? groupThousands(splitValues[m.userId] ?? "")
+                          : (splitValues[m.userId] ?? "")
+                      }
+                      onChangeText={(v) => {
+                        clear("split");
+                        setSplitValues((cur) => ({
+                          ...cur,
+                          [m.userId]: digitsOnly(v),
+                        }));
+                      }}
+                      placeholder="0"
+                      placeholderTextColor={colors.muted}
+                      keyboardType="number-pad"
+                      inputMode="numeric"
+                      maxLength={splitMode === "PERCENT" ? 3 : 15}
+                      accessibilityLabel={label}
+                    />
+                    {splitMode === "PERCENT" ? (
+                      <Text style={styles.unit}>%</Text>
                     ) : null}
                   </View>
-                );
+                ) : null}
+              </View>
+            );
+          })}
+          {splitMode === "EQUAL" && perPerson > 0 ? (
+            <Text style={styles.hint}>
+              {t("addTx.split.perPerson", {
+                amount: "Rp" + groupThousands(String(perPerson)),
+                interpolation: { escapeValue: false },
               })}
-              {splitMode === "EQUAL" && perPerson > 0 ? (
-                <Text style={styles.hint}>
-                  {t("addTx.split.perPerson", {
-                    amount: "Rp" + groupThousands(String(perPerson)),
+            </Text>
+          ) : null}
+          {splitMode !== "EQUAL" && splitTarget > 0 ? (
+            <Text
+              style={[
+                styles.hint,
+                splitRemaining !== 0 && { color: colors.error },
+              ]}
+            >
+              {splitRemaining >= 0
+                ? t("addTx.split.remaining", {
+                    value:
+                      splitMode === "PERCENT"
+                        ? `${splitRemaining}%`
+                        : "Rp" + groupThousands(String(splitRemaining)),
+                    interpolation: { escapeValue: false },
+                  })
+                : t("addTx.split.over", {
+                    value:
+                      splitMode === "PERCENT"
+                        ? `${-splitRemaining}%`
+                        : "Rp" + groupThousands(String(-splitRemaining)),
                     interpolation: { escapeValue: false },
                   })}
-                </Text>
-              ) : null}
-              {splitMode !== "EQUAL" && splitTarget > 0 ? (
-                <Text
-                  style={[
-                    styles.hint,
-                    splitRemaining !== 0 && { color: colors.error },
-                  ]}
-                >
-                  {splitRemaining >= 0
-                    ? t("addTx.split.remaining", {
-                        value:
-                          splitMode === "PERCENT"
-                            ? `${splitRemaining}%`
-                            : "Rp" + groupThousands(String(splitRemaining)),
-                        interpolation: { escapeValue: false },
-                      })
-                    : t("addTx.split.over", {
-                        value:
-                          splitMode === "PERCENT"
-                            ? `${-splitRemaining}%`
-                            : "Rp" + groupThousands(String(-splitRemaining)),
-                        interpolation: { escapeValue: false },
-                      })}
-                </Text>
-              ) : null}
-              {errors.split ? (
-                <Text style={styles.fieldError}>{errors.split}</Text>
-              ) : null}
-            </Card>
+            </Text>
           ) : null}
-        </View>
+          {errors.split ? (
+            <Text style={styles.fieldError}>{errors.split}</Text>
+          ) : null}
+        </Card>
       ) : null}
       <BottomSheet
         visible={pauseOpen}
@@ -1503,6 +1372,176 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
+    catField: { gap: 4 },
+    quickRow: { flexDirection: "row", gap: 6 },
+
+    quickTileOn: {
+      borderColor: colors.primary,
+      backgroundColor: colors.primarySoft,
+    },
+
+    quickTile: {
+      flex: 1,
+      minWidth: 0,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 10,
+      paddingHorizontal: 4,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+      minHeight: 72,
+      gap: 4,
+    },
+    quickLabel: {
+      maxWidth: "100%",
+      fontSize: 11,
+      lineHeight: 13,
+      fontWeight: "500",
+      color: colors.ink,
+      textAlign: "center",
+    },
+    catHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 44,
+      paddingHorizontal: 12,
+    },
+    chips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingBottom: 10,
+    },
+    chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      maxWidth: "100%",
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.line,
+    },
+    chipOn: { borderColor: colors.primary, backgroundColor: colors.paper },
+    chipText: {
+      flexShrink: 1,
+      fontSize: 12,
+      fontWeight: "500",
+      color: colors.ink,
+    },
+    catGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: "2%",
+      rowGap: 8,
+    },
+    catTile: {
+      width: "23.5%",
+      minHeight: 72,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      paddingVertical: 8,
+      paddingHorizontal: 4,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    catTileActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.primarySoft,
+    },
+
+    walletHint: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      padding: 10,
+      borderRadius: R,
+      backgroundColor: colors.paper,
+    },
+    amountBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 14,
+      height: 50,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    amountPrefix: { fontSize: 16, color: colors.muted },
+    amountInput: {
+      flex: 1,
+      minWidth: 0,
+      fontSize: 22,
+      fontWeight: "700",
+      color: colors.ink,
+      paddingVertical: 0,
+      ...webNoOutline,
+    },
+    scanIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: R,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.paper,
+    },
+    group: {
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+      overflow: "hidden",
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.line,
+    },
+    rowLabel: { fontSize: 13, color: colors.ink },
+    rowRight: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-end",
+      gap: 6,
+    },
+    rowValue: {
+      flexShrink: 1,
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.ink,
+    },
+    rowInput: {
+      flex: 1,
+      minWidth: 0,
+      textAlign: "right",
+      fontSize: 13,
+      color: colors.ink,
+      paddingVertical: 0,
+      ...webNoOutline,
+    },
+    rowError: { paddingHorizontal: 12, paddingVertical: 4 },
+    kindPill: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: colors.track,
+    },
+    kindPillOn: { backgroundColor: colors.primary },
     section: { gap: space.sm },
     sectionTitle: {
       fontSize: SECTION_FS,
@@ -1610,16 +1649,7 @@ const makeStyles = (colors: Colors) =>
       backgroundColor: colors.paper,
     },
     scanText: { fontSize: 13, fontWeight: "600", color: colors.primary },
-    walletHint: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.md,
-      padding: space.md,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.primary,
-      backgroundColor: colors.paper,
-    },
+
     memberPick: {
       flex: 1,
       minWidth: 0,
@@ -1649,21 +1679,7 @@ const makeStyles = (colors: Colors) =>
       paddingVertical: 0,
       ...webNoOutline,
     },
-    catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    catTile: {
-      alignItems: "center",
-      gap: 4,
-      paddingVertical: 8,
-      paddingHorizontal: 4,
-      borderRadius: R,
-      borderWidth: 1.5,
-      borderColor: colors.line,
-      backgroundColor: colors.surface,
-    },
-    catTileActive: {
-      borderColor: colors.primary,
-      backgroundColor: colors.paper,
-    },
+
     catLabel: {
       maxWidth: "100%",
       fontSize: 11,

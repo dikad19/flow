@@ -42,6 +42,8 @@ import { BottomSheet } from "./BottomSheet";
 import { useLayout } from "../lib/layout";
 import { usePrivacy } from "../lib/privacy";
 import { digitsOnly, groupThousands } from "../lib/format";
+import { Skeleton } from "./Skeleton";
+
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 // Sama dengan /wallets/new
@@ -55,6 +57,57 @@ const FREQUENCIES: { key: BillFrequency; labelKey: string }[] = [
   { key: "YEARLY", labelKey: "billCal.freq.YEARLY" },
 ];
 
+export function BillCalendarSkeleton() {
+  const s = useThemedStyles(createStyles);
+  const { isTablet } = useLayout();
+  const cellShape = isTablet ? { height: 88, borderRadius: 8 } : null;
+  const days = [0, 1, 2, 3, 4, 5, 6];
+  const bone = (box: number, width: number, height: number) => (
+    <View style={{ height: box, justifyContent: "center" }}>
+      <Skeleton tone="dark" width={width} height={height} radius={4} />
+    </View>
+  );
+
+  return (
+    <View style={s.card}>
+      <View style={s.head}>
+        <View style={{ flex: 1, gap: 1 }}>
+          {bone(18, 40, 12)}
+          {bone(15, 140, 9)}
+        </View>
+        <Skeleton tone="dark" width={26} height={26} radius={13} />
+      </View>
+
+      <View>
+        <View style={[s.weekRow, { gap: GAP }]}>
+          {days.map((i) => (
+            <View key={i} style={{ flex: 1, alignItems: "center" }}>
+              {bone(18, 10, 12)}
+            </View>
+          ))}
+        </View>
+        <View style={s.page}>
+          {days.map((i) => (
+            <View key={i} style={[s.cell, cellShape, { flex: 1 }]}>
+              {bone(21, 16, 14)}
+              <Skeleton tone="dark" width={26} height={26} radius={13} />
+            </View>
+          ))}
+        </View>
+        <View style={s.pageDots}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <View key={i} style={s.pageDot} />
+          ))}
+        </View>
+      </View>
+
+      <View style={s.detail}>
+        {bone(17, 80, 11)}
+        {bone(17, 160, 11)}
+      </View>
+    </View>
+  );
+}
 /** Warna brand (Spotify, Netflix, dst.) sengaja tetap, sama di light dan dark. */
 function billStyle(title: string): { icon: IconName; color: string } {
   const t = title.toLowerCase();
@@ -509,8 +562,10 @@ export function BillCalendar({
         ) : null}
       </View>
 
-      {/* Nama hari (tetap) + pager mingguan */}
-      <View onLayout={onLayout} style={{ overflow: "hidden" }}>
+      <View
+        onLayout={onLayout}
+        style={{ overflow: "hidden", minHeight: isTablet ? 152 : 164 }}
+      >
         {width > 0 ? (
           <>
             <View style={[s.weekRow, { gap: GAP }]}>
@@ -1233,8 +1288,8 @@ const createStyles = (c: Colors) =>
       gap: 4,
       marginBottom: 10,
     },
-    title: { fontSize: 14, fontWeight: "500", color: c.ink },
-    sub: { fontSize: 11, color: c.muted, marginTop: 1 },
+    title: { fontSize: 14, fontWeight: "500", color: c.ink, lineHeight: 18 },
+    sub: { fontSize: 11, color: c.muted, marginTop: 1, lineHeight: 15 },
 
     todayText: { fontSize: 12, fontWeight: "600", color: c.primary },
     addBtn: {
@@ -1293,6 +1348,7 @@ const createStyles = (c: Colors) =>
       fontSize: 14,
       color: c.muted,
       fontWeight: "500",
+      lineHeight: 18,
     },
     weekdayActive: { color: c.primary },
     cell: {
@@ -1363,8 +1419,13 @@ const createStyles = (c: Colors) =>
       paddingTop: 14,
       gap: 10,
     },
-    detailDate: { fontSize: 13, fontWeight: "500", color: c.ink },
-    empty: { fontSize: 13, color: c.muted },
+    detailDate: {
+      fontSize: 13,
+      fontWeight: "500",
+      color: c.ink,
+      lineHeight: 17,
+    },
+    empty: { fontSize: 13, color: c.muted, lineHeight: 17 },
 
     flowBox: {
       flexDirection: "row",

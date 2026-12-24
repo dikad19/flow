@@ -1,6 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { formatCompact, formatMoney } from "../lib/format";
@@ -17,16 +16,43 @@ import { Skeleton } from "./Skeleton";
 import { useLayout } from "../lib/layout";
 import { usePrivacy } from "../lib/privacy";
 
+import {
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useResolvedScheme } from "../lib/themeMode";
+
 const R = 6;
 const BILLS_VISIBLE = 5;
+const DOODLE =
+  Platform.OS === "web"
+    ? {
+        light: require("../../assets/images/auth-doodle/auth-doodle-light-web.png"),
+        dark: require("../../assets/images/auth-doodle/auth-doodle-dark-web.png"),
+      }
+    : {
+        light: require("../../assets/images/auth-doodle/auth-doodle-light.png"),
+        dark: require("../../assets/images/auth-doodle/auth-doodle-dark.png"),
+      };
 
 export function HeroHeader({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { contentMax, padH } = useLayout();
   const styles = useThemedStyles(createStyles);
+  const scheme = useResolvedScheme();
 
   return (
     <View style={styles.shell}>
+      <Image
+        source={scheme === "dark" ? DOODLE.dark : DOODLE.light}
+        resizeMode="repeat"
+        style={styles.doodle}
+        accessible={false}
+      />
       <View
         style={[
           styles.inner,
@@ -372,6 +398,23 @@ export function HeroSummary({
   );
 }
 
+// box = tinggi baris asli, bar = tebal balok abu-abunya
+function Bone({
+  box,
+  bar,
+  width,
+}: {
+  box: number;
+  bar: number;
+  width: number;
+}) {
+  return (
+    <View style={{ height: box, justifyContent: "center" }}>
+      <Skeleton tone="dark" width={width} height={bar} radius={4} />
+    </View>
+  );
+}
+
 export function HeroSummarySkeleton() {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
@@ -383,28 +426,34 @@ export function HeroSummarySkeleton() {
       accessibilityLabel={t("hero.loading")}
     >
       <View style={styles.summaryTop}>
-        <Skeleton width={110} height={12} />
-        <Skeleton
-          width={180}
-          height={28}
-          radius={R}
-          style={{ marginVertical: 6 }}
-        />
-        <Skeleton width={150} height={12} style={{ marginTop: 4 }} />
+        <View style={styles.labelRow}>
+          <Skeleton tone="dark" width={20} height={20} radius={R - 2} />
+          <Bone box={20} bar={12} width={120} />
+        </View>
+        <Bone box={42} bar={30} width={180} />
+        <View style={styles.balanceChip}>
+          <Bone box={16} bar={11} width={70} />
+          <Bone box={16} bar={11} width={60} />
+        </View>
+        <View style={styles.ratioWrap}>
+          <Skeleton tone="dark" width="100%" height={6} radius={3} />
+          <View style={styles.ratioLabels}>
+            <Bone box={14} bar={10} width={80} />
+            <Bone box={14} bar={10} width={60} />
+          </View>
+        </View>
       </View>
 
       <View style={styles.card}>
         <View style={styles.stats}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={{ flexDirection: "row", flex: 1 }}>
-              {i > 0 ? <View style={styles.divider} /> : null}
-              <View style={{ flex: 1, alignItems: "center", gap: 6 }}>
-                <Skeleton width={56} height={10} />
-                <Skeleton width={46} height={14} />
-                <Skeleton width={40} height={10} />
-              </View>
-            </View>
-          ))}
+          {[0, 1, 2].flatMap((i) => [
+            i > 0 ? <View key={`d${i}`} style={styles.divider} /> : null,
+            <View key={i} style={styles.stat}>
+              <Bone box={15} bar={10} width={64} />
+              <Bone box={19} bar={13} width={48} />
+              <Bone box={15} bar={10} width={56} />
+            </View>,
+          ])}
         </View>
       </View>
     </View>
@@ -489,8 +538,18 @@ const createStyles = (c: Colors) =>
       justifyContent: "space-between",
       gap: 8,
     },
-    ratioPct: { fontSize: 11, fontWeight: "600", color: c.primary },
-    ratioIncome: { flexShrink: 1, fontSize: 11, color: c.muted },
+    ratioPct: {
+      fontSize: 11,
+      fontWeight: "600",
+      color: c.primary,
+      lineHeight: 14,
+    },
+    ratioIncome: {
+      flexShrink: 1,
+      fontSize: 11,
+      color: c.muted,
+      lineHeight: 14,
+    },
 
     balanceChip: {
       marginTop: 8,
@@ -500,7 +559,7 @@ const createStyles = (c: Colors) =>
       gap: 6,
       maxWidth: "100%",
     },
-    balanceLabel: { fontSize: 12, color: c.muted },
+    balanceLabel: { fontSize: 12, color: c.muted, lineHeight: 16 },
     shell: {
       width: "100%",
       overflow: "hidden",
@@ -546,6 +605,7 @@ const createStyles = (c: Colors) =>
       flexShrink: 1,
       fontSize: 12,
       fontWeight: "600",
+      lineHeight: 16,
       color: c.ink,
     },
     rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
@@ -561,10 +621,11 @@ const createStyles = (c: Colors) =>
       backgroundColor: c.line,
       marginVertical: 2,
     },
-    statLabel: { fontSize: 11, color: c.muted },
+    statLabel: { fontSize: 11, color: c.muted, lineHeight: 15 },
     statValue: {
       fontSize: 14,
       fontWeight: "600",
+      lineHeight: 16,
       color: c.ink,
       maxWidth: "100%",
     },
@@ -573,6 +634,7 @@ const createStyles = (c: Colors) =>
       color: c.muted,
       textAlign: "center",
       maxWidth: "100%",
+      lineHeight: 15,
     },
 
     /* daftar tagihan */
@@ -618,6 +680,11 @@ const createStyles = (c: Colors) =>
       fontSize: 13,
       fontWeight: "600",
       color: c.ink,
+    },
+    doodle: {
+      ...StyleSheet.absoluteFillObject,
+      width: "100%",
+      height: "100%",
     },
     moreRow: {
       flexDirection: "row",

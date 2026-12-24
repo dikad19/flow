@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Pressable,
@@ -56,17 +56,27 @@ import { useColors, useThemedStyles, type Colors } from "../../../lib/theme";
 import { useLayout } from "../../../lib/layout";
 import { useLoad } from "../../../lib/useLoad";
 import { MonthPicker } from "../../../components/MonthPicker";
-import { BillCalendar, type DayTotals } from "../../../components/BillCalendar";
+import {
+  BillCalendar,
+  BillCalendarSkeleton,
+  type DayTotals,
+} from "../../../components/BillCalendar";
 import { billsApi } from "../../../lib/bills";
 import { useAutoRefresh } from "../../../lib/useAutoRefresh";
 import { BudgetGlance } from "../../../components/BudgetGlance";
 import { SpaceCarousel } from "../../../components/SpaceCarousel";
-import { SpaceWidget } from "../../../components/SpaceWidget";
+import {
+  SpaceWidget,
+  SpaceWidgetSkeleton,
+} from "../../../components/SpaceWidget";
 import { notificationsApi } from "../../../lib/notifications";
 import { usePrivacy } from "../../../lib/privacy";
 import { ImpulseCard } from "../../../components/ImpulseCard";
 import { AiInsightCard } from "../../../components/AiInsightCard";
 import { WalletSlider } from "../../../components/WalletSlider";
+import { LayoutSheet } from "../../../components/LayoutSheet";
+import { useDashboardLayout } from "../../../lib/useDashboardLayout";
+import { isPaid, occurrencesInMonth } from "../../../lib/bills";
 
 const RECENT_LIMIT = 5;
 const R = 6;
@@ -87,7 +97,8 @@ export default function DashboardScreen() {
       month: "long",
       year: "numeric",
     });
-
+  const layout = useDashboardLayout();
+  const [layoutOpen, setLayoutOpen] = useState(false);
   const styles = useThemedStyles(makeStyles);
   const { padH } = useLayout();
   const unread = useLoad(() =>
@@ -130,8 +141,11 @@ export default function DashboardScreen() {
   // Tepat di bawah useLoad utama, setelah `loading` tersedia
   const smooth = useSmoothLoading(loading || spacesLoading);
   const waiting = !!spaceId && !data && !error;
-  const showSkeleton = smooth || waiting;
-  // Deret waktu untuk chart; kalau gagal, chart saja yang hilang, dashboard tetap tampil
+  const showSkeleton = smooth || waiting || !layout.ready;
+  const [booted, setBooted] = useState(false);
+  useEffect(() => {
+    if (!showSkeleton && (data || error)) setBooted(true);
+  }, [showSkeleton, data, error]);
   const trendFrom = monthRange(offset - 5).from;
   const monthly = useLoad(
     () =>
@@ -285,6 +299,150 @@ export default function DashboardScreen() {
   // Kartu yang sedang terlihat: hanya kartu ini yang di-refresh berkala
   const [visibleIndex, setVisibleIndex] = useState(startIndex);
 
+  // Tagihan bulan ini yang sudah jatuh tempo dan belum dibayar
+  const y = now.getFullYear();
+  const mo = now.getMonth();
+  const colors = useColors();
+  const dueCount = (bills.data ?? []).filter((b) =>
+    occurrencesInMonth(b, y, mo).some(
+      (d) => d <= now.getDate() && !isPaid(b, new Date(y, mo, d)),
+    ),
+  ).length;
+
+  const blocks = data
+    ? {
+        calendar: active ? (
+          <BillCalendar
+            spaceId={active.id}
+            month={from}
+            currency={currency}
+            dayTotals={dayTotals}
+            bills={bills.data ?? []}
+            wallets={data.wallets.map((w) => ({ id: w.id, name: w.name }))}
+            canEdit={canAdd}
+            onChanged={bills.reload}
+          />
+        ) : null,
+        quest: (
+          <QuestWidget
+            progress={progress.data}
+            quests={quests.data}
+            onPress={() => router.push("/progress")}
+          />
+        ),
+        insight: (
+          <InsightCard
+            monthTitle={monthLabel(from)}
+            currency={currency}
+            trend={trendPoints}
+            days={dayPoints}
+            categories={donutItems}
+          />
+        ),
+        impulse: (
+          <ImpulseCard
+            impulse={data.impulse}
+            saved={data.saved}
+            currency={currency}
+            onPress={() => router.push("/wishlist")}
+          />
+        ),
+        ai: active ? <AiInsightCard spaceId={active.id} /> : null,
+        budgets: (
+          <BudgetGlance
+            budgets={budgets.data}
+            onPress={() => router.push("/budgets")}
+          />
+        ),
+        wallets:
+          data.wallets.length === 0 ? (
+            <InlineState
+              icon="wallet-outline"
+              title={t("dashboard.noWallet.title")}
+              body={t("dashboard.noWallet.body")}
+              action={
+                canAdd
+                  ? {
+                      label: t("dashboard.noWallet.action"),
+                      onPress: () => router.push("/wallets/new"),
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <View style={styles.section}>
+              <SectionHeader
+                title={t("dashboard.wallets")}
+                actionLabel={t("dashboard.manage")}
+                onAction={() => router.navigate("/wallets")}
+              />
+              <WalletSlider padH={padH}>
+                {data.wallets.map((w) => (
+                  <WalletCard
+                    key={w.id}
+                    wallet={w}
+                    currency={currency}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/wallets/[walletId]",
+                        params: { walletId: w.id },
+                      })
+                    }
+                  />
+                ))}
+                {canAdd ? (
+                  <AddWalletCard onPress={() => router.push("/wallets/new")} />
+                ) : null}
+              </WalletSlider>
+            </View>
+          ),
+        recent: (
+          <View style={styles.section}>
+            <SectionHeader
+              title={t("dashboard.recent")}
+              actionLabel={
+                data.recent.length > 0 ? t("dashboard.seeAll") : undefined
+              }
+              onAction={() => router.navigate("/transactions")}
+            />
+            {data.recent.length === 0 ? (
+              <InlineState
+                icon="receipt-outline"
+                title={t("dashboard.noTx.title")}
+                body={t("dashboard.noTx.body")}
+                action={
+                  canAdd && data.wallets.length > 0
+                    ? {
+                        label: t("dashboard.noTx.action"),
+                        onPress: () => router.push("/add"),
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <View style={styles.txList}>
+                {data.recent.slice(0, RECENT_LIMIT).map((tx) => (
+                  <View key={tx.id} style={styles.txCard}>
+                    <TxRow
+                      tx={tx}
+                      currency={currency}
+                      showAuthor={showAuthor}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/transactions/[transactionId]",
+                          params: { transactionId: tx.id },
+                        })
+                      }
+                    />
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        ), // isi di langkah 5
+      }
+    : null;
+
   return (
     <View style={{ flex: 1 }}>
       <Screen
@@ -295,6 +453,8 @@ export default function DashboardScreen() {
           daily.reload();
           progress.reload();
           quests.reload();
+          bills.reload();
+          budgets.reload();
           setCardTick((n) => n + 1);
           invites.reload();
           return refresh();
@@ -329,9 +489,9 @@ export default function DashboardScreen() {
           </HeroHeader>
         }
       >
-        {/* Di luar FadeIn/skeleton supaya tidak ikut remount saat space aktif berganti */}
-        {sharedSpaces.length > 0 ? (
+        {layout.isOn("spaces") && booted && sharedSpaces.length > 0 ? (
           <SpaceCarousel
+            placeholder={<SpaceWidgetSkeleton />}
             data={sharedSpaces}
             keyExtractor={(s: SpaceSummary) => s.id}
             initialIndex={startIndex}
@@ -340,17 +500,22 @@ export default function DashboardScreen() {
               <SpaceCard
                 space={s}
                 visible={i === visibleIndex}
-                // Undangan milik user, bukan satu space: tampil di kartu pertama saja
                 pendingInvites={i === 0 ? pending : 0}
                 fallbackCurrency={currency}
                 reloadTick={cardTick}
               />
             )}
           />
+        ) : layout.isOn("spaces") &&
+          !booted &&
+          (spacesLoading || showSkeleton) ? (
+          <SpaceWidgetSkeleton />
         ) : null}
 
         {showSkeleton ? (
-          <DashboardSkeleton />
+          <DashboardSkeleton
+            calendar={layout.isOn("calendar") ? <BillCalendarSkeleton /> : null}
+          />
         ) : spacesError && !active ? (
           <InlineState
             icon="cloud-off-outline"
@@ -388,144 +553,37 @@ export default function DashboardScreen() {
             key={`${spaceId}-${offset}`}
             style={{ gap: 16, paddingBottom: 23 }}
           >
-            <>
-              <GettingStarted
-                walletCount={data.wallets.length}
-                hasTx={data.count > 0 || data.recent.length > 0}
-                hasBudget={(budgets.data?.length ?? 0) > 0}
-                canAdd={canAdd}
+            <GettingStarted
+              walletCount={data.wallets.length}
+              hasTx={data.count > 0 || data.recent.length > 0}
+              hasBudget={(budgets.data?.length ?? 0) > 0}
+              canAdd={canAdd}
+            />
+
+            {offset === 0 && dueCount > 0 && !layout.isOn("calendar") ? (
+              <Pressable onPress={() => layout.toggle("calendar")}>
+                <Text style={styles.link}>
+                  {t("layout.due", { count: dueCount })}
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {layout.visible.map((id) => (
+              <Fragment key={id}>{blocks?.[id]}</Fragment>
+            ))}
+
+            <Pressable
+              onPress={() => setLayoutOpen(true)}
+              accessibilityRole="button"
+              style={styles.layoutBtn}
+            >
+              <MaterialCommunityIcons
+                name="tune-variant"
+                size={16}
+                color={colors.primary}
               />
-
-              {active ? (
-                <BillCalendar
-                  spaceId={active.id}
-                  month={from}
-                  currency={currency}
-                  dayTotals={dayTotals}
-                  bills={bills.data ?? []}
-                  wallets={data.wallets.map((w) => ({
-                    id: w.id,
-                    name: w.name,
-                  }))}
-                  canEdit={canAdd}
-                  onChanged={bills.reload}
-                />
-              ) : null}
-              <QuestWidget
-                progress={progress.data}
-                quests={quests.data}
-                onPress={() => router.push("/progress")}
-              />
-
-              {data.wallets.length === 0 ? (
-                <InlineState
-                  icon="wallet-outline"
-                  title={t("dashboard.noWallet.title")}
-                  body={t("dashboard.noWallet.body")}
-                  action={
-                    canAdd
-                      ? {
-                          label: t("dashboard.noWallet.action"),
-                          onPress: () => router.push("/wallets/new"),
-                        }
-                      : undefined
-                  }
-                />
-              ) : (
-                <View style={styles.section}>
-                  <SectionHeader
-                    title={t("dashboard.wallets")}
-                    actionLabel={t("dashboard.manage")}
-                    onAction={() => router.navigate("/wallets")}
-                  />
-                  <WalletSlider padH={padH}>
-                    {data.wallets.map((w) => (
-                      <WalletCard
-                        key={w.id}
-                        wallet={w}
-                        currency={currency}
-                        onPress={() =>
-                          router.push({
-                            pathname: "/wallets/[walletId]",
-                            params: { walletId: w.id },
-                          })
-                        }
-                      />
-                    ))}
-                    {canAdd ? (
-                      <AddWalletCard
-                        onPress={() => router.push("/wallets/new")}
-                      />
-                    ) : null}
-                  </WalletSlider>
-                </View>
-              )}
-
-              <InsightCard
-                monthTitle={monthLabel(from)}
-                currency={currency}
-                trend={trendPoints}
-                days={dayPoints}
-                categories={donutItems}
-              />
-
-              <ImpulseCard
-                impulse={data.impulse}
-                saved={data.saved}
-                currency={currency}
-                onPress={() => router.push("/wishlist")}
-              />
-
-              {active ? <AiInsightCard spaceId={active.id} /> : null}
-
-              <BudgetGlance
-                budgets={budgets.data}
-                onPress={() => router.push("/budgets")}
-              />
-
-              <View style={styles.section}>
-                <SectionHeader
-                  title={t("dashboard.recent")}
-                  actionLabel={
-                    data.recent.length > 0 ? t("dashboard.seeAll") : undefined
-                  }
-                  onAction={() => router.navigate("/transactions")}
-                />
-                {data.recent.length === 0 ? (
-                  <InlineState
-                    icon="receipt-outline"
-                    title={t("dashboard.noTx.title")}
-                    body={t("dashboard.noTx.body")}
-                    action={
-                      canAdd && data.wallets.length > 0
-                        ? {
-                            label: t("dashboard.noTx.action"),
-                            onPress: () => router.push("/add"),
-                          }
-                        : undefined
-                    }
-                  />
-                ) : (
-                  <View style={styles.txList}>
-                    {data.recent.slice(0, RECENT_LIMIT).map((tx) => (
-                      <View key={tx.id} style={styles.txCard}>
-                        <TxRow
-                          tx={tx}
-                          currency={currency}
-                          showAuthor={showAuthor}
-                          onPress={() =>
-                            router.push({
-                              pathname: "/transactions/[transactionId]",
-                              params: { transactionId: tx.id },
-                            })
-                          }
-                        />
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-            </>
+              <Text style={styles.link}>{t("layout.title")}</Text>
+            </Pressable>
           </FadeIn>
         ) : null}
       </Screen>
@@ -539,6 +597,11 @@ export default function DashboardScreen() {
           onLevelPress={() => router.push("/progress")}
         />
       </StickyTopBar>
+      <LayoutSheet
+        visible={layoutOpen}
+        onClose={() => setLayoutOpen(false)}
+        layout={layout}
+      />
     </View>
   );
 }
@@ -682,7 +745,13 @@ function AddWalletCard({
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
     section: { gap: 10 },
-
+    link: {
+      textAlign: "center",
+      fontSize: 12,
+      fontWeight: "600",
+      color: c.primary,
+      paddingVertical: 8,
+    },
     walletRow: { gap: 8 },
     walletCard: {
       width: 155,
@@ -707,6 +776,19 @@ const makeStyles = (c: Colors) =>
       borderRadius: R,
       borderWidth: 1,
       borderStyle: "dashed",
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    layoutBtn: {
+      alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 14,
+      marginTop: 5,
+      marginBottom: 10,
+      borderRadius: 999,
+      borderWidth: 1,
       borderColor: c.line,
       backgroundColor: c.surface,
     },

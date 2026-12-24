@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import {
   Animated,
   DimensionValue,
@@ -7,7 +6,8 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { radius, space, useColors, withAlpha } from "../lib/theme";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useColors, withAlpha } from "../lib/theme";
 
 /** Blok placeholder berdenyut. tone="light" untuk latar hero, "dark" untuk lembar konten. */
 export function Skeleton({
@@ -65,43 +65,77 @@ export function Skeleton({
 }
 
 /** Kerangka isi dashboard (dompet, insight, transaksi) */
-export function DashboardSkeleton() {
+export function DashboardSkeleton({ calendar }: { calendar?: ReactNode }) {
+  const colors = useColors();
+  const card = {
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  };
+  const bone = (width: DimensionValue, height: number) => (
+    <Skeleton tone="dark" width={width} height={height} radius={4} />
+  );
+  const block = (height: number) => (
+    <View style={[card, { height, padding: 12, gap: 10 }]}>
+      {bone(90, 14)}
+      {bone("60%", 11)}
+    </View>
+  );
+
   return (
-    <View style={{ gap: space.md }} accessible accessibilityLabel="Memuat data">
-      <Skeleton tone="dark" width={90} height={20} />
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        {[0, 1].map((i) => (
-          <Skeleton
-            key={i}
-            tone="dark"
-            width={160}
-            height={96}
-            radius={radius.field}
-          />
-        ))}
+    <View
+      style={{ gap: 16, paddingBottom: 23 }}
+      accessible
+      accessibilityLabel="Memuat data"
+    >
+      {calendar}
+      {block(90) /* QuestWidget (perkiraan) */}
+
+      <View style={{ gap: 10 }}>
+        {bone(70, 18)}
+        <View style={{ flexDirection: "row", gap: 8, overflow: "hidden" }}>
+          {[0, 1, 2].map((i) => (
+            <View
+              key={i}
+              style={[card, { width: 155, height: 132, padding: 12, gap: 10 }]}
+            >
+              <Skeleton tone="dark" width={32} height={32} radius={4} />
+              <View style={{ height: 34, justifyContent: "space-around" }}>
+                {bone(80, 12)}
+                {bone(50, 10)}
+              </View>
+              {bone(100, 16)}
+            </View>
+          ))}
+        </View>
       </View>
 
-      <Skeleton tone="dark" width="100%" height={200} radius={radius.field} />
+      {block(260) /* InsightCard (perkiraan) */}
 
-      <Skeleton tone="dark" width={150} height={20} />
-      <View style={{ gap: space.md }}>
-        {[0, 1, 2].map((i) => (
-          <View
-            key={i}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: space.md,
-            }}
-          >
-            <Skeleton tone="dark" width={40} height={40} radius={12} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <Skeleton tone="dark" width="60%" height={14} />
-              <Skeleton tone="dark" width="40%" height={11} />
+      <View style={{ gap: 10 }}>
+        {bone(120, 18)}
+        <View style={{ gap: 4 }}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <View
+              key={i}
+              style={{
+                height: 52,
+                paddingHorizontal: 8,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+              }}
+            >
+              <Skeleton tone="dark" width={32} height={32} radius={4} />
+              <View style={{ flex: 1, gap: 6 }}>
+                {bone("60%", 12)}
+                {bone("40%", 10)}
+              </View>
+              {bone(70, 12)}
             </View>
-            <Skeleton tone="dark" width={70} height={14} />
-          </View>
-        ))}
+          ))}
+        </View>
       </View>
     </View>
   );

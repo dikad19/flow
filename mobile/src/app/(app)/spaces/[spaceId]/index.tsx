@@ -11,6 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../../components/Button";
 import { InputField } from "../../../../components/FormKit";
+import { AvatarFrame } from "../../../../components/AvatarFrame";
 import {
   confirmAction,
   ErrorState,
@@ -143,7 +144,9 @@ function SmallBtn({
         <ActivityIndicator size="small" color={fg} />
       ) : (
         <>
-          {icon ? <MaterialCommunityIcons name={icon} size={14} color={fg} /> : null}
+          {icon ? (
+            <MaterialCommunityIcons name={icon} size={14} color={fg} />
+          ) : null}
           <Text style={[styles.smallText, { color: fg }]}>{title}</Text>
         </>
       )}
@@ -469,12 +472,15 @@ function MemberCard({
           pressed && !isSelf && { opacity: 0.8 },
         ]}
       >
-        <Avatar
-          circle
-          avatarKey={m.avatarKey ?? AVATAR_KEYS[0]}
-          name={displayName}
-          size={36}
-        />
+        <AvatarFrame size={36} bordered={false}>
+          <Avatar
+            circle
+            avatarKey={m.avatarKey ?? AVATAR_KEYS[0]}
+            name={displayName}
+            size={36}
+          />
+        </AvatarFrame>
+
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={styles.memberName} numberOfLines={1}>
             {displayName}

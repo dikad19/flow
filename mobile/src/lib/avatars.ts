@@ -21,6 +21,8 @@ export const AVATAR_SOURCES: Record<string, ImageSourcePropType> = {
   avatar_16: require("../../assets/avatars/avatar_16.png"),
   avatar_17: require("../../assets/avatars/avatar_17.png"),
   avatar_18: require("../../assets/avatars/avatar_18.png"),
+  avatar_19: require("../../assets/avatars/avatar_19.png"),
+  avatar_20: require("../../assets/avatars/avatar_20.png"),
   avatar_secret_01: require("../../assets/avatars/avatar_secret_01.png"),
   avatar_secret_02: require("../../assets/avatars/avatar_secret_02.png"),
   avatar_secret_03: require("../../assets/avatars/avatar_secret_03.png"),
@@ -43,7 +45,7 @@ export const secretUnlockLevel = (key: string): number | null =>
   SECRET_AVATARS.find((a) => a.key === key)?.level ?? null;
 
 export const isSecretAvatar = (key: string) => secretUnlockLevel(key) !== null;
-// SESUAIKAN dengan gambar aslinya (harus sama dengan backend)
+
 export const AVATARS_BY_GENDER: Record<Gender, string[]> = {
   MALE: [
     "avatar_01",
@@ -64,6 +66,8 @@ export const AVATARS_BY_GENDER: Record<Gender, string[]> = {
     "avatar_16",
     "avatar_17",
     "avatar_18",
+    "avatar_19",
+    "avatar_20",
   ],
   FEMALE: [
     "avatar_01",
@@ -84,6 +88,8 @@ export const AVATARS_BY_GENDER: Record<Gender, string[]> = {
     "avatar_16",
     "avatar_17",
     "avatar_18",
+    "avatar_19",
+    "avatar_20",
   ],
 };
 

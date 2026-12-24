@@ -27,6 +27,7 @@ export function SpaceCarousel<T>({
   activeIndex,
   initialIndex = 0,
   onActiveChange,
+  placeholder,
 }: {
   data: T[];
   keyExtractor: (item: T) => string;
@@ -35,6 +36,7 @@ export function SpaceCarousel<T>({
   activeIndex?: number;
   initialIndex?: number;
   onActiveChange?: (index: number, item: T) => void;
+  placeholder?: ReactElement;
 }) {
   const styles = useThemedStyles(makeStyles);
   const listRef = useRef<FlatList<T>>(null);
@@ -141,7 +143,9 @@ export function SpaceCarousel<T>({
             </View>
           )}
         />
-      ) : null}
+      ) : (
+        (placeholder ?? null)
+      )}
 
       {multiple ? (
         data.length <= MAX_DOTS ? (

@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "../../../components/Avatar";
+import { AvatarFrame } from "../../../components/AvatarFrame";
 import { LevelPill } from "../../../components/FinanceUI";
 import { SettingsRow, SettingsSection } from "../../../components/SettingsList";
 import {
@@ -95,12 +96,15 @@ export default function UserProfileScreen() {
       <ScreenHeader title={t("publicProfile.title")} />
 
       <View style={styles.hero}>
-        <Avatar
-          circle
-          avatarKey={data.avatarKey ?? AVATAR_KEYS[0]}
-          name={displayName}
-          size={96}
-        />
+        <AvatarFrame size={96} bordered={false}>
+          <Avatar
+            circle
+            avatarKey={data.avatarKey ?? AVATAR_KEYS[0]}
+            name={displayName}
+            size={96}
+          />
+        </AvatarFrame>
+
         <Text style={styles.name} numberOfLines={1}>
           {displayName}
         </Text>

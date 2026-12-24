@@ -8,25 +8,25 @@
   "landing": {
     "relax": {
       "title": "Catat cepat, sisanya santai",
-      "body": "Scan struk dan pasang pengingat tagihan, biar nggak semuanya harus kamu ingat."
+      "body": "Tinggal scan struk dan pasang pengingat tagihan, biar nggak semuanya harus kamu ingat sendiri di kepala."
     },
     "together": {
       "title": "Atur uang berdua",
-      "body": "Bikin space bareng pasangan atau teman dan pantau pengeluaran sama-sama."
+      "body": "Bikin space bareng pasangan atau teman, lalu pantau pengeluaran sama-sama biar lebih terbuka dan kompak."
     },
     "snack": {
       "title": "Jajan boleh, kalap jangan",
-      "body": "Taruh di wishlist dulu. Kalau habis masa tunggu masih pengin, baru beli."
+      "body": "Lagi pengin sesuatu? Taruh di wishlist dulu. Kalau habis masa tunggu masih pengin juga, baru deh beli."
     },
     "home": {
       "title": "Buat yang di rumah",
-      "body": "Kelola budget dan dompet keluarga di satu tempat."
+      "body": "Kelola budget dan dompet keluarga di satu tempat, biar kebutuhan rumah lebih rapi dan gampang dipantau."
     },
     "goal": {
       "title": "Naik pelan, sampai puncak",
-      "body": "Pasang target tabungan, kumpulkan EXP, dan naik level."
+      "body": "Pasang target tabungan, kumpulkan EXP dari tiap progresmu, dan naik level pelan-pelan sampai tujuanmu tercapai."
     },
-    "register": "Buat akun",
+    "register": "ayo kita mulai",
     "login": "Masuk",
     "terms": "Ketentuan",
     "privacy": "Kebijakan Privasi"
@@ -204,6 +204,22 @@
       "create": "Buat space baru"
     }
   },
+  "layout": {
+    "title": "Atur tampilan",
+    "reset": "Kembalikan default",
+    "up": "Naikkan",
+    "down": "Turunkan",
+    "due": "{{count}} tagihan jatuh tempo. Tampilkan kalender",
+    "spaces": "Space bersama",
+    "wallets": "Dompet",
+    "recent": "Transaksi terakhir",
+    "budgets": "Budget",
+    "insight": "Insight",
+    "calendar": "Kalender tagihan",
+    "quest": "Quest",
+    "impulse": "Belanja impulsif",
+    "ai": "Insight AI"
+  },
   "account": {
     "title": "Akun",
     "editProfile": "Edit profil",
@@ -215,6 +231,10 @@
       "members": "Anggota",
       "invitations": "Undangan"
     },
+    "manageSpaces": "Kelola space",
+    "about": "Tentang",
+    "terms": "Syarat layanan",
+    "privacy": "Kebijakan privasi",
     "deleteAccount": "Hapus akun",
     "enablePin": "Aktifkan PIN",
     "enablePinHint": "Kunci aplikasi dengan PIN 6 digit",

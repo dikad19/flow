@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -23,6 +22,16 @@ import { ApiError } from "../lib/api";
 import { useLayout } from "../lib/layout";
 import { useColors, useThemedStyles, type Colors } from "../lib/theme";
 import { formErrorMessage, isEmail } from "../lib/validation";
+import {
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useThemeMode } from "../lib/themeMode";
 
 type Mode = "login" | "signup";
 type Errors = {
@@ -33,7 +42,16 @@ type Errors = {
 };
 
 const LOGO_SIZE = 40;
-
+const DOODLE =
+  Platform.OS === "web"
+    ? {
+        light: require("../../assets/images/auth-doodle/auth-doodle-light-web.png"),
+        dark: require("../../assets/images/auth-doodle/auth-doodle-dark-web.png"),
+      }
+    : {
+        light: require("../../assets/images/auth-doodle/auth-doodle-light.png"),
+        dark: require("../../assets/images/auth-doodle/auth-doodle-dark.png"),
+      };
 export default function AuthScreen() {
   const { t } = useTranslation();
   const c = useColors();
@@ -45,7 +63,7 @@ export default function AuthScreen() {
   const router = useRouter();
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
-
+  const { mode: themeMode } = useThemeMode();
   const [mode, setMode] = useState<Mode>(tab === "signup" ? "signup" : "login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -157,6 +175,12 @@ export default function AuthScreen() {
 
   return (
     <View style={styles.root}>
+      <Image
+        source={themeMode === "dark" ? DOODLE.dark : DOODLE.light}
+        resizeMode="repeat"
+        style={styles.doodle}
+        accessible={false}
+      />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
@@ -336,6 +360,11 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       justifyContent: "space-between",
       marginBottom: 14,
+    },
+    doodle: {
+      ...StyleSheet.absoluteFillObject,
+      width: "100%",
+      height: "100%",
     },
     remember: { flexDirection: "row", alignItems: "center", gap: 8 },
     checkbox: {

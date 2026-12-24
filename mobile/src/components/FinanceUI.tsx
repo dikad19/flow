@@ -12,7 +12,7 @@ import Animated, {
 import { useTranslation } from "react-i18next";
 import { useSpaces } from "../lib/SpaceContext";
 import { Tx } from "../lib/finance";
-import { formatMoney } from "../lib/format";
+import { AnimatedLogo } from "./AnimatedLogo";
 import { TYPE_LABEL } from "../lib/spaces";
 import {
   colors,
@@ -253,57 +253,9 @@ export function MonthStepper({
 
 function BrandMark() {
   const styles = useThemedStyles(createStyles);
-  const isDark = useResolvedScheme() === "dark";
-  const angle = useSharedValue(REST_DEG);
-
-  useEffect(() => {
-    let alive = true;
-    let reduceMotion = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => {
-      reduceMotion = v;
-    });
-
-    const up = () => withTiming(UP_DEG, { duration: 320, easing: ease });
-    const down = () => withTiming(DOWN_DEG, { duration: 215, easing: ease });
-
-    const play = () => {
-      if (!alive || reduceMotion) return;
-      angle.value = withSequence(
-        up(),
-        down(),
-        up(),
-        down(),
-        withTiming(REST_DEG, { duration: 350, easing: ease }),
-      );
-    };
-
-    const first = setTimeout(play, 800);
-    const timer = setInterval(play, FLAP_EVERY_MS);
-    return () => {
-      alive = false;
-      clearTimeout(first);
-      clearInterval(timer);
-      cancelAnimation(angle);
-    };
-  }, [angle]);
-
-  const wingStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: PIVOT_X },
-      { rotate: `${angle.value}deg` },
-      { translateX: -PIVOT_X },
-    ],
-  }));
-
   return (
     <View style={styles.brand} accessible accessibilityLabel="Flow">
-      <Animated.View style={wingStyle}>
-        <Image
-          source={LOGO}
-          style={[styles.logo, isDark ? { tintColor: LOGO_DARK_TINT } : null]}
-          resizeMode="contain"
-        />
-      </Animated.View>
+      <AnimatedLogo size={28} />
       <Text style={styles.brandText}>Flow</Text>
     </View>
   );
@@ -411,9 +363,8 @@ export function HeroTopBar({
   );
 }
 
-export function SpaceSwitcher({
-  variant = "icon",
-}: {
+export function SpaceSwitcher(_props: {
+  /** @deprecated semua pemakaian sekarang tampil sama */
   variant?: "icon" | "pill";
 }) {
   const { t } = useTranslation();
@@ -428,46 +379,28 @@ export function SpaceSwitcher({
   const typeLabel = (type: keyof typeof TYPE_LABEL) =>
     t(`spaces.types.${type}`, { defaultValue: TYPE_LABEL[type] });
 
-  const a11yLabel = t("ui.space.activeA11y", {
-    name: active.name,
-    interpolation: { escapeValue: false },
-  });
-
   return (
     <>
-      {variant === "pill" ? (
-        <Pressable
-          onPress={() => setOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={a11yLabel}
-          style={({ pressed }) => [styles.pill, pressed && { opacity: 0.7 }]}
-        >
-          <SpaceGlyph type={active.type} size={20} />
-          <Text style={styles.pillText} numberOfLines={1}>
-            {active.name}
-          </Text>
-          <MaterialCommunityIcons
-            name="chevron-down"
-            size={16}
-            color={c.muted}
-          />
-        </Pressable>
-      ) : (
-        <Pressable
-          onPress={() => setOpen(true)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={a11yLabel}
-          style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.7 }]}
-        >
-          {/* personal: satu orang, space bersama: banyak orang */}
-          <MaterialCommunityIcons
-            name={spaceIcon(active.type)}
-            size={20}
-            color={c.primaryLight}
-          />
-        </Pressable>
-      )}
+      <Pressable
+        onPress={() => setOpen(true)}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={t("ui.space.activeA11y", {
+          name: active.name,
+          interpolation: { escapeValue: false },
+        })}
+        style={({ pressed }) => [styles.pill, pressed && { opacity: 0.7 }]}
+      >
+        <MaterialCommunityIcons
+          name={spaceIcon(active.type)}
+          size={15}
+          color={c.primary}
+        />
+        <Text style={styles.pillText} numberOfLines={1}>
+          {active.name}
+        </Text>
+        <MaterialCommunityIcons name="chevron-down" size={14} color={c.muted} />
+      </Pressable>
 
       <BottomSheet
         visible={open}
@@ -497,7 +430,18 @@ export function SpaceSwitcher({
                   pressed && { opacity: 0.75 },
                 ]}
               >
-                <SpaceGlyph type={s.type} size={30} />
+                <View
+                  style={[
+                    styles.optionIcon,
+                    selected && styles.optionIconActive,
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name={spaceIcon(s.type)}
+                    size={18}
+                    color={selected ? c.onPrimary : c.primary}
+                  />
+                </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.optionName} numberOfLines={1}>
                     {s.name}
@@ -511,11 +455,13 @@ export function SpaceSwitcher({
                         })}
                   </Text>
                 </View>
-                <MaterialCommunityIcons
-                  name={selected ? "check-circle" : "circle-outline"}
-                  size={22}
-                  color={selected ? c.primary : c.line}
-                />
+                {selected ? (
+                  <MaterialCommunityIcons
+                    name="check"
+                    size={18}
+                    color={c.primary}
+                  />
+                ) : null}
               </Pressable>
             );
           })}
@@ -541,6 +487,39 @@ export function SpaceSwitcher({
 
 const createStyles = (c: Colors) =>
   StyleSheet.create({
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      height: 28,
+      maxWidth: 130,
+      paddingHorizontal: 8,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    pillText: { flexShrink: 1, fontSize: 12, fontWeight: "600", color: c.ink },
+    option: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      padding: 10,
+      borderRadius: R,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.surface,
+    },
+    optionActive: { borderColor: c.primary, backgroundColor: c.primarySoft },
+    optionIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: 4,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.paper,
+    },
+    optionIconActive: { backgroundColor: c.primary },
     row: {
       flexDirection: "row",
       alignItems: "center",
@@ -598,7 +577,7 @@ const createStyles = (c: Colors) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
-    topActions: { flexDirection: "row", alignItems: "center", gap: 12 },
+    topActions: { flexDirection: "row", alignItems: "center", gap: 8 },
     brand: { flexDirection: "row", alignItems: "center", gap: 6 },
     logo: { width: 28, height: 28 },
     brandText: {
@@ -628,41 +607,6 @@ const createStyles = (c: Colors) =>
     },
     levelImg: { width: 22, height: 22, marginBottom: 4 },
     levelText: { fontSize: 12, fontWeight: "600", color: c.ink },
-
-    pill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      maxWidth: 170,
-      height: PILL_H,
-      paddingLeft: 5,
-      paddingRight: 5,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
-    },
-    pillText: {
-      flexShrink: 1,
-      fontSize: 14,
-      fontWeight: "600",
-      color: c.primary,
-    },
-
-    option: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: space.sm + 4,
-      padding: space.sm,
-      borderRadius: R,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.surface,
-    },
-    optionActive: {
-      borderColor: c.primary,
-      backgroundColor: c.primarySoft,
-    },
     txIcon: {
       width: 32,
       height: 32,

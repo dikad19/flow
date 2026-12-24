@@ -16,7 +16,6 @@ import { useLayout } from "../lib/layout";
 import { useThemedStyles, type Colors } from "../lib/theme";
 import { useResolvedScheme } from "../lib/themeMode";
 
-// Urutan cerita: catat → berdua → rem jajan → keluarga → capai target
 const SLIDES = [
   {
     key: "relax",
@@ -40,7 +39,7 @@ const SLIDES = [
   },
 ];
 
-const AUTOPLAY_MS = 4000;
+const AUTOPLAY_MS = 5000;
 
 export default function LandingScreen() {
   const { t } = useTranslation();
@@ -51,11 +50,9 @@ export default function LandingScreen() {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [page, setPage] = useState(0);
   const [dragging, setDragging] = useState(false);
-  // PanResponder dibuat sekali, jadi nilai terbaru dibaca lewat ref
   const live = useRef({ w: 0, page: 0 });
   live.current = { w: size.w, page };
 
-  // sisakan ruang untuk judul dan deskripsi di layar pendek
   const art = Math.max(0, Math.min(size.w, size.h - 140, 320));
 
   const goTo = (i: number) => {
@@ -67,12 +64,10 @@ export default function LandingScreen() {
     }).start();
   };
 
-  // posisi ikut menyesuaikan kalau lebar layar berubah
   useEffect(() => {
     x.setValue(-live.current.page * size.w);
   }, [size.w, x]);
 
-  // jalan otomatis, berhenti selama digeser
   useEffect(() => {
     if (dragging || !size.w) return;
     const id = setTimeout(() => goTo((page + 1) % SLIDES.length), AUTOPLAY_MS);
@@ -133,8 +128,7 @@ export default function LandingScreen() {
             >
               {SLIDES.map((s) => (
                 <View key={s.key} style={[styles.slide, { width: size.w }]}>
-                  {/* di dark mode diberi alas putih supaya garis gambar tetap terlihat */}
-                  <View style={dark && styles.artDark}>
+                  <View>
                     <Image
                       source={s.image}
                       style={{ width: art, height: art }}
@@ -142,9 +136,11 @@ export default function LandingScreen() {
                       accessible={false}
                     />
                   </View>
+
                   <Text style={styles.title}>
                     {t(`landing.${s.key}.title`)}
                   </Text>
+
                   <Text style={styles.body}>{t(`landing.${s.key}.body`)}</Text>
                 </View>
               ))}
@@ -168,7 +164,7 @@ export default function LandingScreen() {
 
         <View style={styles.actions}>
           <Pressable
-            onPress={() => router.push("/register")}
+            onPress={() => router.push("/login")}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.btn,
@@ -178,17 +174,7 @@ export default function LandingScreen() {
           >
             <Text style={styles.primaryText}>{t("landing.register")}</Text>
           </Pressable>
-          <Pressable
-            onPress={() => router.push("/login")}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.btn,
-              styles.secondary,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.secondaryText}>{t("landing.login")}</Text>
-          </Pressable>
+
           {/* <View style={styles.links}>
             <Text
               style={styles.link}
@@ -227,7 +213,7 @@ const makeStyles = (c: Colors) =>
       justifyContent: "center",
       gap: 8,
     },
-    brandText: { fontSize: 16, fontWeight: "500", color: "#0F183D" },
+    brandText: { fontSize: 16, fontWeight: "500", color: c.ink },
     middle: { flex: 1, justifyContent: "center", gap: 12 },
     carousel: { overflow: "hidden", userSelect: "none" },
     track: { flexDirection: "row" },
@@ -237,14 +223,14 @@ const makeStyles = (c: Colors) =>
     },
     artDark: { backgroundColor: "#FFFFFF", borderRadius: 24 },
     title: {
-      fontSize: 20,
+      fontSize: 17,
       marginTop: 5,
       fontWeight: "500",
       textAlign: "center",
       color: c.ink,
     },
     body: {
-      fontSize: 15,
+      fontSize: 13,
       textAlign: "center",
       maxWidth: "80%",
       color: c.muted,
@@ -268,6 +254,7 @@ const makeStyles = (c: Colors) =>
       backgroundColor: c.primary,
       fontWeight: 500,
       textTransform: "capitalize",
+      fontSize: 14,
     },
     secondary: {
       backgroundColor: c.primarySoft,
@@ -275,8 +262,8 @@ const makeStyles = (c: Colors) =>
       textTransform: "capitalize",
     },
     pressed: { opacity: 0.8 },
-    primaryText: { fontSize: 14, fontWeight: "700", color: c.onPrimary },
-    secondaryText: { fontSize: 14, fontWeight: "700", color: c.primary },
+    primaryText: { fontSize: 14, fontWeight: "500", color: c.onPrimary },
+    secondaryText: { fontSize: 14, fontWeight: "500", color: c.primary },
     links: { flexDirection: "row", justifyContent: "center", gap: 20 },
     link: { fontSize: 12, color: c.muted },
   });

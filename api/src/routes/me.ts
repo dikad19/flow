@@ -42,6 +42,29 @@ class HttpError extends Error {
   }
 }
 
+const blockId = z.enum([
+  "wallets",
+  "recent",
+  "budgets",
+  "insight",
+  "calendar",
+  "quest",
+  "impulse",
+  "ai",
+]);
+const layoutSchema = z.object({
+  order: z.array(blockId).max(20),
+  hidden: z.array(z.union([blockId, z.literal("spaces")])).max(20),
+});
+
+async function readPrefs(userId: string): Promise<Record<string, any>> {
+  const p = await prisma.userProfile.findUnique({
+    where: { userId },
+    select: { preferences: true },
+  });
+  return (p?.preferences ?? {}) as Record<string, any>;
+}
+
 async function assertValidPinCode(userId: string, code: string) {
   const failKey = `pr:fail:${userId}`;
   if (count(failKey) >= PIN_CODE_MAX_FAILS)
@@ -102,6 +125,30 @@ const profileSchema = z
     (d) => d.avatarKey || d.gender || d.name || d.username,
     "Tidak ada perubahan",
   );
+
+meRouter.get("/dashboard-layout", async (req, res) => {
+  const prefs = await readPrefs(req.userId!);
+  res.json({ layout: prefs.dashboardLayout ?? null });
+});
+
+meRouter.put("/dashboard-layout", async (req, res) => {
+  const parsed = layoutSchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ error: "Data tidak valid" });
+
+  const userId = req.userId!;
+  // gabungkan, supaya isi preferences yang lain tidak tertimpa
+  const preferences = {
+    ...(await readPrefs(userId)),
+    dashboardLayout: parsed.data,
+  };
+  await prisma.userProfile.upsert({
+    where: { userId },
+    update: { preferences },
+    create: { userId, preferences },
+  });
+  res.json({ ok: true });
+});
 
 meRouter.patch("/profile", async (req, res) => {
   const parsed = profileSchema.safeParse(req.body);
@@ -430,7 +477,6 @@ meRouter.post("/pin/verify", async (req, res) => {
   res.json({ ok: true });
 });
 
-// Matikan PIN: wajib PIN saat ini
 meRouter.post("/pin/disable", async (req, res) => {
   const parsed = pinBody.safeParse(req.body);
   if (!parsed.success)
