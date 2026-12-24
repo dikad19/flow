@@ -436,7 +436,7 @@ export default function WishlistScreen() {
                 {t("wishlist.counts", {
                   waiting: summary?.waiting ?? 0,
                   ready: summary?.ready ?? 0,
-                  defaultValue: `${summary?.waiting ?? 0} menunggu · ${summary?.ready ?? 0} siap diputuskan`,
+                  defaultValue: `${summary?.waiting ?? 0} menunggu - ${summary?.ready ?? 0} siap diputuskan`,
                 })}
               </Text>
             </View>

@@ -1398,7 +1398,7 @@
     "title": "Impulse spending",
     "subtitle": "Marked as impulse this month",
     "empty": "No impulse spending recorded this month.",
-    "summary": "{{count}} transactions · {{pct}}% of spending",
+    "summary": "{{count}} transactions - {{pct}}% of spending",
     "top": "Most frequent",
     "saved": "Money held back this month",
     "savedTotal": "{{count}} items cancelled in total"

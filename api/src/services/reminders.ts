@@ -113,10 +113,10 @@ export async function remindDebts(now = new Date()): Promise<number> {
 
     const body =
       state === "soon"
-        ? `${d.counterpartyName} · ${daysLeft} hari lagi`
+        ? `${d.counterpartyName} - ${daysLeft} hari lagi`
         : state === "today"
-          ? `${d.counterpartyName} · jatuh tempo hari ini`
-          : `${d.counterpartyName} · telat ${-daysLeft} hari`;
+          ? `${d.counterpartyName} - jatuh tempo hari ini`
+          : `${d.counterpartyName} - telat ${-daysLeft} hari`;
 
     items.push({
       userId: d.createdById,
@@ -270,10 +270,10 @@ export async function remindBills(now = new Date()): Promise<number> {
     const amount = idr.format(Number(c.bill.amount));
     const body =
       state === "soon"
-        ? `${c.bill.title} · ${amount} · ${c.daysLeft} hari lagi`
+        ? `${c.bill.title} - ${amount} - ${c.daysLeft} hari lagi`
         : state === "today"
-          ? `${c.bill.title} · ${amount} · jatuh tempo hari ini`
-          : `${c.bill.title} · ${amount} · telat ${-c.daysLeft} hari`;
+          ? `${c.bill.title} - ${amount} - jatuh tempo hari ini`
+          : `${c.bill.title} - ${amount} - telat ${-c.daysLeft} hari`;
 
     for (const userId of bySpace.get(c.bill.spaceId) ?? []) {
       items.push({
@@ -361,7 +361,7 @@ export async function remindWishlist(now = new Date()): Promise<number> {
       userId: d.userId,
       type: "WISHLIST_READY" as const,
       title: "Masih mau beli?",
-      body: `${d.name} · masa tunggu selesai`,
+      body: `${d.name} - masa tunggu selesai`,
       data: { wishId: d.id, spaceId: d.spaceId, name: d.name },
       dedupeKey: `wish:${d.id}:${d.extendedCount}:ready`,
     })),

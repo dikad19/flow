@@ -170,7 +170,7 @@ function BillsCard({
                 ]}
                 numberOfLines={1}
               >
-                {status} · {dateLabel}
+                {status} - {dateLabel}
               </Text>
             </View>
             <Text

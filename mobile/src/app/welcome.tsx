@@ -1,59 +1,75 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FlatList,
+  Animated,
+  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
+  type ImageSourcePropType,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { AnimatedLogo } from "../components/AnimatedLogo";
-import { AuthButton } from "../components/AuthButton";
 import { useAuth } from "../lib/auth";
 import { useLayout } from "../lib/layout";
 import { finishWelcome } from "../lib/welcome";
-import { useColors, useThemedStyles, type Colors } from "../lib/theme";
+import { useThemedStyles, type Colors } from "../lib/theme";
 
-type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 type Page = {
   key: "hello" | "wallets" | "track" | "plan" | "together";
-  icon: IconName | null;
+  image: ImageSourcePropType;
 };
 
 const PAGES: Page[] = [
-  { key: "hello", icon: null },
-  { key: "wallets", icon: "wallet-outline" },
-  { key: "track", icon: "receipt-outline" },
-  { key: "plan", icon: "chart-pie-outline" },
-  { key: "together", icon: "account-group-outline" },
+  {
+    key: "hello",
+    image: require("../../assets/illustrations/welcome-hello.png"),
+  },
+  {
+    key: "wallets",
+    image: require("../../assets/illustrations/welcome-wallet.png"),
+  },
+  {
+    key: "track",
+    image: require("../../assets/illustrations/welcome-bills.png"),
+  },
+  {
+    key: "plan",
+    image: require("../../assets/illustrations/welcome-goals.png"),
+  },
+  {
+    key: "together",
+    image: require("../../assets/illustrations/welcome-space.png"),
+  },
 ];
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
-  const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const { contentMax, padH } = useLayout();
-  const listRef = useRef<FlatList<Page>>(null);
-  const [width, setWidth] = useState(0);
-  const [listH, setListH] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const [size, setSize] = useState({ w: 0, h: 0 });
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const firstName =
     (user?.name ?? user?.username ?? "").trim().split(/\s+/)[0] ||
     t("welcome.fallbackName");
   const last = index === PAGES.length - 1;
+  const art = Math.max(0, Math.min(size.w, size.h - 140, 320));
 
   useEffect(() => {
     if (user) finishWelcome(user.id);
   }, [user?.id]);
+
+  // Jaga posisi slide kalau lebar layar berubah (rotasi / resize)
+  useEffect(() => {
+    x.setValue(-index * size.w);
+  }, [size.w, x]);
 
   const finish = useCallback(() => {
     if (busy) return;
@@ -61,135 +77,111 @@ export default function WelcomeScreen() {
     router.replace("/");
   }, [busy, router]);
 
-  const onNext = () => {
-    if (last) {
-      finish();
-      return;
-    }
-    const next = index + 1;
-    listRef.current?.scrollToIndex({ index: next, animated: true });
+  const goNext = () => {
+    const next = Math.min(index + 1, PAGES.length - 1);
     setIndex(next);
-  };
-
-  const onBack = () => {
-    if (index === 0) return;
-    const prev = index - 1;
-    listRef.current?.scrollToIndex({ index: prev, animated: true });
-    setIndex(prev);
-  };
-
-  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (!width) return;
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
-    setIndex(Math.max(0, Math.min(PAGES.length - 1, i)));
+    Animated.timing(x, {
+      toValue: -next * size.w,
+      duration: 320,
+      useNativeDriver: false,
+    }).start();
   };
 
   return (
     <View
       style={[
         styles.root,
-        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 },
+        { paddingTop: insets.top, paddingBottom: insets.bottom },
       ]}
     >
       <Stack.Screen options={{ gestureEnabled: false }} />
       <View
-        style={[styles.column, { maxWidth: contentMax }]}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={[
+          styles.column,
+          { maxWidth: contentMax + padH * 2, paddingHorizontal: padH },
+        ]}
       >
-        <View style={[styles.topBar, { paddingHorizontal: padH }]}>
-          {index > 0 ? (
-            <Pressable
-              onPress={onBack}
-              hitSlop={10}
-              style={styles.back}
-              accessibilityRole="button"
-              accessibilityLabel={t("welcome.back")}
-            >
-              <MaterialCommunityIcons name="chevron-left" size={22} color={colors.ink} />
-            </Pressable>
-          ) : (
-            <View style={styles.back} />
-          )}
-
-          {!last && (
+        <View style={styles.topBar}>
+          <View style={styles.brand} accessible accessibilityLabel="Flow">
+            <AnimatedLogo size={30} />
+            <Text style={styles.brandText}>Flow</Text>
+          </View>
+          {!last ? (
             <Pressable
               onPress={finish}
               hitSlop={10}
+              style={styles.skipBtn}
               accessibilityRole="button"
               accessibilityLabel={t("welcome.skip")}
             >
               <Text style={styles.skip}>{t("welcome.skip")}</Text>
             </Pressable>
-          )}
+          ) : null}
         </View>
 
-        {width > 0 && (
-          <FlatList
-            ref={listRef}
-            data={PAGES}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={(p) => p.key}
-            getItemLayout={(_, i) => ({
-              length: width,
-              offset: width * i,
-              index: i,
-            })}
-            onMomentumScrollEnd={onScrollEnd}
-            renderItem={({ item, index: i }) => (
-              <View
-                style={[
-                  styles.page,
-                  {
-                    width,
-                    height: listH || undefined,
-                    paddingHorizontal: padH + 8,
-                  },
-                ]}
-                accessible
-                accessibilityLabel={t("welcome.pageA11y", {
-                  current: i + 1,
-                  total: PAGES.length,
-                })}
-              >
-                {item.icon ? (
-                  <View style={styles.iconWrap}>
-                    <MaterialCommunityIcons
-                      name={item.icon}
-                      size={64}
-                      color={colors.primary}
-                    />
-                  </View>
-                ) : (
-                  <AnimatedLogo size={72} />
-                )}
-                <Text style={styles.title} accessibilityRole="header">
-                  {t(`welcome.${item.key}.title`, { name: firstName })}
-                </Text>
-                <Text style={styles.body}>{t(`welcome.${item.key}.body`)}</Text>
-              </View>
-            )}
-            style={styles.list}
-            onLayout={(e) => setListH(e.nativeEvent.layout.height)}
-          />
-        )}
+        <View
+          style={styles.middle}
+          onLayout={(e) =>
+            setSize({
+              w: e.nativeEvent.layout.width,
+              h: e.nativeEvent.layout.height,
+            })
+          }
+        >
+          <View style={styles.carousel}>
+            <Animated.View
+              style={[styles.track, { transform: [{ translateX: x }] }]}
+            >
+              {PAGES.map((p, i) => (
+                <View
+                  key={p.key}
+                  style={[styles.slide, { width: size.w }]}
+                  aria-hidden={i !== index}
+                  accessible
+                  accessibilityLabel={t("welcome.pageA11y", {
+                    current: i + 1,
+                    total: PAGES.length,
+                  })}
+                >
+                  <Image
+                    source={p.image}
+                    style={{ width: art, height: art }}
+                    resizeMode="contain"
+                    accessible={false}
+                  />
+                  <Text style={styles.title} accessibilityRole="header">
+                    {t(`welcome.${p.key}.title`, { name: firstName })}
+                  </Text>
+                  <Text style={styles.body}>{t(`welcome.${p.key}.body`)}</Text>
+                </View>
+              ))}
+            </Animated.View>
+          </View>
 
-        <View style={[styles.footer, { paddingHorizontal: padH }]}>
-          <View style={styles.dots} accessibilityElementsHidden>
+          {/* Indikator saja, tidak bisa ditekan */}
+          <View style={styles.dots}>
             {PAGES.map((p, i) => (
               <View
                 key={p.key}
-                style={[styles.dot, i === index && styles.dotActive]}
+                style={[styles.dot, i === index && styles.dotOn]}
               />
             ))}
           </View>
-          <AuthButton
-            title={last ? t("welcome.start") : t("welcome.next")}
-            onPress={onNext}
-            loading={busy}
-          />
         </View>
+
+        <Pressable
+          onPress={last ? finish : goNext}
+          disabled={busy}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.btn,
+            (pressed || busy) && { opacity: 0.8 },
+          ]}
+        >
+          <Text style={styles.btnText}>
+            {last ? t("welcome.start") : t("welcome.next")}
+          </Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -198,58 +190,55 @@ export default function WelcomeScreen() {
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: c.surface },
-    column: { flex: 1, width: "100%", alignSelf: "center" },
-    topBar: {
-      minHeight: 32,
+    column: {
+      flex: 1,
+      width: "100%",
+      alignSelf: "center",
+      paddingTop: 17,
+      paddingBottom: 16,
+      gap: 16,
+    },
+    topBar: { justifyContent: "center" },
+    brand: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-    },
-    back: {
-      width: 32,
-      height: 32,
-      marginLeft: -6,
-      alignItems: "center",
       justifyContent: "center",
+      gap: 8,
     },
-    skip: { fontSize: 14, fontWeight: "500", color: c.muted },
-    list: { flex: 1 },
-    page: {
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 14,
-    },
-    iconWrap: {
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 10,
-    },
+    skipBtn: { position: "absolute", right: 0 },
+    brandText: { fontSize: 16, fontWeight: "500", color: c.ink },
+    skip: { fontSize: 13, fontWeight: "500", color: c.muted },
+    middle: { flex: 1, justifyContent: "center", gap: 12 },
+    carousel: { overflow: "hidden" },
+    track: { flexDirection: "row" },
+    slide: { alignItems: "center", gap: 8 },
     title: {
-      fontSize: 22,
-      lineHeight: 30,
-      fontWeight: "600",
-      letterSpacing: -0.4,
-      color: c.ink,
+      fontSize: 17,
+      marginTop: 5,
+      fontWeight: "500",
       textAlign: "center",
+      color: c.ink,
     },
     body: {
-      fontSize: 14,
-      lineHeight: 22,
-      color: c.muted,
+      fontSize: 13,
       textAlign: "center",
-      maxWidth: 340,
+      maxWidth: "80%",
+      color: c.muted,
     },
-    footer: { gap: 20, paddingTop: 12 },
     dots: {
       flexDirection: "row",
-      alignSelf: "center",
+      justifyContent: "center",
       gap: 6,
+      marginTop: 15,
     },
-    dot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: c.line,
+    dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.line },
+    dotOn: { width: 20, backgroundColor: c.primary },
+    btn: {
+      minHeight: 40,
+      borderRadius: 6,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: c.primary,
     },
-    dotActive: { width: 20, backgroundColor: c.primary },
+    btnText: { fontSize: 14, fontWeight: "500", color: c.onPrimary },
   });

@@ -73,7 +73,7 @@ function QuestRow({ quest }: { quest: Quest }) {
       <View style={s.questBottom}>
         <Text style={s.questMeta} numberOfLines={1}>
           {t(`quest.type.${quest.type}`)}
-          {detail ? ` · ${detail}` : ""}
+          {detail ? ` - ${detail}` : ""}
         </Text>
         <Text style={[s.questState, { color: st.color }]}>
           {t(`quest.state.${quest.state}`)}
@@ -160,7 +160,11 @@ export function QuestWidget({
             </View>
           </View>
 
-          <MaterialCommunityIcons name="chevron-right" size={16} color={c.placeholder} />
+          <MaterialCommunityIcons
+            name="chevron-right"
+            size={16}
+            color={c.placeholder}
+          />
         </View>
       ) : null}
 

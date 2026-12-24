@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flow",
     "slug": "mobile",
-    "version": "1.1.8",
+    "version": "1.2.12",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
@@ -25,6 +25,21 @@
       "package": "com.dwiandika.flow"
     },
     "plugins": [
+      [
+        "react-native-share",
+        {
+          "ios": ["whatsapp", "instagram-stories"],
+          "android": ["com.whatsapp", "com.instagram.android"],
+          "enableBase64ShareAndroid": true
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Izinkan Flow menyimpan gambar ke galeri.",
+          "granularPermissions": []
+        }
+      ],
       "expo-router",
       [
         "@react-native-google-signin/google-signin",
@@ -53,7 +68,8 @@
       "expo-secure-store",
       "expo-font",
       "expo-localization",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-build-properties"
     ],
     "web": {
       "bundler": "metro",

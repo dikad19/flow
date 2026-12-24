@@ -287,7 +287,7 @@ export default function SpaceDetailScreen() {
         <SpaceGlyph type={s.type} size={44} />
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.metaTitle}>
-            {typeLabel(s.type)} · {s.currency}
+            {typeLabel(s.type)} - {s.currency}
           </Text>
           <View style={{ alignSelf: "flex-start" }}>
             <RoleChip role={s.myRole} />
@@ -636,7 +636,7 @@ const createStyles = (c: Colors) =>
       borderRadius: R,
       backgroundColor: c.paper,
     },
-    metaTitle: { fontSize: 14, fontWeight: "500", color: c.ink },
+    metaTitle: { fontSize: 11, fontWeight: "500", color: c.ink },
     metaText: { fontSize: 12, color: c.muted },
 
     roleChip: {

@@ -119,7 +119,7 @@ function DebtCard({
             style={[styles.meta, overdue && { color: c.error }]}
             numberOfLines={1}
           >
-            {typeLabel(debt.type)} · {statusText}
+            {typeLabel(debt.type)} - {statusText}
           </Text>
         </View>
         {canManage ? (
@@ -137,7 +137,11 @@ function DebtCard({
             {deleting ? (
               <ActivityIndicator size="small" color={c.muted} />
             ) : (
-              <MaterialCommunityIcons name="trash-can-outline" size={18} color={c.muted} />
+              <MaterialCommunityIcons
+                name="trash-can-outline"
+                size={18}
+                color={c.muted}
+              />
             )}
           </Pressable>
         ) : null}

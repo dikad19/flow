@@ -98,7 +98,7 @@ export function ImpulseCard({
           </Text>
           <Text style={styles.sub}>
             {t("impulse.savedTotal", { count: saved.totalCount })}
-            {" · "}
+            {" - "}
             {money(saved.total, currency)}
           </Text>
         </View>

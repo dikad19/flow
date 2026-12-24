@@ -63,7 +63,11 @@ function Row({
           </View>
         ) : null}
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={16} color={c.placeholder} />
+      <MaterialCommunityIcons
+        name="chevron-right"
+        size={16}
+        color={c.placeholder}
+      />
     </Pressable>
   );
 }
@@ -125,7 +129,7 @@ export function FinanceGlance({
             worst.status === "OVER"
               ? `Melebihi ${formatMoney(-worst.remaining)}`
               : `${Math.round(worst.ratio * 100)}% terpakai${
-                  alerts > 1 ? ` · ${alerts} perlu dicek` : ""
+                  alerts > 1 ? ` - ${alerts} perlu dicek` : ""
                 }`
           }
           subColor={worst.status === "OK" ? undefined : budgetColor}
@@ -151,7 +155,7 @@ export function FinanceGlance({
             overdue > 0
               ? `${overdue} lewat jatuh tempo`
               : nextDue?.dueDate
-                ? `${nextDue.counterpartyName} · jatuh tempo ${new Date(
+                ? `${nextDue.counterpartyName} - jatuh tempo ${new Date(
                     nextDue.dueDate,
                   ).toLocaleDateString("id-ID", {
                     day: "numeric",
@@ -170,7 +174,7 @@ export function FinanceGlance({
         <Row
           icon="flag-outline"
           title={`${goal.emoji ?? "🎯"} ${goal.name}`}
-          sub={`${Math.round(goal.ratio * 100)}% · kurang ${formatMoney(goal.remaining)}`}
+          sub={`${Math.round(goal.ratio * 100)}% - kurang ${formatMoney(goal.remaining)}`}
           ratio={goal.ratio}
           onPress={onGoals}
         />

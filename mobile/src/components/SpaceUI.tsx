@@ -201,7 +201,11 @@ function HeaderView({ title, subtitle, back = true, onBack }: HeaderProps) {
               accessibilityLabel="Kembali"
               style={styles.back}
             >
-              <MaterialCommunityIcons name="chevron-left" size={22} color={c.ink} />
+              <MaterialCommunityIcons
+                name="chevron-left"
+                size={22}
+                color={c.ink}
+              />
             </Pressable>
           ) : null}
         </View>
@@ -318,11 +322,12 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-const SPACE_ICON: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> = {
-  PERSONAL: "account-outline",
-  COUPLE: "heart-outline",
-  FAMILY: "account-group-outline",
-};
+const SPACE_ICON: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> =
+  {
+    PERSONAL: "account-outline",
+    COUPLE: "heart-outline",
+    FAMILY: "account-group-outline",
+  };
 
 export function SpaceEmoji({
   type,
@@ -341,7 +346,11 @@ export function SpaceEmoji({
         { width: size, height: size, borderRadius: size <= 32 ? 4 : 6 },
       ]}
     >
-      <MaterialCommunityIcons name={name} size={Math.round(size * 0.5)} color={c.primary} />
+      <MaterialCommunityIcons
+        name={name}
+        size={Math.round(size * 0.5)}
+        color={c.primary}
+      />
     </View>
   );
 }
@@ -564,8 +573,7 @@ const createStyles = (c: Colors) =>
       gap: space.sm,
     },
     sectionTitle: {
-      fontSize: 14,
-      fontWeight: "500",
+      fontSize: 11,
       color: c.ink,
       marginTop: space.sm,
     },

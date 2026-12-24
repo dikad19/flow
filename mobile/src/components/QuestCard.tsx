@@ -126,7 +126,7 @@ export function QuestCard({ quest }: { quest: Quest }) {
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.title}>{quest.title}</Text>
           <Text style={styles.sub}>
-            {t(`quest.type.${quest.type}`)} · {quest.subtitle}
+            {t(`quest.type.${quest.type}`)} - {quest.subtitle}
           </Text>
         </View>
         <View style={styles.expChip}>

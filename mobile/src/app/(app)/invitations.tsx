@@ -102,7 +102,7 @@ export default function InvitationsScreen() {
                       {inv.space.name}
                     </Text>
                     <Text style={styles.meta} numberOfLines={1}>
-                      {TYPE_LABEL[inv.space.type]} · sebagai{" "}
+                      {TYPE_LABEL[inv.space.type]} - sebagai{" "}
                       {ROLE_LABEL[inv.role]}
                     </Text>
                   </View>
@@ -115,7 +115,7 @@ export default function InvitationsScreen() {
                     color={colors.muted}
                   />
                   <Text style={styles.meta} numberOfLines={2}>
-                    Dari {who} (@{inv.inviter.username}) · sisa{" "}
+                    Dari {who} (@{inv.inviter.username}) - sisa{" "}
                     {daysLeft(inv.expiresAt)} hari
                   </Text>
                 </View>

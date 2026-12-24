@@ -432,7 +432,7 @@ export default function TransactionsScreen() {
               numberOfLines={1}
             >
               {activeFilterCount > 0
-                ? `${t("transactions.filter.title")} · ${activeFilterCount}`
+                ? `${t("transactions.filter.title")} - ${activeFilterCount}`
                 : t("transactions.filter.title")}
             </Text>
           </Pressable>

@@ -316,7 +316,7 @@ export default function WalletsScreen() {
                         {t(`wallet.type.${w.type}`, {
                           defaultValue: WALLET_TYPE_LABEL[w.type],
                         })}
-                        {w.institution ? ` · ${w.institution}` : ""}
+                        {w.institution ? ` - ${w.institution}` : ""}
                       </Text>
                     </View>
 

@@ -123,7 +123,7 @@ function bodyOf(n: AppNotification, t: TFunction): string | null {
         defaultValue: n.body ?? "",
       });
       return typeof d.name === "string"
-        ? `${categoryLabel(d.name)} · ${text}`
+        ? `${categoryLabel(d.name)} - ${text}`
         : text;
     }
     case "DEBT_DUE": {

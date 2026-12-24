@@ -99,7 +99,7 @@ function Overview({ spaceId }: { spaceId: string }) {
                   {p.direction === "IN"
                     ? t("settlements.waitingYou")
                     : t("settlements.waitingThem")}
-                  {" · "}
+                  {" - "}
                   {rp(p.amount)}
                 </Text>
               </View>

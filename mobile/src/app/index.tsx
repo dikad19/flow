@@ -203,8 +203,8 @@ const makeStyles = (c: Colors) =>
       width: "100%",
       maxWidth: 420,
       alignSelf: "center",
-      paddingTop: 32,
-      paddingBottom: 24,
+      paddingTop: 17,
+      paddingBottom: 16,
       gap: 16,
     },
     brand: {

@@ -106,10 +106,10 @@ export function buildStatementHtml(o: StatementInput): string {
           const meta =
             tx.type === "TRANSFER"
               ? `${tx.wallet.name} → ${tx.toWallet?.name ?? "?"}`
-              : `${!o.walletId ? tx.wallet.name + " · " : ""}${
+              : `${!o.walletId ? tx.wallet.name + " - " : ""}${
                   tx.category ? categoryLabel(tx.category.name) : L.noCategory
                 }`;
-          const note = tx.note ? ` · ${tx.note}` : "";
+          const note = tx.note ? ` - ${tx.note}` : "";
           return `<tr>
   <td class="desc"><div class="t">${esc(tx.title)}</div><div class="m">${esc(meta + note)}</div></td>
   <td class="num in">${d > 0 ? money(d) : ""}</td>

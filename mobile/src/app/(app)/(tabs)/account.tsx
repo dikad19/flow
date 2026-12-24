@@ -20,6 +20,7 @@ import { AVATAR_KEYS } from "../../../lib/avatars";
 import { useAuth } from "../../../lib/auth";
 import { notificationsApi } from "../../../lib/notifications";
 import { useSpaces } from "../../../lib/SpaceContext";
+import { ShareProfileSheet } from "../../../components/ShareProfileSheet";
 import { ROLE_LABEL, TYPE_LABEL } from "../../../lib/spaces";
 import {
   space,
@@ -39,6 +40,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { usePrivacy } from "../../../lib/privacy";
+import { useProgress } from "../../../lib/progress";
 
 const R = 6;
 type Lang = "en" | "id";
@@ -184,9 +186,9 @@ export default function AccountScreen() {
   const theme = useThemeMode();
   const { user, logout } = useAuth();
   const { spaces, active, setActiveId, loading, error, reload } = useSpaces();
-  // Gagal memuat notifikasi tidak boleh memblokir daftar space
   const notifs = useLoad(() => notificationsApi.unreadCount().catch(() => 0));
-  // API bisa mengembalikan angka atau objek { count }: normalkan ke angka
+  const [shareOpen, setShareOpen] = useState(false);
+  const { data: progress } = useProgress();
   const rawUnread = notifs.data as
     | number
     | { count: number }
@@ -376,6 +378,11 @@ export default function AccountScreen() {
 
       <SettingsSection title={t("account.mySpaces")}>
         <SettingsRow
+          icon="share-variant-outline"
+          title="Share profile"
+          onPress={() => setShareOpen(true)}
+        />
+        <SettingsRow
           icon="layers-outline"
           title={t("account.manageSpaces")}
           subtitle={error && spaces.length === 0 ? error : undefined}
@@ -531,6 +538,13 @@ export default function AccountScreen() {
       >
         <Text style={styles.deleteText}>{t("account.deleteAccount")}</Text>
       </Pressable>
+      <ShareProfileSheet
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        username={user?.username ?? ""}
+        displayName={displayName}
+        avatarKey={user?.avatarKey ?? AVATAR_KEYS[0]}
+      />
     </Screen>
   );
 }
@@ -593,7 +607,7 @@ const makeStyles = (c: Colors) =>
       justifyContent: "center",
       backgroundColor: c.primary,
       borderWidth: 2,
-      borderColor: c.paper, // menyatu dengan latar header
+      borderColor: c.paper,
     },
     statsCard: {
       flexDirection: "row",

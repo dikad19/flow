@@ -38,7 +38,7 @@ export function BudgetGlance({
   const sub =
     worst.status === "OVER"
       ? `Melebihi ${formatMoney(-worst.remaining)}`
-      : `${Math.round(worst.ratio * 100)}% terpakai · sisa ${formatMoney(worst.remaining)}`;
+      : `${Math.round(worst.ratio * 100)}% terpakai - sisa ${formatMoney(worst.remaining)}`;
 
   return (
     <Pressable
@@ -48,7 +48,11 @@ export function BudgetGlance({
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
     >
       <View style={styles.icon}>
-        <MaterialCommunityIcons name="chart-pie-outline" size={16} color={c.primary} />
+        <MaterialCommunityIcons
+          name="chart-pie-outline"
+          size={16}
+          color={c.primary}
+        />
       </View>
       <View style={styles.texts}>
         <View style={styles.titleRow}>
@@ -77,7 +81,11 @@ export function BudgetGlance({
           />
         </View>
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={16} color={c.placeholder} />
+      <MaterialCommunityIcons
+        name="chevron-right"
+        size={16}
+        color={c.placeholder}
+      />
     </Pressable>
   );
 }

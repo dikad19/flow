@@ -1385,7 +1385,7 @@
     "title": "Pengeluaran impulsif",
     "subtitle": "Yang ditandai impulsif bulan ini",
     "empty": "Belum ada pengeluaran impulsif yang tercatat bulan ini.",
-    "summary": "{{count}} transaksi · {{pct}}% dari pengeluaran",
+    "summary": "{{count}} transaksi - {{pct}}% dari pengeluaran",
     "top": "Paling sering",
     "saved": "Uang yang berhasil ditahan bulan ini",
     "savedTotal": "Total {{count}} item dibatalkan"

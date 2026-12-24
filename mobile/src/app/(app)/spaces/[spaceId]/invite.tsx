@@ -232,7 +232,11 @@ export default function InviteScreen() {
 
       {success ? (
         <View style={styles.success} accessibilityLiveRegion="polite">
-          <MaterialCommunityIcons name="check-circle" size={18} color={colors.primary} />
+          <MaterialCommunityIcons
+            name="check-circle"
+            size={18}
+            color={colors.primary}
+          />
           <Text style={styles.successText}>{success}</Text>
         </View>
       ) : null}
@@ -294,7 +298,7 @@ export default function InviteScreen() {
                     {t(`spaces.roles.${i.role}`, {
                       defaultValue: ROLE_LABEL[i.role],
                     })}{" "}
-                    · {t("invite.daysLeft", { count: daysLeft(i.expiresAt) })}
+                    - {t("invite.daysLeft", { count: daysLeft(i.expiresAt) })}
                   </Text>
                   {i.message ? (
                     <Text style={styles.meta} numberOfLines={2}>
