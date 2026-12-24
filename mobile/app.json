@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flow",
     "slug": "mobile",
-    "version": "1.2.12",
+    "version": "1.2.13",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
@@ -13,9 +13,7 @@
       "infoPlist": {}
     },
     "android": {
-      "permissions": [
-        "POST_NOTIFICATIONS"
-      ],
+      "permissions": ["POST_NOTIFICATIONS"],
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -30,14 +28,8 @@
       [
         "react-native-share",
         {
-          "ios": [
-            "whatsapp",
-            "instagram-stories"
-          ],
-          "android": [
-            "com.whatsapp",
-            "com.instagram.android"
-          ],
+          "ios": ["whatsapp", "instagram-stories"],
+          "android": ["com.whatsapp", "com.instagram.android"],
           "enableBase64ShareAndroid": true
         }
       ],
