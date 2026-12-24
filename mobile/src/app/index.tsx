@@ -262,7 +262,12 @@ const makeStyles = (c: Colors) =>
       textTransform: "capitalize",
     },
     pressed: { opacity: 0.8 },
-    primaryText: { fontSize: 14, fontWeight: "500", color: c.onPrimary },
+    primaryText: {
+      fontSize: 14,
+      textTransform: "capitalize",
+      fontWeight: "500",
+      color: c.onPrimary,
+    },
     secondaryText: { fontSize: 14, fontWeight: "500", color: c.primary },
     links: { flexDirection: "row", justifyContent: "center", gap: 20 },
     link: { fontSize: 12, color: c.muted },
