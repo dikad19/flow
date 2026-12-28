@@ -310,7 +310,6 @@ export default function AuthScreen() {
             </View>
           </View>
 
-          {/* Tombol Google disembunyikan kalau modul native tidak tersedia (Expo Go) */}
           {isGoogleSigninAvailable && (
             <>
               <View style={styles.divider}>
@@ -328,7 +327,6 @@ export default function AuthScreen() {
   );
 }
 
-/** Didefinisikan di level module supaya useThemedStyles (useMemo) stabil. */
 const createStyles = (c: Colors) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: c.surface },
@@ -362,7 +360,11 @@ const createStyles = (c: Colors) =>
       marginBottom: 14,
     },
     doodle: {
-      ...StyleSheet.absoluteFillObject,
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
       width: "100%",
       height: "100%",
     },

@@ -275,7 +275,7 @@ const makeStyles = (c: Colors) =>
     optionPressed: { transform: [{ scale: 0.92 }] },
     lockedImg: { opacity: 0.35 },
     lockOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: OPTION_SIZE / 2,
       alignItems: "center",
       justifyContent: "center",

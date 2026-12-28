@@ -155,7 +155,6 @@ function RootNavigator() {
     };
   }, [user, segments, ready, finished, navState?.key, isPublic]);
 
-  // Halaman publik tidak menunggu sesi atau data dimuat
   if (!isPublic && (!ready || !finished)) {
     return (
       <LoadingScreen
@@ -166,8 +165,6 @@ function RootNavigator() {
     );
   }
 
-  // Belum login tapi route yang sedang tampil bukan halaman auth:
-  // tutup dengan loading sampai router.replace("/login") selesai
   const redirectingToLogin =
     (!user && !isPublic && !AUTH_ROUTES.includes(firstSegment)) ||
     (!!user && firstSegment === "");

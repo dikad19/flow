@@ -682,7 +682,7 @@ const createStyles = (c: Colors) =>
       color: c.ink,
     },
     doodle: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       width: "100%",
       height: "100%",
     },
