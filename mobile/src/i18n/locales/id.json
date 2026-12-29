@@ -5,6 +5,22 @@
     "loadError": "Gagal memuat data",
     "save": "Simpan"
   },
+  "streak": {
+    "title": "Streak harian",
+    "badge": "Streak {{count}} hari",
+    "inARow": "hari beruntun",
+    "stats": "Rekor {{longest}} hari, freeze tersisa {{freeze}}",
+    "prev": "Bulan sebelumnya",
+    "next": "Bulan berikutnya",
+    "weekdays": ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
+    "log": "Catat transaksi",
+    "noSpend": "Hari ini tidak jajan",
+    "done": "Hari ini sudah tercatat",
+    "dialogTitle": "Streak {{count}} hari!",
+    "dialogBody": "Catat lagi besok supaya apinya tetap menyala.",
+    "ok": "Lanjut",
+    "view": "Lihat streak"
+  },
   "landing": {
     "relax": {
       "title": "Catat cepat, sisanya santai",

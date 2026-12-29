@@ -256,6 +256,7 @@ model User {
   comments            TransactionComment[]
   importJobs          ImportJob[]
   wishlist            WishlistItem[]
+  streakDays          StreakDay[]
 
   @@index([status])
   @@map("users")
@@ -698,9 +699,10 @@ model Budget {
   isActive       Boolean      @default(true)
   createdAt      DateTime     @default(now())
 
-  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  nonEssentialOnly Boolean @default(false)
+  space            Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category         Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  nonEssentialOnly Boolean   @default(false)
+
   @@index([spaceId, isActive])
   @@map("budgets")
 }
@@ -1037,8 +1039,24 @@ model UserProgress {
   lastWeeklyKey  String? // "2026-W47"
   updatedAt      DateTime @updatedAt
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentStreak  Int      @default(0)
+  longestStreak  Int      @default(0)
+  freezeCount    Int      @default(0)
+  lastStreakKey  String? // "2026-12-29"
 
   @@map("user_progress")
+}
+
+model StreakDay {
+  userId    String
+  dayKey    String
+  noSpend   Boolean  @default(false)
+  frozen    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dayKey])
+  @@map("streak_days")
 }
 
 model ExpEvent {

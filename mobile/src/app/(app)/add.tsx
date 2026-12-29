@@ -65,6 +65,7 @@ import {
 } from "react";
 import { router, useFocusEffect } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { notifyStreakChanged } from "../../lib/streak";
 
 const R = 6;
 const FIELD_H = 32;
@@ -942,6 +943,7 @@ function AddForm({ spaceInfo }: { spaceInfo: SpaceSummary }) {
     setSubmitting(true);
     try {
       await financeApi.createTransaction(spaceId, body);
+      notifyStreakChanged();
       if (body.categoryId)
         await bumpUsage(usageKey(spaceId, type), body.categoryId);
       if (router.canGoBack()) router.back();

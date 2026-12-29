@@ -4,6 +4,8 @@ import { prisma } from "../lib/prisma";
 import { hasRole, requireMember, Role } from "../lib/access";
 import { notifyBudgetAlerts } from "../services/budgets";
 import type { Prisma } from "@prisma/client";
+import { recordStreak } from "../services/streak.service";
+import { MIN_TX_AMOUNT } from "../services/gamification.service";
 
 export const transactionsRouter = Router({ mergeParams: true });
 
@@ -403,7 +405,11 @@ transactionsRouter.post("/", requireMember("MEMBER"), async (req, res) => {
       date: created.date,
     }).catch((e) => console.error("budget alert gagal", e));
   }
-
+  if (v.type !== "TRANSFER" && v.amount >= MIN_TX_AMOUNT) {
+    await recordStreak(me.userId, v.type).catch((e) =>
+      console.error("streak gagal", e),
+    );
+  }
   res.status(201).json(serializeTx(created));
 });
 

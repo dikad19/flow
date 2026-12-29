@@ -497,9 +497,9 @@ const createStyles = (c: Colors) =>
       borderRadius: 4,
       borderWidth: 1,
       borderColor: c.line,
-      backgroundColor: c.surface,
+      backgroundColor: c.primarySoft,
     },
-    pillText: { flexShrink: 1, fontSize: 12, fontWeight: "600", color: c.ink },
+    pillText: { flexShrink: 1, fontSize: 12, fontWeight: 500, color: c.ink },
     option: {
       flexDirection: "row",
       alignItems: "center",

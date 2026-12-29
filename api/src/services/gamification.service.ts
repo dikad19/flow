@@ -6,8 +6,9 @@ export const MONTHLY_EXP = 100; // spent less than last month
 export const LOG_1_EXP = 2; // log >= 1 transaction
 export const LOG_3_EXP = 3; // log >= 3 transactions
 export const WEEKLY_LOG_EXP = 15; // log transactions on >= 5 of 7 days
+export const MIN_TX_AMOUNT = 1000;
 const WEEKLY_LOG_DAYS = 5;
-const MIN_TX_AMOUNT = 1000; // anti-cheat: transactions below this are not counted (0 = disabled)
+// anti-cheat: transactions below this are not counted (0 = disabled)
 const MIN_LOGGED_DAYS_PER_MONTH = 15;
 const MAX_CATCHUP_DAYS = 62;
 const MAX_CATCHUP_WEEKS = 9;

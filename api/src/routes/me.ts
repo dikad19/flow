@@ -23,6 +23,11 @@ import {
 } from "../lib/mailer";
 import { bump, clear, count } from "../lib/rateLimit";
 import { OAuth2Client } from "google-auth-library";
+import {
+  getStreak,
+  recordStreak,
+  spentToday,
+} from "../services/streak.service";
 
 export const meRouter = Router();
 
@@ -658,6 +663,7 @@ meRouter.post("/delete", async (req, res) => {
       }
     }
 
+    await tx.streakDay.deleteMany({ where: { userId } });
     await tx.spaceMember.deleteMany({ where: { userId } });
     await tx.invitation.updateMany({
       where: {
@@ -755,4 +761,26 @@ meRouter.get("/quests", async (req, res) => {
 meRouter.get("/exp-history", async (req, res) => {
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
   res.json(await getExpHistory(req.userId!, limit));
+});
+
+meRouter.get("/streak", async (req, res) => {
+  const parsed = z
+    .object({
+      month: z
+        .string()
+        .regex(/^\d{4}-\d{2}$/)
+        .optional(),
+    })
+    .safeParse(req.query);
+  if (!parsed.success)
+    return res.status(400).json({ error: "Parameter tidak valid" });
+  res.json(await getStreak(req.userId!, parsed.data.month));
+});
+
+meRouter.post("/streak/no-spend", async (req, res) => {
+  const userId = req.userId!;
+  if (await spentToday(userId))
+    return res.status(409).json({ error: "Hari ini sudah ada pengeluaran" });
+  await recordStreak(userId, "NO_SPEND");
+  res.json(await getStreak(userId));
 });

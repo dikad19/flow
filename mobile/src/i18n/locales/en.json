@@ -5,7 +5,22 @@
     "loadError": "Failed to load data",
     "save": "Save"
   },
-
+  "streak": {
+    "title": "Daily streak",
+    "badge": "{{count}} day streak",
+    "inARow": "days in a row",
+    "stats": "Best {{longest}} days, {{freeze}} freezes left",
+    "prev": "Previous month",
+    "next": "Next month",
+    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "log": "Record a transaction",
+    "noSpend": "No spending today",
+    "done": "Today is recorded",
+    "dialogTitle": "{{count}} day streak!",
+    "dialogBody": "Record again tomorrow to keep the flame going.",
+    "ok": "Continue",
+    "view": "View streak"
+  },
   "layout": {
     "title": "Customize Layout",
     "reset": "Reset to Default",
