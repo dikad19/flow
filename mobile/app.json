@@ -14,7 +14,9 @@
       "infoPlist": {}
     },
     "android": {
-      "permissions": ["POST_NOTIFICATIONS"],
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ],
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -29,8 +31,14 @@
       [
         "react-native-share",
         {
-          "ios": ["whatsapp", "instagram-stories"],
-          "android": ["com.whatsapp", "com.instagram.android"],
+          "ios": [
+            "whatsapp",
+            "instagram-stories"
+          ],
+          "android": [
+            "com.whatsapp",
+            "com.instagram.android"
+          ],
           "enableBase64ShareAndroid": true
         }
       ],
@@ -88,6 +96,9 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "cff9393c-52f7-4841-9d9c-a5ad3c7429d6"
       }
     }
   }
