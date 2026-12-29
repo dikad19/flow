@@ -1,5 +1,6 @@
 {
   "expo": {
+    "owner": "flow_expense",
     "name": "Flow",
     "slug": "mobile",
     "version": "1.2.14",
@@ -87,9 +88,6 @@
         "asyncRoutes": {
           "web": true
         }
-      },
-      "eas": {
-        "projectId": "47516442-dd55-4265-a961-9291cbf8444a"
       }
     }
   }
