@@ -19,7 +19,24 @@
     "dialogTitle": "Streak {{count}} hari!",
     "dialogBody": "Catat lagi besok supaya apinya tetap menyala.",
     "ok": "Lanjut",
-    "view": "Lihat streak"
+    "view": "Lihat streak",
+    "total": "Streak saat ini",
+    "longest": "Streak terpanjang",
+    "atRecord": "Lagi di rekor!",
+    "toRecord": "{{days}} hari lagi ke rekor",
+    "motivation0": "Sedikit demi sedikit, kebiasaan baik terbentuk.",
+    "motivation1": "Konsisten hari ini, bangga di kemudian hari.",
+    "motivation2": "Terus melangkah, apimu masih menyala!",
+    "share": "Bagikan Streak",
+    "shareText": "Streak-ku sudah {{count}} hari di Flow!",
+    "perfect": "Streak {{month}} sempurna!",
+    "status": {
+      "done": "sudah dicatat",
+      "frozen": "dilindungi freeze",
+      "today": "hari ini, belum dicatat",
+      "break": "streak terputus",
+      "none": "belum ada catatan"
+    }
   },
   "landing": {
     "relax": {

@@ -19,7 +19,24 @@
     "dialogTitle": "{{count}} day streak!",
     "dialogBody": "Record again tomorrow to keep the flame going.",
     "ok": "Continue",
-    "view": "View streak"
+    "view": "View streak",
+    "total": "Current streak",
+    "longest": "Longest streak",
+    "atRecord": "At your record!",
+    "toRecord": "{{days}} days to your record",
+    "motivation0": "Small steps build great habits.",
+    "motivation1": "Show up today, thank yourself later.",
+    "motivation2": "Keep going, your fire is still burning!",
+    "share": "Share streak",
+    "shareText": "I'm on a {{count}}-day streak on Flow!",
+    "perfect": "Perfect streak in {{month}}!",
+    "status": {
+      "done": "logged",
+      "frozen": "protected by freeze",
+      "today": "today, not logged yet",
+      "break": "streak broken",
+      "none": "no entry"
+    }
   },
   "layout": {
     "title": "Customize Layout",

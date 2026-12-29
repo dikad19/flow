@@ -27,12 +27,14 @@ export function BottomSheet({
   title,
   subtitle,
   children,
+  flush,
 }: {
   visible: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
   children: ReactNode;
+  flush?: boolean;
 }) {
   const c = useColors();
   const styles = useThemedStyles(createStyles);
@@ -134,13 +136,17 @@ export function BottomSheet({
               paddingBottom: space.lg + insets.bottom,
               transform: [{ translateY }],
             },
+            flush && [
+              styles.sheetFlush,
+              { paddingBottom: insets.bottom + space.md },
+            ],
           ]}
         >
           <View {...pan.panHandlers}>
             <View style={styles.dragArea}>
               <View style={styles.handle} />
             </View>
-            <View style={styles.header}>
+            <View style={[styles.header, flush && styles.headerFlush]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>{title}</Text>
                 {subtitle ? (
@@ -154,7 +160,11 @@ export function BottomSheet({
                 accessibilityLabel="Tutup"
                 style={styles.closeBtn}
               >
-                <MaterialCommunityIcons name="close" size={18} color={c.muted} />
+                <MaterialCommunityIcons
+                  name="close"
+                  size={18}
+                  color={c.muted}
+                />
               </Pressable>
             </View>
           </View>
@@ -186,6 +196,8 @@ const createStyles = (c: Colors) =>
       paddingHorizontal: space.lg,
       gap: space.sm,
     },
+    sheetFlush: { paddingHorizontal: 0 },
+    headerFlush: { paddingHorizontal: space.lg },
     sheetTablet: {},
     dragArea: {
       alignItems: "center",

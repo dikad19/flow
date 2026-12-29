@@ -29,7 +29,7 @@ import {
   HeroSummarySkeleton,
 } from "../../../components/HeroCard";
 import { InsightCard } from "../../../components/InsightCard";
-import { TxRow, HeroTopBar } from "../../../components/FinanceUI";
+import { TxRow, HeroTopBar, LevelPill } from "../../../components/FinanceUI";
 import { Screen } from "../../../components/SpaceUI";
 import { SectionHeader } from "../../../components/SectionHeader";
 import { InlineState } from "../../../components/InlineState";
@@ -78,6 +78,7 @@ import { LayoutSheet } from "../../../components/LayoutSheet";
 import { useDashboardLayout } from "../../../lib/useDashboardLayout";
 import { isPaid, occurrencesInMonth } from "../../../lib/bills";
 
+import { StreakBadge } from "../../../components/StreakBadge";
 const RECENT_LIMIT = 5;
 const R = 6;
 
@@ -486,6 +487,17 @@ export default function DashboardScreen() {
                 />
               </FadeIn>
             ) : null}
+
+            <View style={styles.badgeRow}>
+              {progress.data?.level ? (
+                <LevelPill
+                  level={progress.data.level}
+                  name={progress.data.levelName}
+                  onPress={() => router.push("/progress")}
+                />
+              ) : null}
+              <StreakBadge />
+            </View>
           </HeroHeader>
         }
       >
@@ -592,9 +604,6 @@ export default function DashboardScreen() {
         <HeroTopBar
           notificationCount={unread.data?.count ?? 0}
           onNotifications={() => router.push("/notifications")}
-          level={progress.data?.level}
-          levelName={progress.data?.levelName}
-          onLevelPress={() => router.push("/progress")}
         />
       </StickyTopBar>
       <LayoutSheet
@@ -801,7 +810,13 @@ const makeStyles = (c: Colors) =>
       backgroundColor: c.primarySoft,
     },
     addText: { fontSize: 12, fontWeight: "500", color: c.primary },
-
+    badgeRow: {
+      flexDirection: "row",
+      justifyContent: "flex-start",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 4,
+    },
     txList: { gap: 4 },
     txCard: {
       paddingHorizontal: 8,

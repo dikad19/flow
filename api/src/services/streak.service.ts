@@ -114,12 +114,17 @@ export async function getStreak(userId: string, month?: string) {
   const today = dayKey(new Date(), await timezoneOf(userId));
   const shown = month ?? today.slice(0, 7);
 
-  const [p, days] = await Promise.all([
+  const [p, days, first] = await Promise.all([
     prisma.userProgress.findUnique({ where: { userId } }),
     prisma.streakDay.findMany({
       where: { userId, dayKey: { startsWith: shown } },
       orderBy: { dayKey: "asc" },
       select: { dayKey: true, noSpend: true, frozen: true },
+    }),
+    prisma.streakDay.findFirst({
+      where: { userId },
+      orderBy: { dayKey: "asc" },
+      select: { dayKey: true },
     }),
   ]);
 
@@ -143,6 +148,7 @@ export async function getStreak(userId: string, month?: string) {
     longest: p?.longestStreak ?? 0,
     freezeCount: (p?.freezeCount ?? 0) - (alive ? missed : 0),
     doneToday: last === today,
+    firstDay: first?.dayKey ?? null,
     days: [...days, ...pending],
   };
 }

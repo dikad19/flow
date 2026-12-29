@@ -8,6 +8,7 @@ export type Streak = {
   longest: number;
   freezeCount: number;
   doneToday: boolean;
+  firstDay: string | null;
   days: StreakDay[];
 };
 

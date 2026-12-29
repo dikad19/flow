@@ -27,7 +27,7 @@ const TILE = 250;
 const doodleSize = IS_WEB ? DOODLE : Image.resolveAssetSource(DOODLE);
 const TILE_H = TILE * (doodleSize?.height / doodleSize?.width || 1);
 const BASE_URL = process.env.EXPO_PUBLIC_SHARE_URL;
-const CARD = { w: 270, h: 337.5, outW: 1080, outH: 1350 };
+const CARD = { w: 270, h: 420, outW: 1080, outH: 1680 };
 const T = (props: TextProps) => <Text allowFontScaling={false} {...props} />;
 
 type Props = {
@@ -194,60 +194,67 @@ export function ShareProfileSheet(p: Props) {
       ] as const);
 
   return (
-    <BottomSheet visible={p.visible} onClose={p.onClose} title="Share profile">
+    <BottomSheet
+      visible={p.visible}
+      onClose={p.onClose}
+      title="Share profile"
+      flush
+    >
       <View style={s.content}>
-        <View
-          ref={card}
-          collapsable={false}
-          style={[s.card, { width: f.w, height: f.h }]}
-        >
-          <View style={[s.doodle, { width: f.w, height: f.h }]}>
-            {Array.from(
-              { length: Math.ceil(f.w / TILE) * Math.ceil(f.h / TILE_H) },
-              (_, i) => (
-                <Image
-                  key={i}
-                  source={DOODLE}
-                  resizeMode="cover"
-                  style={{ width: TILE, height: TILE_H }}
-                />
-              ),
-            )}
-          </View>
-          <View style={s.brand}>
-            <Image source={LOGO} style={s.logo} resizeMode="contain" />
-            <T style={s.brandName}>{APP_NAME}</T>
-          </View>
-
-          <View style={s.panel}>
-            <View style={s.halo}>
-              <Avatar
-                circle
-                avatarKey={p.avatarKey}
-                name={p.displayName}
-                size={72}
-              />
+        <View style={s.preview}>
+          <View
+            ref={card}
+            collapsable={false}
+            style={[s.card, { width: f.w, height: f.h }]}
+          >
+            <View style={[s.doodle, { width: f.w, height: f.h }]}>
+              {Array.from(
+                { length: Math.ceil(f.w / TILE) * Math.ceil(f.h / TILE_H) },
+                (_, i) => (
+                  <Image
+                    key={i}
+                    source={DOODLE}
+                    resizeMode="cover"
+                    style={{ width: TILE, height: TILE_H }}
+                  />
+                ),
+              )}
             </View>
-            <T style={s.name} numberOfLines={1}>
-              {p.displayName}
-            </T>
-            <T style={s.handle} numberOfLines={1}>
-              {handle}
-            </T>
-            {p.levelName ? <T style={s.levelName}>{p.levelName}</T> : null}
-            {stats.length ? (
-              <View style={s.stats}>
-                {stats.map((x) => (
-                  <View key={x.label} style={s.stat}>
-                    <T style={s.statValue}>{x.value}</T>
-                    <T style={s.statLabel}>{x.label}</T>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </View>
+            <View style={s.brand}>
+              <Image source={LOGO} style={s.logo} resizeMode="contain" />
+              <T style={s.brandName}>{APP_NAME}</T>
+            </View>
 
-          <T style={s.cta}>Track it together. Let it flow!</T>
+            <View style={s.panel}>
+              <View style={s.halo}>
+                <Avatar
+                  circle
+                  avatarKey={p.avatarKey}
+                  name={p.displayName}
+                  size={72}
+                />
+              </View>
+              <T style={s.name} numberOfLines={1}>
+                {p.displayName}
+              </T>
+              <T style={s.handle} numberOfLines={1}>
+                {handle}
+              </T>
+              {p.levelName ? <T style={s.levelName}>{p.levelName}</T> : null}
+              {stats.length ? (
+                <View style={s.stats}>
+                  {stats.map((x) => (
+                    <View key={x.label} style={s.stat}>
+                      <T style={s.statValue}>{x.value}</T>
+                      <T style={s.statLabel}>{x.label}</T>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+
+            <T style={s.cta}>Track it together. Let it flow!</T>
+          </View>
         </View>
 
         {note ? <Text style={[s.note, { color: c.muted }]}>{note}</Text> : null}
@@ -267,11 +274,18 @@ export function ShareProfileSheet(p: Props) {
                 (pressed || busy) && { opacity: 0.6 },
               ]}
             >
-              <View style={[s.circle, { backgroundColor: x.color }]}>
+              <View
+                style={[
+                  s.circle,
+                  x.color
+                    ? { backgroundColor: x.color }
+                    : { borderWidth: 1, borderColor: c.line },
+                ]}
+              >
                 <MaterialCommunityIcons
                   name={x.icon}
                   size={18}
-                  color="#FFFFFF"
+                  color={x.color ? "#FFFFFF" : c.primary}
                 />
               </View>
               <Text style={[s.label, { color: c.muted }]} numberOfLines={1}>
@@ -287,7 +301,38 @@ export function ShareProfileSheet(p: Props) {
 
 const s = StyleSheet.create({
   content: { alignItems: "center", gap: 14 },
-  row: { flexDirection: "row", justifyContent: "center", gap: 4 },
+  row: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
+  },
+  panel: {
+    width: 230,
+    alignItems: "center",
+    paddingVertical: 22,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#FFFFFF",
+  },
+  stats: { flexDirection: "row", alignSelf: "stretch", marginTop: 18 },
+  cta: {
+    position: "absolute",
+    bottom: 14,
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#202B3E",
+  },
+  divider: { alignSelf: "stretch", height: 1 },
+  circle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   card: {
     backgroundColor: "#F5F7FB",
     alignItems: "center",
@@ -305,7 +350,7 @@ const s = StyleSheet.create({
     overflow: "hidden",
     opacity: 0.6,
   },
-  // pinned to the very top of the card
+  preview: { borderRadius: 12, overflow: "hidden" },
   brand: {
     position: "absolute",
     top: 14,
@@ -315,16 +360,6 @@ const s = StyleSheet.create({
   },
   logo: { width: 22, height: 22 },
   brandName: { fontSize: 14, fontWeight: "500", color: "#263B63" },
-  panel: {
-    width: 230,
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
-  },
   halo: {
     padding: 3,
     borderRadius: 999,
@@ -345,21 +380,11 @@ const s = StyleSheet.create({
     fontWeight: "600",
     color: "#E0186C",
   },
-  stats: { flexDirection: "row", alignSelf: "stretch", marginTop: 10 },
   stat: { flex: 1, alignItems: "center" },
   statValue: { fontSize: 16, fontWeight: "500", color: "#263B63" },
   statLabel: { fontSize: 10, color: "#64748B" },
-  cta: { marginTop: 12, fontSize: 11, fontWeight: "600", color: "#202B3E" },
   link: { marginTop: 2, fontSize: 10, color: "#64748B", maxWidth: 240 },
   note: { fontSize: 12, textAlign: "center" },
-  divider: { alignSelf: "stretch", height: 1, marginVertical: 4 },
   action: { alignItems: "center", gap: 6, width: 62, paddingVertical: 4 },
-  circle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   label: { fontSize: 11 },
 });

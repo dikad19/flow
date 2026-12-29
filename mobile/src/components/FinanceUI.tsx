@@ -37,6 +37,7 @@ import { BottomSheet } from "./BottomSheet";
 import { BADGE_IMAGES, levelColor } from "../lib/levelAssets";
 import { usePrivacy } from "../lib/privacy";
 import { useResolvedScheme } from "../lib/themeMode";
+import { StreakBadge } from "./StreakBadge";
 /** @deprecated Statis (selalu light). Di komponen pakai `useColors().positive`. */
 export const POSITIVE = colors.positive;
 
@@ -352,6 +353,7 @@ export function HeroTopBar({
           <LevelPill level={level} name={levelName} onPress={onLevelPress} />
         ) : null}
         <SpaceSwitcher />
+
         <IconButton
           icon="bell-outline"
           label={t("ui.notifications")}
